@@ -4,3 +4,4 @@ server/.venv
 server/certs
 server/data
 __pycache__
+server/local.env

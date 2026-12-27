@@ -21,7 +21,7 @@ export interface Shelf {
 }
 
 const SOURCES: ShipSource[] = ['drawn', 'copy', 'received'];
-const DEFAULTS: Settings = { introDone: false, reducedMotion: 'system', worn: true };
+const DEFAULTS: Settings = { introDone: false, reducedMotion: 'system', worn: true, volume: 0.6 };
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const time = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -41,7 +41,8 @@ export function readShip(row: unknown): SavedShip | null {
     };
   } catch { return null; }
 }
-const readSettings = (v: unknown): Settings => ({ introDone: isObject(v) && v.introDone === true, reducedMotion: isObject(v) && v.reducedMotion === 'on' ? 'on' : 'system', worn: !(isObject(v) && v.worn === false) });
+const readSettings = (v: unknown): Settings => ({ introDone: isObject(v) && v.introDone === true, reducedMotion: isObject(v) && v.reducedMotion === 'on' ? 'on' : 'system', worn: !(isObject(v) && v.worn === false),
+  volume: isObject(v) && typeof v.volume === 'number' && v.volume >= 0 && v.volume <= 1 ? v.volume : DEFAULTS.volume });
 /** Two modifiers for engines became one. */
 const RENAMED: Record<string, ModId> = { speed: 'engine', turning: 'engine' };
 /** Ships had two modifiers once. Of those the one the ship earns more levels for stays. */

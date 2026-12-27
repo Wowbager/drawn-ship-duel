@@ -10,6 +10,7 @@ Read this before changing anything. The look is described in [look.md](look.md).
 | `src/paper/` | Line drawings of ships and symbols, as SVG | `core` |
 | `src/view/` | The battle picture (PixiJS) and the hull painter `src/view/hull/` (plain canvas) | `core`, `paper` |
 | `src/share/` | Ships as links, QR codes and files | `core` |
+| `src/sound/` | Everything that can be heard, made from tones and noise. `heard.ts` turns battle events into sounds, `recipes.ts` says what each sounds like | `core` |
 | `src/app/` | Router, storage, screens, styles | Everything |
 | `server/` | Python: serves the game, reads photos of drawings | Nothing from `src` |
 
@@ -107,6 +108,8 @@ type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean;
 ## How to add things
 
 **A weapon:** numbers in `core/ship/weapons.ts`, an entry in `PARTS`, a price in `core/economy/materials.ts`, its smallest size in `sizeProblem` and in `LEAST` of `server/scanner/shapes.py` (a test compares them), its looks in `src/view/effects/`, a test. A new way of working is a new `kind` of spec with one behaviour in `core/battle/weapons/`.
+
+**A sound:** a recipe in `src/sound/recipes.ts` and what sets it off in `heard.ts`. A test makes sure that every weapon can be heard.
 
 **A symbol:** its lines in `src/paper/symbols.ts`, words in `src/app/symbol-words.ts` and the guide, strokes in `server/scanner/pens.py`; then train the scanner again and make `server/tests/drawings/sheet.png` anew. Links store symbols by number, so new ones go at the end of the list in `share/code.ts`.
 

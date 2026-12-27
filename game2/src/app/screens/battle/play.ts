@@ -7,6 +7,8 @@ import { createBattle } from '../../../core/battle/world.ts';
 import { createBattleView } from '../../../view/index.ts';
 import type { App, BattleRequest, Route, Screen } from '../../types.ts';
 import { dialog, h, isCalm, usesTouch, type Choice } from '../../ui.ts';
+import { BattleSound } from '../../../sound/index.ts';
+import { volume } from '../../pieces.ts';
 import { Clock } from './clock.ts';
 import { Hud } from './hud.ts';
 import { Input } from './input.ts';
@@ -41,7 +43,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   el.toggleAttribute('data-fire-left', left());
 
   const view = await createBattleView(stage).catch((e) => { throw new Error(`The picture of the fight could not be started. ${e}`); });
-  const input = new Input(field, knob, fire), clock = new Clock(STEP);
+  const input = new Input(field, knob, fire), clock = new Clock(STEP), sound = new BattleSound();
   let state!: BattleState, pilots: Pilot[] = [], mine: number | null = null;
   let ended: ReturnType<BattleRequest['ended']> | null = null;
   let mode: 'fight' | 'asking' | 'over' = 'fight', gone = false, sure = false, since = 0, last = 0, handle = 0, tipUntil = 0, then: string | null = null;
@@ -55,7 +57,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     mine = request.watch ? null : state.ships.find((s) => s.team === 0)?.index ?? null;
     view.setCalm(isCalm());
     view.load(state, mine);
-    clock.reset(); input.clear();
+    clock.reset(); input.clear(); sound.start();
     since = 0; mode = 'fight'; ended = null;
     const fights = app.store.recall<number>('battle.count') ?? 0;
     const keys = request.watch || request.mode === 'intro' || fights >= 3 ? '' : usesTouch() ? 'Drag to steer, drag further to push. Hold Fire to shoot.' : 'Steer with the arrow keys, fire with space.';
@@ -81,6 +83,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     }
     state.step(STEP);
     view.collect();
+    sound.step(state, mine);
     // At once, not when the result shows: a won star must be kept even if the player leaves before that.
     if (state.winner !== null) ended ??= request.ended(state);
     if (mine !== null && !state.ships[mine].alive && state.winner === null) {
@@ -103,7 +106,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
       if (quiet <= 15) say(`Nobody is doing damage. Draw in ${quiet}.`, 1.5);
       if (state.time > tipUntil) { if (then) { say(then, 8); then = null; } else tip.toggleAttribute('data-gone', true); }
       if (mode === 'fight' && state.winner !== null && (since += Math.min(0.4, seconds)) > AFTERWARDS) void result();
-    } catch (e) { cancelAnimationFrame(handle); handle = 0; console.error(e); void broken(); }
+    } catch (e) { cancelAnimationFrame(handle); handle = 0; sound.hush(); console.error(e); void broken(); }
   }
 
   const controls = () => (request.watch ? null : h('div', { class: 'help' },
@@ -121,9 +124,9 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   async function ask(leaving = false): Promise<boolean> {
     if (mode !== 'fight' || gone || state.winner !== null) return mode === 'over' || state.winner !== null;
     mode = 'asking';
-    input.clear();
+    input.clear(); sound.hush();
     const choices: Choice<'on' | 'again' | 'map' | 'leave'>[] = [{ value: 'on', label: leaving ? 'Keep fighting' : 'Go on', look: 'main' }, ...(leaving ? [] : [{ value: 'again' as const, label: 'Start again' }]), { value: 'leave', label: leaveLabel }, ...(leaving ? [] : toMap)];
-    asked = dialog({ title: leaving ? 'Leave this fight?' : 'Paused', body: leaving ? undefined : controls() ?? undefined, choices, class: 'paused' });
+    asked = dialog({ title: leaving ? 'Leave this fight?' : 'Paused', body: leaving ? undefined : [controls(), volume(app.store)], choices, class: 'paused' });
     const answer = await asked;
     if (gone) return true;
     // Pressing back while paused asks the other question instead.
@@ -177,7 +180,9 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     const upright = box.height > box.width;
     // Held upright, thumbs work in the lowest third, so the fight stays above it. Sideways it keeps clear of Fire and Pause; on a low screen ships may still pass behind the bars.
     const thumbs = !!fire.offsetParent, side = thumbs && !upright ? 90 : 0, tall = box.height > 600;
-    view.setInsets({ left: left() ? side : 0, right: left() ? 0 : side, top: upright || tall ? hud.reach(box) + (upright && thumbs ? 24 : 0) : 56, bottom: upright && thumbs ? Math.max(190, box.height * 0.3) : 0 });
+    const bars = hud.reach(box);
+    el.style.setProperty('--bars', `${bars}px`);
+    view.setInsets({ left: left() ? side : 0, right: left() ? 0 : side, top: upright || tall ? bars + (upright && thumbs ? 24 : 0) : 56, bottom: upright && thumbs ? Math.max(190, box.height * 0.3) : 0 });
   };
   const watcher = new ResizeObserver(resize);
   watcher.observe(el);
@@ -197,7 +202,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     leave() {
       gone = true;
       cancelAnimationFrame(handle);
-      stop.abort(); input.destroy(); watcher.disconnect(); unwatch(); view.destroy();
+      stop.abort(); input.destroy(); sound.end(); watcher.disconnect(); unwatch(); view.destroy();
       delete (window as { duel?: unknown }).duel;
     },
   };

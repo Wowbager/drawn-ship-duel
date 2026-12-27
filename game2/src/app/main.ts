@@ -3,6 +3,7 @@ import { keepFull } from './full-screen.ts';
 import { Router, type Loader } from './router.ts';
 import { findServer } from './server.ts';
 import { openStore } from './store/index.ts';
+import { setVolume, startSound } from '../sound/index.ts';
 import { makeToast } from './toasts.ts';
 import type { App } from './types.ts';
 
@@ -24,9 +25,12 @@ async function start() {
     const s = store.settings(), root = document.documentElement;
     root.toggleAttribute('data-calm', system.matches || s.reducedMotion === 'on'); root.toggleAttribute('data-worn', s.worn);
   };
+  let loud = store.settings().volume;
+  startSound(loud);
   let lasting = store.lasting;
   store.onChange(() => {
     motion();
+    if (store.settings().volume !== loud) setVolume(loud = store.settings().volume);
     if (lasting && !store.lasting) toast('Changes can no longer be saved here. Reload the page to try again.');
     lasting = store.lasting;
   });

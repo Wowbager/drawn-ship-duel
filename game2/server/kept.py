@@ -38,6 +38,7 @@ class Kept:
         except OSError as e: print(f'A scan could not be kept: {e}', file=sys.stderr, flush=True)
 
     def _make_room(self, newest):
+        if not self.room: return                                # no limit
         size = lambda n: sum(f.stat().st_size for f in os.scandir(os.path.join(self.folder, n)))
         sizes = {n: size(n) for n in scans_in(self.folder)}
         used = sum(sizes.values())

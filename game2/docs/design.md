@@ -67,6 +67,10 @@ Six enemies have a modifier at level 3, each on the shape that earns it, so that
 
 Pace: first wins alone don't pay for everything. The whole map should take 60 to 90 fights, with roughly five fights between new ships. `npm run balance:campaign` measures it with computer pilots; people will need more or fewer.
 
+## The demo
+
+`npm run build:demo` ends the campaign with the Rim: eight missions, about 20 fights, and frigates as the last reward. Quick battle has every ship, so what comes later can be seen. `demoOf` in `core/campaign/missions.ts` is the only place that decides this.
+
 ## The way through the game
 
 The start menu only asks what to play. In the campaign the map is home: pick a fight, get ready, fight, and come back to the map. The hangar has the ships, the shipyard changes one of them. Someone who goes to the hangar while getting ready finds a way back to that fight, also from the shipyard. A fight that was won gives way to the next one further on; fights that were passed by wait on the map. Every screen shows only what its step needs, so materials stand in Storage and where something is built.
@@ -85,7 +89,11 @@ On a phone held upright the fight stays in the upper two thirds, above the thumb
 
 In the shipyard a drag across free hull draws a field. Pressing a field shows what every part would do at that size, and its edges can be pulled. Parts are also dragged onto fields, from field to field to swap them, and off the ship to take them out. Both sides change together unless the player asks for one side.
 
-After a scan the player can split one box, join two, and turn every weapon, right on the page. Where a place could be one box or two, the scanner asks instead of guessing. What players correct is kept with the photo, so that the scanner can be made better; the game says so before the photo.
+After a scan the player can split one box, join two, and turn every weapon, right on the page. Where a place could be one box or two, the scanner asks instead of guessing. Where the server is set to keep scans, what players correct is kept with the photo, so that the scanner can be made better; the game says so before the photo.
+
+## Sound
+
+Dull and mechanical, like an old ship heard through its own hull. Everything is made in the browser from tones and noise (`src/sound/`), so there are no files and nobody else's rights. The player's own ship is louder than the others, and what happens on the left is heard on the left. No music yet.
 
 ## Look
 

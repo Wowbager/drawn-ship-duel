@@ -22,6 +22,12 @@ npm run serve        # game and photo scanner; the first run sets up Python
 
 It prints an address for this computer, one with a code to scan for others on your network, and one for Tailscale. On Windows with WSL, phones need a firewall rule once: see `server/README.md`, which also covers a home server.
 
+## Put the demo on a server
+
+`server/README.md` says how, with Docker or without. The image has the demo, whose campaign ends with the first sector. `npm run build:demo` makes the same without Docker; `npm run build` always makes the whole game.
+
+Photos of drawings are only kept where `server/local.env` asks for it.
+
 ## Give it to a friend without a server
 
 ```bash

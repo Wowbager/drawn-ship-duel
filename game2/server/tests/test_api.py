@@ -99,7 +99,7 @@ class ApiTest(unittest.TestCase):
     def path(self, rest='', version=None): return f"/api/scans/{self.scan['id']}{rest}?v={version or self.scan['version']}"
 
     def test_info_and_game(self):
-        self.assertEqual(self.call('GET', '/api/info'), (200, {'scanner': True, 'publicUrl': 'https://ships.example.org', 'selfSigned': False, 'keeps': True, 'addresses': {}}))
+        self.assertEqual(self.call('GET', '/api/info'), (200, {'scanner': True, 'publicUrl': 'https://ships.example.org', 'selfSigned': False, 'keeps': False, 'addresses': {}}))
         self.assertEqual(self.call('GET', '/'), (200, b'<!DOCTYPE html>the game')); self.assertEqual(self.call.headers['cache-control'], 'no-cache')
         self.assertEqual(self.call('GET', '/assets/a.js')[0], 200); self.assertIn('immutable', self.call.headers['cache-control'])
         for p in ('/api/nothing', '/api/', '/docs', '/openapi.json', '/../settings.py', '/%2e%2e/%2e%2e/etc/passwd', '/assets/..%2f..%2fapp.py'): self.assertEqual(self.call('GET', p)[0], 404, p)
@@ -208,7 +208,7 @@ class ApiTest(unittest.TestCase):
 class KeepingTest(unittest.TestCase):
     def test_scans_and_corrections_end_up_on_disk(self):
         with tempfile.TemporaryDirectory() as data:
-            port, stop = serve(data=data); self.addCleanup(stop); call = Caller(port); scans = os.path.join(data, 'scans')
+            port, stop = serve(data=data, keep_scans=True); self.addCleanup(stop); call = Caller(port); scans = os.path.join(data, 'scans')
             s = call.photo('/api/scans', jpeg(made.photo('ship2')))[1]
             blocks = [{k: b[k] for k in ('x', 'y', 'w', 'h', 'symbol')} for b in s['blocks']]; blocks[0]['symbol'] = 'reactor'; blocks[1] = {**blocks[1], 'side': 'left', 'slant': True}
             self.assertEqual(call('PUT', f"/api/scans/{s['id']}/result?v={s['version']}", {'blocks': blocks, 'hull': [[[0, 0], [1.5, 0], [1, 1]]]})[0], 200)

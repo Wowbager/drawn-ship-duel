@@ -4,7 +4,16 @@ Serves the built game, reads photos of drawn ships, and passes a ship from a pho
 
 Scans are in memory for an hour, ships on their way to a computer for half an hour. Addresses of players are never kept or logged.
 
-**Photos are kept on disk**, with what was read and what the player made of it, so that mistakes of the scanner can be found. The game says so before a photo is taken. Place and camera data are taken out of the photo first, and nothing says who sent it. `SHIPS_KEEP_SCANS=0` turns it off, and the game then promises to forget photos within an hour. The oldest go once `SHIPS_KEPT_MB` is used up. To forget one, delete its folder in `data/scans`.
+**Photos are not kept**, unless a computer is told to. The game then promises players to delete them within an hour, and nothing about a scan reaches the disk.
+
+**On a computer that is told to**, photos stay on disk with what was read and what the player made of it, so that mistakes of the scanner can be found. The game says so before a photo is taken. Place and camera data are taken out of the photo first, and nothing says who sent it. Put this into `server/local.env`:
+
+```
+SHIPS_KEEP_SCANS=1
+SHIPS_KEPT_MB=0
+```
+
+`0` keeps them forever; with any other number the oldest go once that much space is used. `local.env` is in neither git nor the Docker image, so copying the game to a server never takes this along. To forget one scan, delete its folder in `data/scans`.
 
 ## What the scanner gets wrong
 
@@ -45,6 +54,10 @@ docker run -d --restart unless-stopped --memory 1500m -p 127.0.0.1:8600:8600 \
   -e SHIPS_PUBLIC_URL=https://ships.example.org -e SHIPS_PROXY=172.16.0.0/12 drawn-ships
 ```
 
+The image has the **demo**: its campaign ends with the first sector, the Rim, and quick battle has every ship. Add `--build-arg GAME=production` to the build for the whole campaign.
+
+Nothing in `drawn-ships-data` needs a backup: ships and progress live in the players' browsers, and scans aren't kept.
+
 With Caddy, this is the whole configuration:
 
 ```
@@ -59,7 +72,7 @@ nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-F
 
 ## Settings
 
-`server/run.sh --help` lists them. Each is a flag or an environment variable.
+`server/run.sh --help` lists them. Each is a flag, an environment variable, or a line in `local.env` for this computer only. Flags win, then the environment.
 
 | Variable | Meaning |
 |---|---|
@@ -69,8 +82,8 @@ nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-F
 | `SHIPS_PLAIN` | `1` for plain http, behind a proxy that does the https |
 | `SHIPS_PROXY` | Address or network of that proxy, so that limits count players and not the proxy. Not needed when both run on the same computer without Docker |
 | `SHIPS_DATA` | Folder for the certificate and the kept scans |
-| `SHIPS_KEEP_SCANS` | `0` keeps no photos and corrections on disk. On by default |
-| `SHIPS_KEPT_MB` | Disk space for them, 2000 |
+| `SHIPS_KEEP_SCANS` | `1` keeps photos and corrections on disk. Off by default |
+| `SHIPS_KEPT_MB` | Disk space for them, 2000. `0` is no limit |
 | `SHIPS_DIST` | Folder with the built game |
 | `SHIPS_SCANS_PER_MINUTE` | Per player, 6, with 12 at once |
 | `SHIPS_SCAN_SECONDS` | How long reading one photo may take, 25. Most take under 5; raise it on a very slow computer |
@@ -103,15 +116,17 @@ Blocks read exactly right (symbol, size, place, direction), and in brackets how 
 
 | Drawings | Before | Now |
 |---|---|---|
-| Three real photos, old letters | 96 of 104 (1) | 100 of 104 (0) |
-| The same, dim, blurred, turned, tilted | 1013 of 1144 (23) | 1073 of 1144 (1) |
-| The same, photographed from a screen | 1032 of 1248 (6) | 1065 of 1248 (1) |
+| Three real photos, old letters | 96 of 104 (1) | 102 of 104 (0) |
+| The same, dim, blurred, turned, tilted | 1013 of 1144 (23) | 1093 of 1144 (1) |
+| The same, photographed from a screen | 1032 of 1248 (6) | 1090 of 1248 (1) |
 | Real stylus drawings, old letters | 292 of 299 (0) | 292 of 299 (0) |
-| Made-up drawings on a screen, old letters | 1635 of 1662 (14) | 1745 of 1770 (1) |
-| Made-up drawings on a screen, new symbols | 1217 of 1662 | 1743 of 1770 (1) |
-| Made-up drawings on paper, old letters | 1088 of 2056 (112) | 1976 of 2056 (16) |
-| Made-up drawings on paper, new symbols | 714 of 2056 (223) | 1991 of 2056 (0) |
-| The game's own symbols, copied by a shaky made-up hand | 1113 of 2104 (217) | 1795 of 2104 (70) |
-| Made-up drawings on paper with torpedoes, shotguns and aiming units | | 2066 of 2096 (12) |
+| Made-up drawings on a screen, old letters | 1635 of 1662 (14) | 1744 of 1770 (1) |
+| Made-up drawings on a screen, new symbols | 1217 of 1662 | 1742 of 1770 (1) |
+| Made-up drawings on paper, old letters | 1088 of 2056 (112) | 1984 of 2056 (20) |
+| Made-up drawings on paper, new symbols | 714 of 2056 (223) | 2011 of 2056 (4) |
+| The game's own symbols, copied by a shaky made-up hand | 1113 of 2104 (217) | 1914 of 2104 (50) |
+| Made-up drawings on paper with torpedoes, shotguns and aiming units | | 2060 of 2096 (13) |
 
-"Before" was measured without the aiming units and torpedoes that some of the made-up drawings have now. The new weapon symbols, torpedoes, shotguns and aiming units have not been tried on real handwriting yet: there are no photos of them. The kept scans will show it.
+"Before" was measured without the aiming units and torpedoes that some of the made-up drawings have now. On 27 December 2026 the made-up engines got larger, because real ones that nearly filled their box were read as reactors: seven of eight on the first two kept scans, two of them unnoticed. All eight are right now.
+
+The new weapon symbols, torpedoes, shotguns and aiming units have not been tried on real handwriting yet: there are no photos of them. The kept scans will show it.

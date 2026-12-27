@@ -1,4 +1,8 @@
-"""Everything that differs between places the server runs. Each setting is an environment variable or a flag; flags win."""
+"""Everything that differs between places the server runs. Each setting is an environment variable or a flag; flags win.
+
+What should always hold on one computer goes into local.env beside this file, as lines like SHIPS_KEEP_SCANS=1. That file is
+in neither git nor the Docker image, so it never travels to another computer.
+"""
 import argparse
 import os
 from dataclasses import dataclass, field, fields
@@ -17,8 +21,8 @@ class Settings:
     plain: bool = _set(False, 'plain http, for behind a proxy that does the https. Phones then only have a live camera if the proxy uses https')
     proxy: str = _set('', 'addresses or networks of proxies whose word we take for who is calling, separated by commas, such as 172.16.0.0/12')
     data: str = _set(os.path.join(HERE, 'data'), 'folder for the certificate and the kept scans')
-    keep_scans: bool = _set(True, 'keep every photo with what was read and what the player made of it, to find mistakes of the scanner with report.py')
-    kept_mb: int = _set(2000, 'disk space for kept scans. The oldest go first')
+    keep_scans: bool = _set(False, 'keep every photo with what was read and what the player made of it, to find mistakes of the scanner with report.py')
+    kept_mb: int = _set(2000, 'disk space for kept scans. The oldest go first; 0 keeps all of them forever')
     dist: str = _set(os.path.join(HERE, '..', 'dist'), 'folder with the built game')
     scans_per_minute: float = _set(6, 'how many photos one player may send per minute, over a longer time')
     scan_seconds: float = _set(25, 'how long reading one photo may take. Most take under 5')
@@ -34,8 +38,17 @@ class Settings:
     def self_signed(self): return not self.plain
 
 
-def read(argv=None, env=os.environ):
-    """SHIPS_PORT=8600 or --port 8600, and so on."""
+def local(path=os.path.join(HERE, 'local.env')):
+    """The settings of this computer only. Empty lines and lines starting with # don't count."""
+    try:
+        with open(path) as f: lines = [line.strip() for line in f]
+    except FileNotFoundError: return {}
+    return {k.strip(): v.strip() for k, _, v in (line.partition('=') for line in lines if line and line[0] != '#')}
+
+
+def read(argv=None, env=None):
+    """SHIPS_PORT=8600 or --port 8600, and so on. The environment wins over local.env."""
+    if env is None: env = {**local(), **os.environ}
     a = argparse.ArgumentParser(description='Serves the game and reads photos of drawn ships.')
     for f in fields(Settings):
         flag, name = '--' + f.name.replace('_', '-'), 'SHIPS_' + f.name.upper()

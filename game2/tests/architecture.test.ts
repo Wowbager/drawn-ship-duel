@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from 'node:path';
 
 const src = resolve(import.meta.dirname, '../src');
 /** The table in docs/architecture.md. */
-const MAY: Record<string, string[]> = { core: ['core'], paper: ['paper', 'core'], view: ['view', 'paper', 'core'], share: ['share', 'core'], app: ['app', 'view', 'paper', 'share', 'core'] };
+const MAY: Record<string, string[]> = { core: ['core'], paper: ['paper', 'core'], view: ['view', 'paper', 'core'], share: ['share', 'core'], sound: ['sound', 'core'], app: ['app', 'sound', 'view', 'paper', 'share', 'core'] };
 const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts')).map((f) => resolve(src, f));
 const layer = (file: string) => relative(src, file).split(/[\\/]/)[0];
 

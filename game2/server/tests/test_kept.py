@@ -6,6 +6,7 @@ import unittest
 import numpy as np
 
 import report
+import settings
 from kept import Kept, scans_in
 from scanner.photo import pack
 from scanner.scan import SURE, scan_photo
@@ -48,6 +49,17 @@ class KeptTest(unittest.TestCase):
         for n in names: kept.photo(n, b'x' * 400_000)
         self.assertEqual(scans_in(self.folder), names[2:]); self.assertTrue(os.path.isdir(os.path.join(self.folder, 'mine')), 'only scans are ever deleted')
         kept.photo('20260102-000000-00000000', b'x' * 3_000_000); self.assertEqual(scans_in(self.folder), ['20260102-000000-00000000'], 'the newest always stays')
+
+    def test_without_a_limit_nothing_ever_goes(self):
+        kept = Kept(self.folder, 0); names = [f'20260101-00000{i}-0000000{i}' for i in range(4)]
+        for n in names: kept.photo(n, b'x' * 400_000)
+        self.assertEqual(scans_in(self.folder), names)
+
+    def test_only_a_computer_that_says_so_keeps_scans(self):
+        self.assertFalse(settings.read([], {}).keep_scans)
+        path = self.folder + '.env'; self.assertEqual(settings.local(path), {})
+        with open(path, 'w') as f: f.write('# this one\n\nSHIPS_KEEP_SCANS=1\nSHIPS_KEPT_MB = 0\n')
+        here = settings.read([], settings.local(path)); self.assertTrue(here.keep_scans); self.assertEqual(here.kept_mb, 0)
 
     def test_nothing_is_kept_when_it_is_off_and_a_full_disk_stops_nobody(self):
         off = Kept(self.folder, 1, False); self.assertIsNone(off.new()); off.photo(off.new(), b'x'); self.assertFalse(os.path.exists(self.folder))

@@ -1,6 +1,7 @@
 """Whole pages: the real photos, real stylus drawings, and made-up pages with the new symbols. `run.py --full` measures many more."""
 import unittest
 
+import cv2
 import numpy as np
 
 from scanner.scan import add_closeup, read_page, scan_photo, tapped
@@ -30,6 +31,17 @@ class ScanTest(unittest.TestCase):
     def test_torpedoes_shotguns_and_aiming_units(self):
         for seed in (44, 67, 85):
             ship = made.made_up_ship(seed, True); self.check(made.on_paper(made.draw(ship, seed, square=70, width=4, pen='blue'), seed), ship, 3, silent=2)
+
+    def test_an_engine_as_large_as_its_box_is_no_reactor(self):
+        from scanner import scan
+        from scanner.shapes import S
+        for side in (2, 3):
+            for wide in (.62, .7, .76):
+                for low in (.78, .84, .88):
+                    ink = np.zeros((8 * S, 8 * S), np.uint8); at = lambda x, y: (int((2 + side * x) * S), int((2 + side * y) * S)); l, r = .5 - wide / 2, .5 + wide / 2
+                    for line in ([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)], [(l, low), (l + .02, .2), (r, .19), (r - .01, low - .02)]): cv2.polylines(ink, [np.array([at(*p) for p in line])], False, 255, max(2, S // 9), cv2.LINE_AA)
+                    reader = scan.reader(); p = reader(ink.astype(np.float32) / 255, [(2, 2, side, side)])[0]
+                    self.assertEqual(reader.names[int(p.argmax())], 'engine', (side, wide, low, float(p.max())))
 
     def test_one_box_cut_in_two(self):
         ship = dict(hull=[], blocks=[made.block('tank', 2, 2, 2, 2), made.block('reactor', 2, 4, 2, 2)]); ink = 1 - made.draw(ship, 1, grid=0, square=32, margin=2)[..., 2].astype(np.float32) / 255

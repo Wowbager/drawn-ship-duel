@@ -1,5 +1,6 @@
 /** Getting ready: who flies this fight. Both fleets already face each other behind the windows. */
 import './ready.css';
+import '../../campaign/news.css';
 import { ENEMIES } from '../../../core/content/index.ts';
 import { enemiesOf, limitText, metalOf, missionById, MIXED, mostPoints, mostShips, rewardFor, whyNotFly } from '../../../core/campaign/progress.ts';
 import { campaignDock } from '../../campaign/dock.ts';

@@ -6,6 +6,8 @@ import type { Mods } from '../core/ship/modifiers.ts';
 import { renderHull } from '../view/hull/index.ts';
 import type { Coat } from '../view/hull/looks.ts';
 import type { HullArt } from '../view/types.ts';
+import { tryVolume } from '../sound/index.ts';
+import type { Store } from './store/types.ts';
 import { h, type Child } from './ui.ts';
 
 const made = new WeakMap<ShipDesign, Map<string, HullArt>>();
@@ -46,4 +48,13 @@ const USUAL: Record<ShipClass['id'], number> = { scout: 1, frigate: 2.6, cruiser
 export function flies(d: ShipDesign, mods: Mods | undefined, c: ShipClass | null): [name: string, share: number][] {
   const s = shipStats(d, mods), of = USUAL[c?.id ?? 'cruiser'], weapons = countFields(d).weapon;
   return ([['Speed', s.topSpeed * 8], ['Turning', s.topTurn * 8], ['Damage', (weapons * 15) / of], ['Strength', ((s.armour + s.shield) * 1.5) / of], ['Energy', (s.energy * 2.4) / of]] as const).map(([name, v]) => [name, classPoints(d) ? Math.min(1, v / 100) : 0]);
+}
+
+/** How loud the game is. All the way to the left is off. */
+export function volume(store: Pick<Store, 'settings' | 'setSettings'>): HTMLElement {
+  const word = h('em'), bar = h('input', { type: 'range', min: 0, max: 10, step: 1, 'aria-label': 'Sound', value: Math.round(store.settings().volume * 10) });
+  const show = () => { word.textContent = bar.value === '0' ? 'Off' : bar.value; bar.setAttribute('aria-valuetext', word.textContent); };
+  bar.addEventListener('input', () => { store.setSettings({ volume: Number(bar.value) / 10 }); show(); tryVolume(); });
+  show();
+  return h('label', { class: 'row volume' }, 'Sound', bar, word);
 }

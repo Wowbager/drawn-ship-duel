@@ -34,7 +34,9 @@ export const teacherOf = (id: ClassId): Mission | null => MISSIONS.find((m) => m
 /** How to get to a class, such as "Win Set Square in the Rim to build frigates." Null when the player can build it. */
 export function howToUnlock(id: ClassId, classes: readonly ClassId[]): string | null {
   const m = teacherOf(id);
-  return !m || classes.includes(id) ? null : `Win ${m.name} in ${SECTORS[m.sector].name.replace(/^The/, 'the')} to build ${id}s.`;
+  if (classes.includes(id)) return null;
+  // A demo ends before some classes are taught.
+  return !m ? `The campaign of this demo has no ${id}s. In a quick battle you can fly them.` : `Win ${m.name} in ${SECTORS[m.sector].name.replace(/^The/, 'the')} to build ${id}s.`;
 }
 /** Why a plan can't be built whatever is in the bank, with the way out where there is one. */
 export function whyNever(d: ShipDesign, m: Means): string | null {
@@ -50,7 +52,7 @@ export function neverInShort(d: ShipDesign, m: Means): string | null {
   const c = classOf(d);
   if (!c) return 'Too large to build';
   if (!canFly(d)) return 'It can’t fly yet';
-  if (!m.classes.includes(c.id)) return `Win ${teacherOf(c.id)?.name} first`;
+  if (!m.classes.includes(c.id)) { const m = teacherOf(c.id); return m ? `Win ${m.name} first` : 'Not in this demo'; }
   const [needs] = locked(d, m.found).needs;
   return needs ? `You haven’t found ${MATERIAL_INFO[needs].name.toLowerCase()} yet` : 'It can’t be built';
 }

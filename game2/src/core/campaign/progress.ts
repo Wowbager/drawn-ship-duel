@@ -6,7 +6,7 @@ import { MATERIALS, plus, stock, type MaterialId, type Stock } from '../economy/
 import { classOf, shipClass, type ClassId } from '../ship/classes.ts';
 import type { ShipDesign } from '../ship/design.ts';
 import { TUNING } from '../tuning.ts';
-import { MISSIONS, SECTORS, START, type Mission, type SectorId } from './missions.ts';
+import { DEMO, MISSIONS, SECTORS, START, type Mission, type SectorId } from './missions.ts';
 
 export type Progress = {
   /** How often each mission was won. Missions never won are missing. Unknown ids count for nothing. */
@@ -29,7 +29,7 @@ export function nextMission(p: Progress): Mission {
   const far = MISSIONS.findLastIndex((m) => isWon(p, m.id)), fresh = (m: Mission) => isOpen(p, m) && !isWon(p, m.id);
   return MISSIONS.find((m, i) => i > far && fresh(m)) ?? MISSIONS.find(fresh) ?? LAST;
 }
-const LAST = MISSIONS[MISSIONS.length - 1];
+export const LAST = MISSIONS[MISSIONS.length - 1];
 /** The last mission is won. Others may still be waiting. */
 export const isEndReached = (p: Progress) => isWon(p, LAST.id);
 export const missionsWon = (p: Progress, s?: SectorId) => MISSIONS.filter((m) => (!s || m.sector === s) && isWon(p, m.id)).length;
@@ -91,4 +91,4 @@ export function win(p: Progress, m: Mission, fleet: readonly ShipDesign[]): { pr
   const reward = rewardFor(p, m, fleet);
   return { reward, progress: { wins: { ...p.wins, [m.id]: (p.wins[m.id] ?? 0) + 1 }, bank: plus(p.bank, reward.stock), found: [...p.found, ...reward.found] } };
 }
-export { MISSIONS, SECTORS, type Mission, type SectorId };
+export { DEMO, MISSIONS, SECTORS, type Mission, type SectorId };

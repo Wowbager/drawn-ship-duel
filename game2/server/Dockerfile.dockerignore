@@ -4,3 +4,4 @@
 server/.venv
 server/data
 server/tests
+server/local.env

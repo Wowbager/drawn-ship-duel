@@ -1,6 +1,7 @@
 /** The start menu: the campaign, quick battles, and the few things that belong to neither. */
 import './home.css';
 import { isEndReached, isFinished, missionsWon, SECTORS } from '../../../core/campaign/progress.ts';
+import { credits } from '../../credits.ts';
 import { left } from '../../campaign/news.ts';
 import { pickedMission } from '../../campaign/picked.ts';
 import { READY_SHIPS } from '../../../core/content/index.ts';
@@ -8,13 +9,13 @@ import type { ShipDesign } from '../../../core/ship/design.ts';
 import type { Coat } from '../../../view/hull/looks.ts';
 import { flightDeck, type Part } from '../../flight.ts';
 import { canFill, fills, needsHomeScreen, setFills } from '../../full-screen.ts';
-import { button, extent } from '../../pieces.ts';
+import { button, extent, volume } from '../../pieces.ts';
 import type { ScreenOf } from '../../types.ts';
 import { dialog, h } from '../../ui.ts';
 
 export const create: ScreenOf<'home'> = (app) => {
   const { store } = app, menu = h('nav', { 'aria-label': 'Start menu' }), warning = h('div'), where = h('div');
-  const go = (screen: 'campaign' | 'quick' | 'intro' | 'guide') => () => app.go({ screen });
+  const go = (screen: 'campaign' | 'quick' | 'intro' | 'guide' | 'draw') => () => app.go({ screen });
   const entry = (name: string, about: string, act: () => void, look = '') => button([name, h('small', null, about)], act, `big ${look}`);
 
   /** The player's own ships fly past, or the first ones on offer. */
@@ -31,13 +32,16 @@ export const create: ScreenOf<'home'> = (app) => {
     });
   });
 
+  let reads = location.protocol.startsWith('http');
   function draw() {
     const p = store.progress(), fresh = !store.settings().introDone, started = missionsWon(p) > 0 || store.ships('campaign').some((s) => s.build), next = pickedMission(store, p);
     menu.replaceChildren(
       ...(fresh ? [entry('First flight', 'Learn to fly in two minutes', go('intro'), 'main')] : []),
       entry(started ? 'Continue' : 'Campaign', !started ? 'Build a fleet, fight by fight' : isFinished(p) ? 'Every mission is won' : isEndReached(p) ? left(p) : `Next fight: ${next.name}, ${SECTORS[next.sector].name.replace(/^The/, 'the')}`, go('campaign'), fresh ? '' : 'main'),
+      // Without the scanner a drawing can't become a ship, so it isn't promised. `asked` draws the menu again.
+      ...(reads ? [entry('Draw a ship', 'On squared paper. A photo makes it fly', go('draw'))] : []),
       entry('Quick battle', 'Any ships, nothing to unlock', go('quick')),
-      h('div', { class: 'more' }, started && button('New campaign', () => void startOver()), button('How to play', () => void help()), button('Settings', () => void settings())));
+      h('div', { class: 'more' }, started && button('New campaign', () => void startOver()), button('How to play', () => void help()), button('Settings', () => void settings()), button('Credits', () => void credits(app))));
     warning.replaceChildren(...(store.lasting ? [] : [h('p', { class: 'note warning' }, 'This browser doesn’t let the game save anything. Ships and progress are gone when you close the page.')]));
   }
   async function startOver() {
@@ -54,7 +58,7 @@ export const create: ScreenOf<'home'> = (app) => {
   }
   async function settings() {
     const list = h('div'), toggle = (name: string, on: () => boolean, set: (v: boolean) => void) => { const word = h('em'), el = h('button', { type: 'button', class: 'row', role: 'switch', onclick: () => { set(!on()); show(); } }, name, word), show = () => { word.textContent = on() ? 'On' : 'Off'; el.setAttribute('aria-checked', String(on())); }; show(); return el; };
-    list.append(toggle('Cracked screen', () => store.settings().worn, (worn) => store.setSettings({ worn })), toggle('Less movement', () => store.settings().reducedMotion === 'on', (on) => store.setSettings({ reducedMotion: on ? 'on' : 'system' })),
+    list.append(volume(store), toggle('Cracked screen', () => store.settings().worn, (worn) => store.setSettings({ worn })), toggle('Less movement', () => store.settings().reducedMotion === 'on', (on) => store.setSettings({ reducedMotion: on ? 'on' : 'system' })),
       ...(canFill() ? [toggle('Full screen', () => fills(store), (on) => setFills(store, on))] : []),
       toggle('Fire button on the left', () => store.recall('battle.fireLeft') === true, (left) => store.remember('battle.fireLeft', left)));
     if (needsHomeScreen()) list.append(h('p', { class: 'note' }, 'For full screen, press Share in Safari and choose Add to Home Screen. Then open the game from there. It keeps its own ships and progress, apart from Safari’s.'));
@@ -63,6 +67,7 @@ export const create: ScreenOf<'home'> = (app) => {
 
   /** So that others at home can join without asking which numbers to type. */
   void app.asked.then(() => {
+    if (reads !== !!app.server) { reads = !!app.server; draw(); }
     const url = app.server?.addresses.local;
     if (url) where.replaceChildren(h('p', { class: 'where' }, 'On your network: ', h('b', null, url)));
   });

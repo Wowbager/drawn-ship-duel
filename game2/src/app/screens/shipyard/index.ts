@@ -22,8 +22,8 @@ const note = (s: SavedShip) => { const now = statusOf(s), n = s.build?.copies ??
 const shelves = (m: Means): Shelf[] => CLASSES.map((c) => ({
   id: c.id, name: `${c.name}s`, shut: howToUnlock(c.id, m.classes),
   ships: READY_SHIPS.filter((r) => classOf(r.design)?.id === c.id).map((r) => {
-    const price = buildPrice(r.design), room = emptyFields(r.design), why = m.classes.includes(c.id) ? whyNotBuild(r.design, m) ?? tooLittle(price, m.bank)?.concat('.') : null;
-    return { ...r, more: [room > 0 && h('p', { class: 'hot' }, `${plural(room, 'empty field')} to fill`), h('p', null, `Costs ${inWords(price)}`), why && h('small', null, why)] };
+    const price = buildPrice(r.design), room = emptyFields(r.design), never = m.classes.includes(c.id) ? whyNotBuild(r.design, m) : null, why = m.classes.includes(c.id) ? never ?? tooLittle(price, m.bank)?.concat('.') : null;
+    return { ...r, later: !!never, more: [room > 0 && h('p', { class: 'hot' }, `${plural(room, 'empty field')} to fill`), h('p', null, `Costs ${inWords(price)}`), why && h('small', null, why)] };
   }),
 }));
 

@@ -40,7 +40,9 @@ def strokes(kind, rnd, tall=1):
         return [j(grow(SQUARE[0], k), .02), j(grow(DIAMOND[0], k * rnd.uniform(.72, .9)), .025)]
     if kind == 'engine':
         t, w, b = rnd.uniform(.2, .42), rnd.uniform(.2, .36), rnd.uniform(.6, .88)
-        if rnd.random() < .5: return [j([(.5 - w, b), (.5 - w * rnd.uniform(.7, 1), t), (.5 + w * rnd.uniform(.7, 1), t), (.5 + w, b)])]
+        # Many draw it nearly as large as the box, with long straight legs. Seen too rarely, that was read as a reactor.
+        if rnd.random() < .35: t, w, b = rnd.uniform(.1, .26), rnd.uniform(.3, .4), rnd.uniform(.76, .92)
+        if rnd.random() < .6: return [j([(.5 - w, b), (.5 - w * rnd.uniform(.7, 1), t), (.5 + w * rnd.uniform(.7, 1), t), (.5 + w, b)])]
         a = np.linspace(np.pi, 0, 9)
         return [j([(.5 + w * np.cos(q), b - (b - t) * np.sin(q)) for q in a], .012)]
     if kind == 'M':
@@ -146,7 +148,7 @@ SIZES = {
     'reactor': [(3, 3), (4, 4), (2, 2), (1, 1), (2, 3), (3, 2), (4, 3)], 'tank': [(3, 3), (2, 2), (1, 2), (2, 1), (1, 1), (2, 3), (4, 4), (4, 3)],
     'armour': [(3, 3), (2, 2), (1, 1), (2, 3), (4, 4), (1, 2), (2, 1)], 'armouredTank': [(2, 2), (3, 3), (2, 3), (3, 2), (1, 1), (4, 4)],
     'energyShield': [(3, 3), (2, 2), (4, 4), (1, 1), (3, 2), (2, 3)],
-    'engine': [(2, 1), (3, 1), (2, 2), (3, 3), (1, 1), (1, 2), (4, 4), (3, 2), (4, 2), (1, 3), (2, 3)],
+    'engine': [(2, 1), (3, 3), (2, 2), (3, 1), (1, 1), (1, 2), (4, 4), (3, 2), (4, 2), (1, 3), (2, 3)],
     'M': [(1, 2), (1, 3), (1, 1), (2, 2), (2, 3), (2, 1)], 'C': [(2, 3), (1, 2), (1, 4), (1, 3), (2, 2), (1, 1), (3, 2), (3, 3)],
     'L': [(1, 3), (2, 2), (1, 1), (1, 1), (1, 2), (2, 3), (1, 4), (3, 3)], 'S': [(2, 2), (3, 2), (1, 4), (1, 3), (1, 1), (3, 3), (1, 2)],
     'missile': [(1, 2), (2, 1), (1, 3), (1, 1), (2, 2), (2, 3)], 'rocket': [(1, 2), (1, 3), (1, 1), (2, 2), (2, 3), (2, 1)],

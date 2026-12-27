@@ -6,7 +6,9 @@ RUN npm ci
 COPY tsconfig.json vite.config.ts index.html scan.html ./
 COPY public public
 COPY src src
-RUN npx vite build
+# The demo ends its campaign with the first sector. For all of it: --build-arg GAME=production
+ARG GAME=demo
+RUN npx vite build --mode $GAME
 
 FROM python:3.14-slim
 WORKDIR /game/server

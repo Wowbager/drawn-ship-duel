@@ -48,7 +48,7 @@ export const create: ScreenOf<'campaign'> = (app) => {
   function startIn(s: SectorId): Mission { const next = nextMission(p), all = missionsIn(s); return next.sector === s ? next : all.find((m) => isOpen(p, m) && !isWon(p, m.id)) ?? (isSectorOpen(p, s) ? all[all.length - 1] : all[0]); }
   function drawMap() {
     const s = picked.sector, all = missionsIn(s);
-    sectors.replaceChildren(tabs('Sectors', SECTOR_IDS.map((id) => [id, SECTORS[id].name] as const), s, (to) => { choose(startIn(to)); sectors.querySelector<HTMLElement>(`[data-tab=${to}]`)?.focus(); }),
+    sectors.replaceChildren(SECTOR_IDS.length < 2 ? h('h2', null, SECTORS[s].name) : tabs('Sectors', SECTOR_IDS.map((id) => [id, SECTORS[id].name] as const), s, (to) => { choose(startIn(to)); sectors.querySelector<HTMLElement>(`[data-tab=${to}]`)?.focus(); }),
       h('p', { class: 'soft' }, isSectorOpen(p, s) ? `${SECTORS[s].about} ${missionsWon(p, s)} of ${all.length} won.` : `Win ${before(all[0])} to get here.`));
     map = starMap(p, s, choose);
     place.replaceChildren(map.el);

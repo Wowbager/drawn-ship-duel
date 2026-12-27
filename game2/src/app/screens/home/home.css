@@ -6,7 +6,9 @@
   .big { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 84px; padding: 8px 22px; font-size: 1.65em; }
   .big small { font-size: .58em; color: var(--text); }
   .main small { color: #ffd9c2; }
-  .more { display: grid; gap: 10px; margin-top: 14px; }
+  .more { display: grid; grid-template-columns: repeat(3, auto); gap: 10px; margin-top: 14px; }
+  .more .button { padding-inline: 12px; justify-content: center; }
+  .more:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
   .note { margin-top: 16px; background: #16232aee; }
   .where { margin-top: 16px; color: var(--text); text-shadow: 0 0 6px #000; overflow-wrap: anywhere; user-select: text; }
   .where b { color: var(--hot); font-weight: inherit; }
@@ -16,9 +18,8 @@
     .front { align-self: start; margin: 0 auto; padding-top: calc(var(--safe-top) + 28px); }
     nav { width: 100%; }
     .big { min-height: 72px; }
-    .more { grid-template-columns: 1fr 1fr; gap: 8px; }
-    .more .button { padding-inline: 10px; justify-content: center; }
-    .more .button:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+    .more { gap: 8px; }
+    .more .button { padding-inline: 8px; }
   }
   /* A phone held sideways: the menu beside the name. */
   @media (max-height: 480px) {
@@ -26,7 +27,7 @@
     .front { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 28px; width: 76%; margin: 0; }
     nav { width: 100%; margin: 0; }
     .big { min-height: 58px; font-size: 1.35em; }
-    .more { grid-template-columns: repeat(3, auto); margin-top: 0; } .more .button { padding-inline: 10px; white-space: nowrap; font-size: .9em; }
+    .more, .more:has(> :nth-child(4)) { grid-template-columns: repeat(4, auto); margin-top: 0; } .more .button { padding-inline: 10px; white-space: nowrap; font-size: .9em; }
     .note, .where { grid-column: 1 / -1; margin-top: 4px; }
   }
 }

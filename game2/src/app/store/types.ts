@@ -29,7 +29,7 @@ export type SavedShip = {
   pictureAt?: { x: number; y: number; w: number; h: number };
   created: number; changed: number;
 };
-export type Settings = { /** The intro was finished or skipped. */ introDone: boolean; reducedMotion: 'system' | 'on'; /** Scratched glass and scan lines in front of everything. */ worn: boolean };
+export type Settings = { /** The intro was finished or skipped. */ introDone: boolean; reducedMotion: 'system' | 'on'; /** Scratched glass and scan lines in front of everything. */ worn: boolean; /** How loud the game is, from 0 (off) to 1. */ volume: number };
 
 export interface Store {
   /** Newest change first. */

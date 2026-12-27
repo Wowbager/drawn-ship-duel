@@ -2,8 +2,9 @@
 import { isOpen, isSectorOpen, isWon, missionById, MISSIONS, nextMission, SECTORS, type Mission, type Progress, type SectorId } from '../../../core/campaign/progress.ts';
 import { h } from '../../ui.ts';
 
-export const SECTOR_IDS = Object.keys(SECTORS) as SectorId[];
 export const missionsIn = (s: SectorId) => MISSIONS.filter((m) => m.sector === s);
+/** A demo only has the first. */
+export const SECTOR_IDS = (Object.keys(SECTORS) as SectorId[]).filter((s) => missionsIn(s).length > 0);
 /** What opens a sector, or a mission: the names of the missions one of which must be won. */
 export const before = (m: Mission) => m.after.map((id) => missionById(id)!.name).join(' or ');
 

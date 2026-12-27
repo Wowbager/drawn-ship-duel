@@ -1,0 +1,11 @@
+/* The result of a mission. Loaded where a mission starts, because a reloaded page may never have shown the map. */
+/* The result box stands above the battle screen. */
+.news { display: grid; gap: 12px;
+  .materials b { font-size: 1.4em; }
+  .finds { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .finds > p { display: flex; gap: 9px; align-items: flex-start; }
+  .finds ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; }
+  .finds li { display: flex; align-items: center; gap: 8px; line-height: .95; }
+  .finds li span { flex: none; display: grid; place-items: center; width: 34px; height: 34px; background: var(--bar); color: #e8f1ee; }
+  .finds li svg { width: 30px; height: 30px; }
+}

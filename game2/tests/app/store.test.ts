@@ -41,7 +41,7 @@ test('ships and progress are there again after a restart', async () => {
   assert.equal(b.ship(s.id)!.picture!.size, 1);
   assert.deepEqual(b.ship(s.id)!.pictureAt, { x: 0, y: 1, w: 2, h: 3 });
   assert.deepEqual(b.progress(), wins('dot'));
-  assert.deepEqual(b.settings(), { introDone: true, reducedMotion: 'system', worn: true });
+  assert.deepEqual(b.settings(), { introDone: true, reducedMotion: 'system', worn: true, volume: 0.6 });
   assert.deepEqual(b.recall('quick'), { ship: s.id });
   assert.equal(b.lasting, true);
 });

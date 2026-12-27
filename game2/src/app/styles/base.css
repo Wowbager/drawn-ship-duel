@@ -104,6 +104,9 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 @media (hover: hover) { button.row:hover:not(:disabled, [aria-disabled=true], [aria-pressed=true]), a.row:hover { background: #1c2d35; } }
 .row:focus-visible, .tabs :focus-visible, .choice:focus-visible { outline-offset: -4px; }
 
+.volume input { flex: 1; min-width: 60px; height: 44px; margin: 0; accent-color: var(--hot); cursor: pointer; touch-action: pan-y; }
+.volume em { min-width: 2.2em; }
+
 .tabs { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .tabs button { min-height: 44px; padding: 0 11px; background: none; border: 1px solid var(--bar); }
 .tabs [aria-pressed=true] { background: var(--bar); color: #fff; }
@@ -154,13 +157,17 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 /* A question is read to its end, however narrow the screen. */
 .dialog h2 { white-space: normal; }
 .dialog-body { display: grid; gap: 10px; }
+.licences { width: min(760px, calc(100vw - 20px)); }
+.licences pre { max-height: 55dvh; margin: 0; padding: 8px 10px; background: var(--hole); font: inherit; font-size: var(--small); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .dialog-choices { display: grid; gap: 8px; margin-top: 18px; animation: ready .2s var(--wait, 0s) both; }
 @keyframes ready { from { opacity: .35; } }
 
-.toasts { position: fixed; z-index: 50; left: 50%; bottom: calc(var(--safe-bottom) + 84px); translate: -50%; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 20px); pointer-events: none; }
-.toast { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px; background: var(--bar); color: #fff; border: 3px solid; border-color: #8fb0b5 var(--edge-dark) var(--edge-dark) #8fb0b5; pointer-events: auto; animation: rise .2s steps(4); }
+/* At the top: what to press next stands at the bottom and on the right. Only a message with a button of its own can be pressed, the others let everything through. */
+.toasts { position: fixed; z-index: 50; left: 50%; top: calc(var(--safe-top) + 8px); translate: -50%; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 20px); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px; background: var(--bar); color: #fff; border: 3px solid; border-color: #8fb0b5 var(--edge-dark) var(--edge-dark) #8fb0b5; animation: rise .2s steps(4); }
+.toast:has(button) { pointer-events: auto; }
 .toast button { min-height: 40px; padding: 4px 10px; border: 0; background: none; color: #ffd9b0; text-decoration: underline; text-underline-offset: 4px; }
-@keyframes rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes rise { from { opacity: 0; translate: 0 -14px; } }
 
 [data-calm] *, [data-calm] ::before, [data-calm] ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 
@@ -173,7 +180,6 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
   .dock .acts:empty { display: none; }
   .dock .acts .button { flex: 1 1 auto; padding-inline: 10px; }
   .dock .acts .main { flex: 3 1 auto; min-width: 0; }
-  .toasts { bottom: calc(var(--safe-bottom) + 130px); }
 }
 /* Phones held sideways have no height to give away. */
 @media (max-height: 480px) {

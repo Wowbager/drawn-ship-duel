@@ -31,7 +31,7 @@ export type Mission = {
 export const START = { bank: { metal: 110 }, command: 2 };
 export const FACTIONS = { order: 'Compass Order', guard: 'Ruler Guard', both: 'Both factions' } as const;
 
-export const MISSIONS: readonly Mission[] = [
+const ALL: readonly Mission[] = [
   { id: 'dot', name: 'First Dot', sector: 'rim', faction: 'order', after: [], x: 8, y: 52,
     about: 'One small, slow ship with a short bolt of lightning. Stay out of its reach and shoot.',
     enemies: ['dot'], patrol: ['nib'], skill: 'easy', reward: { metal: 18 }, command: 0 },
@@ -103,5 +103,12 @@ export const MISSIONS: readonly Mission[] = [
     enemies: ['inkblot', 'divider', 'setSquare', 'spark'], patrol: ['protractor', 'tSquare', 'compass'], skill: 'hard', reward: { metal: 84, crystal: 13, isotopes: 8, plasma: 5, antimatter: 2 }, command: 3, limit: { ships: 6 } },
   { id: 'ruler', name: 'Long Ruler', sector: 'core', faction: 'both', after: ['siege'], x: 92, y: 50,
     about: 'The two flagships together. Win here and the map is yours.',
-    enemies: ['longRuler', 'protractor', 'pencil'], patrol: ['trammel', 'tSquare'], skill: 'hard', reward: { metal: 200, crystal: 25, isotopes: 18, plasma: 12, antimatter: 8 }, command: 0, limit: { ships: 6 } },
+    enemies: ['longRuler', 'protractor', 'pencil'], patrol: ['trammel', 'tSquare'], skill: 'normal', reward: { metal: 200, crystal: 25, isotopes: 18, plasma: 12, antimatter: 8 }, command: 0, limit: { ships: 6 } },
 ];
+
+/** Filled in by the build (vite.config.ts). `npm run build:demo` makes a campaign that ends with the Rim; quick battle keeps every ship. */
+declare const __DEMO__: boolean | undefined;
+export const DEMO: boolean = typeof __DEMO__ !== 'undefined' && __DEMO__;
+/** The missions a demo has. `after` never points forwards, so any first sectors make a whole campaign. */
+export const demoOf = (all: readonly Mission[]) => all.filter((m) => m.sector === 'rim');
+export const MISSIONS: readonly Mission[] = DEMO ? demoOf(ALL) : ALL;

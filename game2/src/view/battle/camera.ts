@@ -25,8 +25,8 @@ export class Camera {
   /** The place and zoom to go to. `width` and `height` are the free part of the screen. */
   goal(ships: readonly Seen[], pilot: number | null, width: number, height: number): { x: number; y: number; zoom: number } {
     const me = pilot === null ? undefined : ships[pilot], flying = me?.alive ? me : undefined, alive = ships.filter((s, i) => s.alive || this.gone[i] < LINGER), all = alive.length ? alive : [...ships];
-    // Never so far out that ships become specks. Small screens may go a little further.
-    const least = flying ? clamp(Math.min(width, height) / 42, 6.5, 9) : 0;
+    // Never so far out that ships become specks. A phone stays closer, since everything on it is smaller, and arrows point to whoever is out of view.
+    const small = Math.min(width, height), least = !flying ? 0 : small < 480 ? clamp(small / 34, 7.5, 11.5) : 9;
     const fit = (list: readonly Seen[]) => {
       let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
       for (const s of list) { const e = s.stats.radius + ROOM; l = Math.min(l, s.x - e); r = Math.max(r, s.x + e); t = Math.min(t, s.y - e); b = Math.max(b, s.y + e); }

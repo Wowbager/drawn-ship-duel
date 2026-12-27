@@ -42,7 +42,7 @@
   .fight header b { font-size: 1.15em; } .fight header { gap: 8px; } .fight .fleet i { width: 9px; height: 9px; } .fight .fleet { gap: 3px; max-width: 72px; }
   .fight .gauge { grid-template-columns: 58px 1fr 32px; gap: 6px; font-size: .86em; }
   /* Both lower corners belong to the thumbs. */
-  .fight .keys { top: calc(var(--safe-top) + 96px); }
+  .fight .keys { top: calc(var(--bars, 90px) + 6px); }
   .fight .keys .button { min-height: 44px; }
   .fight .tip { top: auto; bottom: calc(var(--safe-bottom) + 142px); max-width: calc(100% - 20px); }
 }

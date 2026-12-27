@@ -1,5 +1,5 @@
 /** What the result of a mission looks like: what was gained and what it opens, or a kind word and a hint. */
-import { command, isFinished, isWon, MISSIONS, missionsWon, mostPoints, mostShips, rewardFor, type Mission, type Progress } from '../../core/campaign/progress.ts';
+import { command, DEMO, isFinished, isWon, LAST, MISSIONS, missionsWon, mostPoints, mostShips, rewardFor, type Mission, type Progress } from '../../core/campaign/progress.ts';
 import { MATERIAL_INFO, type MaterialId } from '../../core/economy/materials.ts';
 import type { Unlocks } from '../../core/economy/yard.ts';
 import { partInfo } from '../../core/ship/parts.ts';
@@ -30,14 +30,15 @@ export const left = (p: Progress) => { const n = MISSIONS.length - missionsWon(p
 function victory({ reward, before, state, mission, fleet }: Result, after: Progress): Ending {
   const r = reward!, again = rewardFor(after, mission, fleet).stock, extra = Math.round((r.bonus - 1) * 100);
   return {
-    title: r.finished ? (isFinished(after) ? 'The whole map is yours' : 'The map is yours') : verdict(state, ['', '']), next: { label: 'Back to the map', route: { screen: 'campaign' } },
+    title: r.finished ? (DEMO ? 'The Rim is yours' : isFinished(after) ? 'The whole map is yours' : 'The map is yours') : verdict(state, ['', '']), next: { label: 'Back to the map', route: { screen: 'campaign' } },
     body: h('div', { class: 'news' },
       stockRow(r.stock, { plus: true, label: 'Materials gained' }),
       extra > 0 && h('p', { class: 'soft' }, `Your mixed fleet brought ${extra}% more.`),
       r.unlocks && h('p', { class: 'hot' }, `You can build ${r.unlocks}s now. The first plans are waiting in the hangar.`),
       r.command > 0 && h('p', null, h('b', null, `${plural(r.command, 'more place', 'more places')} in your fleet. `), `It has ${command(after)} now.`),
       finds(before, unlocksOf(after), r.found),
-      r.finished && h('p', null, isFinished(after) ? 'You won every mission, from the First Dot to the Long Ruler. New patrols keep coming, so there is always someone to fly against.' : `You made it from the First Dot to the Long Ruler. ${left(after)}`),
+      r.finished && h('p', null, isFinished(after) ? `You won every mission, from ${MISSIONS[0].name} to ${LAST.name}. New patrols keep coming, so there is always someone to fly against.` : `You made it from ${MISSIONS[0].name} to ${LAST.name}. ${left(after)}`),
+      r.finished && DEMO && h('p', { class: 'hot' }, 'This is where the demo ends. In a quick battle you can fly and fight everything that comes later.'),
       h('p', { class: 'soft' }, `Fighting here again brings ${inWords(again)}.`)),
   };
 }
