@@ -1,0 +1,55 @@
+.screen-guide {
+  section { margin-top: 26px; scroll-margin-top: 10px; }
+  h2:focus { outline: none; }
+  h3 { margin-bottom: 4px; }
+  .jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; margin-top: 10px; }
+  .card ul { padding-left: 1.1em; }
+  .rules { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: center; margin: 10px 0 22px; }
+  .rules ol { padding-left: 1.3em; display: grid; gap: 8px; font-size: 19px; }
+  .example { background: var(--white); border: var(--pen); border-radius: var(--round); overflow: hidden; color: var(--ink); }
+  .example svg { display: block; width: 100%; }
+  .squares { stroke: var(--grid); stroke-width: 1; }
+  .thin { stroke-width: 2.6; } .thick { stroke-width: 5; }
+  .symbols { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr)); gap: 10px 18px; margin: 8px 0 16px; }
+  .symbols li { display: flex; align-items: center; gap: 13px; line-height: 1.18; }
+  .icon { flex: none; width: 58px; height: 58px; display: grid; place-items: center; color: var(--ink); }
+  .icon svg { width: 100%; height: 100%; }
+  .symbols b, .versions b { color: var(--ink); font-size: 20px; }
+  .group { margin-top: 18px; }
+  .versions { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 20px; margin-top: 8px; }
+  .versions li { display: grid; grid-template-columns: 78px 1fr; gap: 12px; align-items: center; line-height: 1.2; }
+  /* Every box at the same scale, so that sizes can be compared. */
+  .box { display: grid; place-items: center; color: var(--ink); }
+  .box svg { width: calc(var(--w) * 20px + 8px); height: calc(var(--h) * 20px + 8px); }
+  .size { margin-left: 8px; color: var(--soft); }
+  .numbers { color: var(--soft); font-size: 16px; }
+  .go { margin-top: 14px; }
+  @media (max-width: 640px) { .rules { grid-template-columns: 1fr; } .example { max-width: 220px; margin: auto; } }
+}
+@media print {
+  @page { size: A4; margin: 11mm; }
+  html:has(.screen-guide), html:has(.screen-guide) body { background: #fff; }
+  html:has(.screen-guide) .toasts { display: none; }
+  .screen-guide {
+    padding: 0; font-size: 12.5px;
+    .sheet { width: 100%; padding: 0; box-shadow: none; background: none; }
+    .icon-button, .print, .jumps, .flying, .go, .note, .soft { display: none; }
+    h1 { font-size: 26px; } h2 { font-size: 19px; } h3 { font-size: 16px; margin-bottom: 2px; }
+    section { margin-top: 8px; }
+    .rules { grid-template-columns: 42mm 1fr; gap: 6mm; margin: 2mm 0 3mm; }
+    .rules ol { font-size: 13.5px; gap: 3px; }
+    .symbols { grid-template-columns: repeat(3, 1fr); gap: 2mm 5mm; margin: 1mm 0; }
+    .icon { width: 12mm; height: 12mm; }
+    .symbols li { gap: 3mm; break-inside: avoid; }
+    .symbols b, .versions b { font-size: 14.5px; }
+    .group .soft { display: block; color: var(--dark); }
+    .group h3, .group .soft, .catalogue h2 { break-after: avoid; }
+    .group { margin-top: 3mm; }
+    .versions { grid-template-columns: repeat(3, 1fr); gap: 1.5mm 4mm; margin-top: 1mm; }
+    .versions li { grid-template-columns: 13mm 1fr; gap: 2mm; break-inside: avoid; }
+    .versions p { font-size: 11.5px; } .numbers { font-size: 10.5px !important; }
+    .box svg { width: calc(var(--w) * 3.4mm + 1mm); height: calc(var(--h) * 3.4mm + 1mm); }
+    svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+}

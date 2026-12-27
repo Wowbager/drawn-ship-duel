@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scan a ship</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+</head>
+<body>
+<main id="desk" class="screen" hidden>
+  <div class="sheet">
+    <h1>Scan a ship</h1>
+    <label id="drop"><strong>Drawing on this computer?</strong><span>Copy it and press <kbd id="keys">Ctrl+V</kbd> here, drop the file, or <u>choose it</u>.</span><input type="file" id="deskPick" accept="image/*"></label>
+    <h2>Drawn on paper?</h2>
+    <p>Point your phone’s camera at this code. Your ship appears here when it’s done.</p>
+    <div id="qr"></div>
+    <p class="small">Phone and computer must be on the same Wi-Fi. No code scanner? Type this on the phone: <span id="link"></span></p>
+    <p class="small">Need squared paper to draw on? <button class="link" id="copyPaper">Copy it</button> into your drawing app, or <a href="/squared-paper.png" download>download it</a>.</p>
+    <p class="small" id="certNote">Your phone may warn that the connection isn’t private, because this computer made its own certificate. Choose to continue.</p>
+    <p id="arrived" role="status"></p>
+    <a class="plain main" id="deskFly" hidden>Fly it</a>
+  </div>
+</main>
+
+<main id="camera" class="screen" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <div id="noVideo">
+    <h1>Scan a ship</h1>
+    <ul>
+      <li>Lay the page flat, in good light</li>
+      <li>Hold the phone straight above it</li>
+      <li>Fit the whole ship in the picture</li>
+    </ul>
+  </div>
+  <p id="hint" role="status"></p>
+  <div id="shoot">
+    <label class="plain" id="pickLabel"><span id="pickText">Choose photo</span><input type="file" id="pick" accept="image/*"></label>
+    <button id="shutter" aria-label="Take photo"></button>
+    <button class="plain" id="cancel" hidden>Cancel</button>
+  </div>
+</main>
+
+<main id="busy" class="screen" hidden><div class="sheet"><h1 id="busyText" role="status">Reading your ship…</h1><div class="scribble" aria-hidden="true"></div></div></main>
+
+<main id="check" class="screen" hidden>
+  <header><strong id="count"></strong><button class="plain" id="turn">Turn</button><button class="plain" id="retake">Retake</button></header>
+  <div id="blur" hidden><span></span><button class="plain" id="closeup"></button></div>
+  <div id="paper"><div id="page"><img id="picture" alt="Your straightened drawing"><svg id="overlay"></svg></div></div>
+  <footer id="done">
+    <p id="ask"></p>
+    <p id="missing">Block missing? <b>Tap it on the drawing.</b></p>
+    <button class="plain main" id="next"></button>
+    <form id="save"><input id="name" maxlength="30" autocomplete="off" aria-label="Ship name" placeholder="Name your ship"><button class="plain main">Use this ship</button></form>
+  </footer>
+  <section id="edit" hidden aria-label="What is this block?">
+    <div class="top"><canvas id="zoom" width="176" height="176"></canvas><div><h2 id="editTitle"></h2><p id="editNote"></p>
+      <p class="row"><button class="plain" id="remove">Not a block</button><button class="plain main" id="keep">Correct</button></p></div></div>
+    <div id="fires" role="group" aria-label="Where it fires" hidden><button data-notch="-1">◀ Left</button><button data-notch="0">▲ Forward</button><button data-notch="1">Right ▶</button></div>
+    <div id="types"></div>
+  </section>
+</main>
+
+<main id="ready" class="screen" hidden>
+  <div class="sheet">
+    <h1 id="readyName"></h1>
+    <div id="card"></div>
+    <dl id="stats"></dl>
+    <p id="deskToo"></p>
+    <a class="plain main" id="fly">Fly it</a>
+    <button class="plain" id="another">Scan another</button>
+  </div>
+</main>
+<div id="dropHere" hidden><strong>Drop your drawing</strong></div>
+<div id="error" role="alert" hidden><span></span><button class="plain">OK</button></div>
+<script type="module" src="/src/scan/main.ts"></script>
+</body>
+</html>

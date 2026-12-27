@@ -1,0 +1,82 @@
+.screen-campaign h2 { margin-top: 26px; }
+.screen-campaign .sheet { padding-bottom: 0; }
+.screen-campaign .space { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(14px, 2.4vw, 28px); margin-top: 14px; }
+.screen-campaign .map { position: relative; overflow: hidden; height: 100%; min-height: 390px; }
+.screen-campaign .lines svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.screen-campaign .lines * { vector-effect: non-scaling-stroke; }
+.screen-campaign .way { stroke: var(--ink); stroke-width: 2.5px; stroke-dasharray: 2 9; opacity: .55; }
+.screen-campaign .way.done { stroke-dasharray: none; opacity: 1; }
+.screen-campaign .order { position: absolute; translate: -50% -50%; aspect-ratio: 1; border: 1.3px solid #7a2b8f; border-radius: 50%; opacity: .32; }
+.screen-campaign .guard { stroke: var(--red); stroke-width: 1.4px; opacity: .4; }
+.screen-campaign .star { position: absolute; translate: -50% -36px; width: 116px; padding: 0; border: 0; background: none; color: var(--ink); display: grid; justify-items: center; line-height: 1.15; }
+.screen-campaign .shape svg { display: block; width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(closest-side, var(--paper) 80%, transparent); transition: scale .15s; }
+.screen-campaign .shape path { stroke-width: 5; }
+.screen-campaign .star .name { font-size: 19px; background: var(--paper); padding: 0 6px; border-radius: 4px; }
+.screen-campaign .star small { font-size: 15px; color: var(--dark); background: var(--paper); padding: 0 5px; }
+.screen-campaign .star.open svg { color: var(--orange); }
+.screen-campaign .star.won path { fill: var(--ink); }
+.screen-campaign .star.shut svg { opacity: .5; }
+.screen-campaign .star:hover svg { scale: 1.08; }
+.screen-campaign .star[aria-pressed=true] .name { background: var(--ink); color: #fff; }
+.screen-campaign .star.open[aria-pressed=true] svg { animation: beat 1.8s ease-in-out infinite; }
+@keyframes beat { 50% { scale: 1.09; } }
+.screen-campaign .about h2 { margin: 0; }
+.screen-campaign .about > p { margin-top: 6px; }
+.screen-campaign .about .faction { color: var(--ink); margin-top: 0; }
+.screen-campaign .foes { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0; }
+.screen-campaign .foes figure { flex: 1 1 76px; text-align: center; color: var(--ink); }
+.screen-campaign .foes .violet { color: #7a2b8f; } .screen-campaign .foes .rust { color: var(--red); }
+.screen-campaign .foes svg { display: block; width: 100%; height: 116px; }
+.screen-campaign figcaption { color: var(--dark); line-height: 1.15; }
+.screen-campaign .learn { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.screen-campaign .learn svg { display: block; width: 46px; height: 46px; color: var(--ink); }
+
+.screen-campaign .book { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; }
+.screen-campaign .ship { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 14px; }
+.screen-campaign .drawing { color: var(--ink); }
+.screen-campaign .drawing svg { display: block; width: 100%; height: 160px; }
+.screen-campaign .words { line-height: 1.25; }
+.screen-campaign .asleep { color: var(--orange); }
+.screen-campaign .grounded { color: var(--red); }
+.screen-campaign .take { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 8px; }
+.screen-campaign .why { color: var(--soft); font-size: 16px; }
+
+.screen-campaign .symbols { list-style: none; margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; }
+.screen-campaign .symbols li { display: grid; grid-template-columns: 46px 1fr; column-gap: 12px; align-items: center; line-height: 1.15; }
+.screen-campaign .symbols span { grid-row: span 2; opacity: .35; color: var(--ink); }
+.screen-campaign .symbols .known span { opacity: 1; }
+.screen-campaign .symbols svg { display: block; width: 46px; height: 46px; }
+.screen-campaign .symbols b { font-size: 20px; align-self: end; color: var(--ink); }
+.screen-campaign .symbols small { font-size: 16px; align-self: start; }
+.screen-campaign .over { margin: 18px 0 14px; }
+
+.screen-campaign .bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 calc(-1 * var(--pad)); padding: 12px var(--pad) calc(12px + var(--safe-bottom)); background: var(--ink); color: #fff; }
+.screen-campaign .purse b { display: block; font-size: 21px; white-space: nowrap; }
+.screen-campaign .meter { display: block; height: 7px; margin-top: 3px; background: #ffffff38; }
+.screen-campaign .meter i { display: block; height: 100%; background: #ffc27a; transform-origin: left; transition: scale .2s; }
+.screen-campaign .going { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; }
+.screen-campaign .going button { display: block; width: 44px; height: 48px; padding: 3px; border: 1.5px solid transparent; border-radius: 6px; background: #ffffff1f; color: #fff; }
+.screen-campaign .going [aria-pressed=true] { border-color: #ffc27a; background: #ffffff33; }
+.screen-campaign .going svg { width: 100%; height: 100%; stroke-width: .3; }
+.screen-campaign .bar p { flex: 1 1 220px; line-height: 1.2; }
+.screen-campaign .bar .button { background: var(--card); color: var(--ink); border-color: var(--card); font-size: 21px; }
+
+.dialog .news { display: grid; gap: 6px; justify-items: center; text-align: center; }
+.dialog .learned svg { width: 76px; height: 76px; color: var(--ink); }
+.dialog .points { font-size: 21px; color: var(--ink); }
+
+
+@media (max-width: 760px) {
+  .screen-campaign .space { grid-template-columns: minmax(0, 1fr); }
+  .screen-campaign .map { min-height: 320px; margin-inline: -6px; }
+  .screen-campaign .star { width: 88px; translate: -50% -29px; }
+  .screen-campaign .star .name { font-size: 17px; }
+  .screen-campaign .shape svg { width: 58px; height: 58px; }
+  .screen-campaign .book { grid-template-columns: minmax(0, 1fr); }
+  .screen-campaign .bar { gap: 6px 12px; padding-top: 9px; }
+  .screen-campaign .bar p { flex-basis: 100%; font-size: 16px; }
+  .screen-campaign .bar .button { flex: 1 1 100%; }
+  .screen-campaign .going button { width: 34px; height: 40px; }
+}
+/* A phone held sideways has no height to spare. */
+@media (max-height: 500px) { .screen-campaign .bar { padding-block: 6px calc(6px + var(--safe-bottom)); } .screen-campaign .bar p { display: none; } .screen-campaign .bar .button { flex: 1 1 auto; } }

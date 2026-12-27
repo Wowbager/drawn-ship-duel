@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle picture preview</title>
+<style>
+  html, body { margin:0; height:100%; background:#0b1018; color:#dfe9f2; font:14px system-ui, sans-serif; }
+  body { display:flex; flex-direction:column; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; padding:8px; align-items:center; }
+  button, label { background:#1a2433; color:inherit; border:1px solid #34455c; border-radius:4px; padding:4px 10px; font:inherit; }
+  button[aria-pressed=true] { background:#34455c; }
+  #stats { margin-left:auto; font-variant-numeric:tabular-nums; }
+  #stage { flex:1; min-height:0; overflow:hidden; }
+  #hulls { flex:1; overflow:auto; display:flex; flex-wrap:wrap; gap:4px; background:linear-gradient(105deg,#16343c,#1a2433 50%,#341632); }
+  #hulls figure { margin:4px; text-align:center; } [hidden] { display:none !important; }
+  body.bare nav { display:none; }
+</style>
+<nav id="scenes"></nav>
+<main id="stage"></main>
+<section id="hulls" hidden></section>
+<script type="module" src="./main.ts"></script>
+</html>

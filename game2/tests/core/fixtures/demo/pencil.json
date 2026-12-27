@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Pencil",
+  "hull": [
+    [[2,0],[0,3],[0,14],[4,14],[4,3]]
+  ],
+  "blocks": [
+    {"symbol":"missile","x":1,"y":2,"w":1,"h":2},
+    {"symbol":"missile","x":2,"y":2,"w":1,"h":2},
+    {"symbol":"reactor","x":1,"y":4,"w":2,"h":2},
+    {"symbol":"tank","x":0,"y":4,"w":1,"h":2},
+    {"symbol":"tank","x":3,"y":4,"w":1,"h":2},
+    {"symbol":"reactor","x":0,"y":6,"w":2,"h":2},
+    {"symbol":"reactor","x":2,"y":6,"w":2,"h":2},
+    {"symbol":"tank","x":0,"y":8,"w":2,"h":2},
+    {"symbol":"tank","x":2,"y":8,"w":2,"h":2},
+    {"symbol":"engine","x":0,"y":10,"w":2,"h":1},
+    {"symbol":"engine","x":2,"y":10,"w":2,"h":1},
+    {"symbol":"engine","x":0,"y":11,"w":2,"h":2},
+    {"symbol":"engine","x":2,"y":11,"w":2,"h":2}
+  ]
+}

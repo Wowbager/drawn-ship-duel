@@ -1,0 +1,59 @@
+# How the game looks
+
+One rule above all: ships are rough working machines and the screens belong to an old ship computer. Weapons and effects in battle still follow sections 3 to 5 of [the older design guide](../../docs/visual-design.md). Where the two disagree about ships, screens or symbols, this page counts.
+
+## Screens: the Old machine
+
+- One font (VT323), one weight, square corners, bent metal edges. All of it is in `src/app/styles/base.css`; screens only place things.
+- Dark windows with a title bar stand in space. Ships fly behind and between them (`src/app/flight.ts`).
+- **Orange means: look here.** At most one filled rust-coloured button per screen, and it is the way on.
+- **Blue and red say whose ship it is** and are never decoration.
+- A worn glass with cracks and scan lines lies over everything. Players can turn it off in Settings.
+- Symbols on screen are exact lines. Only a player's own photo looks hand-drawn.
+- The bar at the bottom of the campaign always starts with Map, Hangar, Storage, in the same corner, everywhere but in battle.
+
+## Ships
+
+Every hull is painted by `src/view/hull/` from the drawing alone. Nothing about the look is stored.
+
+**Type sets the metal** (`kindOf` in `looks.ts`), by which kind of field a ship has more of than usual:
+
+| Type | Metal |
+|---|---|
+| Gunship | Brass brown, a dark stripe along each side |
+| Heavy | Green |
+| Fast | Pale bare metal |
+| All-round | Steel grey |
+
+Enemy factions bring their own metal, rust or dusk, whatever their type.
+
+**Modifiers change the hull a little more with every level.** Each level grows out of the one before; none replaces the ship by something else. Organic hulls are lumpy with bony limbs, never glowing blobs.
+
+**Marks follow the ship, not a fixed pattern.** `guides.ts` works out lines and maps from the drawing, and each modifier shows the shape that earned it:
+
+| Modifier | Earned by | Follows |
+| --- | --- | --- |
+| Quick loaders | Complicated fields | Black glass spreads from the guns |
+| Living hull | Complicated fields | A backbone along the longest way through the hull; limbs where there is room, never in front of a gun or an engine |
+| Thrifty guns | Guns and engines apart | A cable from every gun and engine to the middle |
+| Deep tanks | Tanks on arms | A tube from the reactors to the tanks at the end of every arm |
+| Strong engines | Unused hull | Stripes around the engines, bare metal on hull without fields |
+| Simple frame | Unused hull | Plates without fields go first, and show the frame |
+
+**Lamps, cockpit, engine glow and trails** are blue on your side and red on the other. No paint may come close to either.
+
+**Engines** are small on the hull. They glow, and the ship leaves fading trails. There are no drawn flames.
+
+**Weapons** never show through a hull. Only one without hull around it can be seen, and then everybody can tell its type.
+
+**Body and outliers.** Where the drawn line leaves room around a component, the hull follows the line. Where the line runs right along a block, within about a fifth of a square (`bare.ts`), the component is bare, and the hull may leave the line.
+
+- **The body** is drawn as if the outliers weren't there, so every ship has a good outline. Steps become long flowing lines (`shape.ts`). A component fills its field on paper, not on the ship: squares and stairs must never show.
+- **Outliers** (`outliers.ts`) are bare components that stick out: anything one field wide (two on very large ships), a block that hangs on by one side only, and a weapon on a front corner. What holds two parts of a ship together is never one, at least half of a ship stays body, and both sides lose the same parts.
+- **Each outlier is mounted on the body** as a piece of its own, on a strut (`mounts.ts`). Hull never flows into it. Every weapon symbol, engines, tanks, armour and shields have their own look; the rest are round modules. A new part needs a case in `partsOf`.
+- **A bare weapon in the body** only looks out of the hull where it fires.
+- **The modifier shows on struts first**, then on the outliers: warning stripes, open trusses, black glass, violet crystal, copper or bone. On a living hull the outliers take the place of its limbs.
+
+A fully living hull has grown over all of it and has no bare sides.
+
+A new faction gets a new metal in `FACTIONS`. A new modifier needs marks for three levels in `marks.ts`, or limbs in `limbs.ts`, that follow something in `guides.ts`, and a look at it at battle size beside all the others, on odd shapes too: arms, holes, wide wings. The preview’s `#modifiers` scene shows one enemy for each.

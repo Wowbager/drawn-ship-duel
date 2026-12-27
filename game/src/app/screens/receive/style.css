@@ -1,0 +1,15 @@
+.screen-receive {
+  .lead { margin: 4px 0 12px; font-size: 20px; }
+  .pictures { display: grid; grid-template-columns: 1fr 1fr; height: min(46dvh, 420px); border: var(--pen); border-radius: var(--round); overflow: hidden; background: var(--card); }
+  .penned, .plated { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 14px; color: var(--ink); }
+  .penned svg { width: 100%; height: calc(min(46dvh, 420px) - 34px); }
+  .plated canvas { max-width: 100%; max-height: calc(min(46dvh, 420px) - 34px); }
+  .arms { margin-top: 12px; font-size: 21px; }
+  .note { margin-top: 12px; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+  .acts .button { min-width: 150px; }
+  .try { margin-top: 20px; }
+  .try label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+  select { min-height: 46px; max-width: 100%; padding: 4px 10px; border: var(--pen); border-radius: 8px 11px 7px 10px; background: var(--white); color: var(--ink); }
+  @media (max-width: 480px) { .acts .button { flex: 1 1 100%; } }
+}

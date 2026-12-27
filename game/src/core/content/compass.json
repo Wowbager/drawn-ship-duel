@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "name": "Compass",
+  "hull": [
+    [[5.5,0],[2.5,1],[0,4],[0,9],[2.5,12],[8.5,12],[11,9],[11,4],[8.5,1]]
+  ],
+  "blocks": [
+    {"symbol":"area","x":4,"y":1,"w":3,"h":2},
+    {"symbol":"reactor","x":4,"y":3,"w":3,"h":3},
+    {"symbol":"area","x":1,"y":4,"w":2,"h":2},
+    {"symbol":"area","x":8,"y":4,"w":2,"h":2},
+    {"symbol":"armour","x":3,"y":4,"w":1,"h":2},
+    {"symbol":"armour","x":7,"y":4,"w":1,"h":2},
+    {"symbol":"armouredTank","x":1,"y":6,"w":2,"h":2},
+    {"symbol":"armouredTank","x":8,"y":6,"w":2,"h":2},
+    {"symbol":"reactor","x":4,"y":6,"w":3,"h":3},
+    {"symbol":"engine","x":1,"y":8,"w":2,"h":1},
+    {"symbol":"engine","x":8,"y":8,"w":2,"h":1},
+    {"symbol":"engine","x":3,"y":9,"w":2,"h":2},
+    {"symbol":"engine","x":6,"y":9,"w":2,"h":2}
+  ]
+}

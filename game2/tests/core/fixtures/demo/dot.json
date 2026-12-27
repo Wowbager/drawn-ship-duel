@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Dot",
+  "hull": [
+    [[4,0],[1,2],[0,4],[0,8],[1.5,10],[6.5,10],[8,8],[8,4],[7,2]]
+  ],
+  "blocks": [
+    {"symbol":"area","x":3,"y":1,"w":2,"h":2,"weak":true},
+    {"symbol":"reactor","x":2,"y":3,"w":2,"h":2},
+    {"symbol":"reactor","x":4,"y":3,"w":2,"h":2},
+    {"symbol":"armour","x":0,"y":5,"w":2,"h":2},
+    {"symbol":"armour","x":6,"y":5,"w":2,"h":2},
+    {"symbol":"tank","x":2,"y":5,"w":2,"h":2},
+    {"symbol":"tank","x":4,"y":5,"w":2,"h":2},
+    {"symbol":"engine","x":0,"y":7,"w":2,"h":1},
+    {"symbol":"engine","x":6,"y":7,"w":2,"h":1},
+    {"symbol":"engine","x":3,"y":7,"w":2,"h":2}
+  ]
+}

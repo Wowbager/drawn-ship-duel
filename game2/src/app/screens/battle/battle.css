@@ -1,0 +1,54 @@
+/* Also used by the first flight. */
+.fight { position: fixed; inset: 0; overflow: hidden; background: #090c0f; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; touch-action: none; }
+.fight :is(.stage, .field) { position: absolute; inset: 0; }
+.fight .stage canvas { display: block; }
+.fight .field { touch-action: none; }
+
+.fight .hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; gap: 20px; padding: calc(var(--safe-top) + 18px) calc(var(--safe-right) + 24px) 0 calc(var(--safe-left) + 24px); pointer-events: none; text-shadow: 0 0 6px #000, 0 1px 2px #000; }
+.fight .side { flex: 0 1 360px; min-width: 0; }
+.fight header { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.fight header b { font-size: var(--big); line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fight .fleet { display: flex; flex: none; flex-wrap: wrap; gap: 4px; max-width: 116px; }
+.fight .fleet i { width: 13px; height: 13px; background: var(--own); }
+.fight .side:last-child .fleet i { background: var(--foe); }
+.fight .fleet .mine { background: #fff; } .fight .fleet .lost { background: none !important; box-shadow: inset 0 0 0 1px #6b7f84; }
+.fight .gauge { grid-template-columns: 84px 1fr 48px; }
+.fight .gauge > :last-child { min-width: 0; }
+.fight .shield { --k: var(--shield); } .fight .armour { --k: var(--armour); } .fight .energy { --k: var(--energy); }
+.fight .side:last-child .armour { --k: #c8553a; }
+.fight [data-low] .seg { border-color: var(--hot); animation: low .8s steps(2) infinite; }
+@keyframes low { 50% { background: #5a2614; } }
+.fight .state { display: block; min-height: 1.05em; margin-top: 3px; color: var(--hot); }
+
+.fight .keys { position: absolute; left: calc(var(--safe-left) + 24px); bottom: calc(var(--safe-bottom) + 22px); display: flex; gap: 10px; }
+.fight .tip { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 22px); translate: -50%; width: max-content; max-width: min(620px, calc(100% - 380px)); padding: 7px 14px; background: var(--win-glass); border: 3px solid; border-color: var(--bevel); text-align: center; text-wrap: balance; pointer-events: none; transition: opacity .4s; }
+.fight .tip[data-gone], .fight .stick:not([hidden]) ~ .tip[data-how] { opacity: 0; }
+.fight .stick { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; border: 3px solid #54717cb0; background: #0a121660; pointer-events: none; display: grid; place-items: center; }
+.fight .stick i { width: 42px; height: 42px; background: #a9c4c9b0; }
+.fight .fire { display: none; position: absolute; right: calc(var(--safe-right) + 20px); bottom: calc(var(--safe-bottom) + 22px); width: 128px; height: 104px; font-size: 1.7em; touch-action: none; }
+.fight .fire[data-held] { background: #d0653b; border-color: var(--press-dark) var(--press-light) var(--press-light) var(--press-dark); }
+.fight[data-fire-left] .fire { right: auto; left: calc(var(--safe-left) + 20px); }
+
+/* Fingers steer and shoot at the bottom, so everything else moves up. */
+@media (pointer: coarse) {
+  .fight .fire { display: inline-flex; }
+  .fight .keys { left: 50%; bottom: auto; top: calc(var(--safe-top) + 14px); translate: -50%; }
+  .fight .keys .button { padding-inline: 12px; }
+  .fight .tip { bottom: auto; top: calc(var(--safe-top) + 72px); max-width: min(420px, calc(100% - 520px)); }
+}
+@media (max-width: 760px) {
+  .fight .hud { gap: 14px; padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 10px) 0 calc(var(--safe-left) + 10px); }
+  .fight .side { flex: 1 1 0; }
+  .fight header b { font-size: 1.15em; } .fight header { gap: 8px; } .fight .fleet i { width: 9px; height: 9px; } .fight .fleet { gap: 3px; max-width: 72px; }
+  .fight .gauge { grid-template-columns: 58px 1fr 32px; gap: 6px; font-size: .86em; }
+  /* Both lower corners belong to the thumbs. */
+  .fight .keys { top: calc(var(--safe-top) + 96px); }
+  .fight .keys .button { min-height: 44px; }
+  .fight .tip { top: auto; bottom: calc(var(--safe-bottom) + 142px); max-width: calc(100% - 20px); }
+}
+@media (max-height: 480px) and (min-width: 761px) { .fight .hud { padding-top: calc(var(--safe-top) + 8px); } .fight .side { flex-basis: 240px; } .fight .gauge { grid-template-columns: 62px 1fr 34px; margin-top: 1px; } .fight header b { font-size: 1.2em; } .fight .tip { top: auto; bottom: calc(var(--safe-bottom) + 10px); max-width: calc(100% - 340px); } }
+
+.dialog .help { display: grid; gap: 10px; }
+.dialog.result h2 { font-size: 1.9em; padding-block: 6px; }
+.dialog.result .dialog-body { font-size: 1.05em; }
+@media (max-height: 480px) { .dialog.paused .dialog-choices { grid-template-columns: 1fr 1fr; } }

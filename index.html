@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawn ship duel</title>
+<meta name="claude:search" content="A space battle between ships drawn in ballpoint pen on squared paper, which turn into armoured spacecraft. Pick the fast rocket raider, the slow pulsar fortress or the heavy charger and fight one or several computer ships with keyboard or touch, or watch two computer pilots. A five-star campaign map teaches new symbols that wake up more of each drawing. A 2D top-down space combat game and prototype, in the spirit of Event Horizon.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600&family=Patrick+Hand&display=swap">
+</head>
+<body data-state="menu">
+<div id="stage"></div>
+<div id="field"></div>
+<div id="hud">
+  <section class="side" aria-label="Left side">
+    <header><strong id="name0"></strong><span id="note0"></span></header>
+    <div class="bar shield" id="shieldRow0"><span class="sign" aria-label="Shield"></span><b id="shieldText0"></b></div>
+    <div class="bar armour" id="armourRow0"><span class="sign" aria-label="Armour"></span><b id="armourText0"></b></div>
+    <div class="bar energy" id="energyRow0"><span class="sign" aria-label="Energy"></span><b id="energyText0"></b></div>
+    <div class="tubes" aria-hidden="true"><i class="shield" id="shieldTube0"><u id="shield0"></u></i><i class="armour" id="armourTube0"><u id="armour0"></u></i><i class="energy" id="energyTube0"><u id="energy0"></u></i></div>
+  </section>
+  <button id="pause" aria-label="Pause"></button>
+  <section class="side" aria-label="Right side">
+    <header><strong id="name1"></strong><span id="note1"></span></header>
+    <div class="bar shield" id="shieldRow1"><span class="sign" aria-label="Shield"></span><b id="shieldText1"></b></div>
+    <div class="bar armour" id="armourRow1"><span class="sign" aria-label="Armour"></span><b id="armourText1"></b></div>
+    <div class="bar energy" id="energyRow1"><span class="sign" aria-label="Energy"></span><b id="energyText1"></b></div>
+    <div class="tubes" aria-hidden="true"><i class="shield" id="shieldTube1"><u id="shield1"></u></i><i class="armour" id="armourTube1"><u id="armour1"></u></i><i class="energy" id="energyTube1"><u id="energy1"></u></i></div>
+  </section>
+</div>
+<p id="tip"></p>
+<div id="stick" hidden><i></i></div>
+<button id="fire">Fire</button>
+<main id="map" hidden>
+  <div class="sheet">
+    <div class="top"><h1>Star map</h1><nav><a class="plain" id="drawNew" hidden>Scan a new ship</a><button class="plain" id="toDuel">Free duel</button></nav></div>
+    <div class="space">
+      <div id="stars" role="group" aria-label="Stars"></div>
+      <section id="star" aria-labelledby="starName">
+        <h2 id="starName"></h2><p id="starFaction"></p>
+        <p id="starAbout"></p>
+        <div id="starFoes"></div>
+        <div id="starPrize"></div>
+      </section>
+    </div>
+    <h2>Your symbols</h2>
+    <p>Reactors, tanks, armour, engines, rockets and cannons work from the start. Other symbols are dead weight until you learn them.</p>
+    <ul id="symbols"></ul>
+    <h2>Sketchbook</h2>
+    <p>Choose your fleet. You can bring the same drawing more than once.</p>
+    <div id="book"></div>
+    <button class="quiet" id="mapReset">Start over</button>
+    <div id="fleetBar"><p><b id="fleetPoints"></b><span id="fleetNote" role="status"></span></p><button class="plain main" id="mapFight"></button></div>
+  </div>
+</main>
+<main id="menu">
+  <div class="sheet">
+    <div class="top"><h1>Drawn ship duel</h1><nav><button class="plain" id="toMap">Star map</button></nav></div>
+    <p class="lead">Ships from paper, built for space. Choose yours, then choose who to fight.</p>
+    <div class="picks">
+      <button class="pick" id="pick0" aria-pressed="false"><span class="drawing"></span><span class="words"><strong>Ship 1: burst raider</strong><span class="about"></span><dl></dl></span></button>
+      <button class="pick" id="pick1" aria-pressed="false"><span class="drawing"></span><span class="words"><strong>Ship 2: area-damage fortress</strong><span class="about"></span><dl></dl></span></button>
+      <button class="pick" id="pick2" aria-pressed="false"><span class="drawing"></span><span class="words"><strong>Ship 3: heavy charger</strong><span class="about"></span><dl></dl></span></button>
+    </div>
+    <div class="fleet"><span>Against</span>
+      <div class="count" role="group" aria-label="Enemy ship 1"><span>Ship 1</span><button class="plain" id="less0" aria-label="One fewer ship 1">−</button><output id="count0">0</output><button class="plain" id="more0" aria-label="One more ship 1">+</button></div>
+      <div class="count" role="group" aria-label="Enemy ship 2"><span>Ship 2</span><button class="plain" id="less1" aria-label="One fewer ship 2">−</button><output id="count1">0</output><button class="plain" id="more1" aria-label="One more ship 2">+</button></div>
+      <div class="count" role="group" aria-label="Enemy ship 3"><span>Ship 3</span><button class="plain" id="less2" aria-label="One fewer ship 3">−</button><output id="count2">0</output><button class="plain" id="more2" aria-label="One more ship 3">+</button></div>
+      <span class="go"><button class="plain main" id="begin">Fight</button><button class="plain" id="watch">Watch</button></span>
+    </div>
+    <p class="help"><span class="keys">Turn with left and right, push with up, fire with space. WASD works too.</span><span class="touch">Drag to steer, drag further to push. Hold Fire to shoot.</span> Firing pauses your recharge. Side guns fire on their own.</p>
+  </div>
+</main>
+<div id="dialog" tabindex="-1" role="dialog" aria-labelledby="verdict" hidden>
+  <div>
+    <h2 id="verdict"></h2>
+    <div id="news"></div>
+    <p>
+      <button class="plain main" id="resume">Resume</button>
+      <button class="plain main" id="again">Fight again</button>
+      <button class="plain" id="swap">Swap ships</button>
+      <button class="plain" id="home">Choose a ship</button>
+    </p>
+  </div>
+</div>
+<script type="module" src="/src/game/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "name": "Paper Plane",
+  "hull": [[[6,0.4],[6.9,3],[9.2,7.4],[11.8,11.6],[9.4,11.2],[7.6,10],[6,10.6],[4.4,10],[2.6,11.2],[0.2,11.6],[2.8,7.4],[5.1,3]]],
+  "blocks": [
+    {"symbol":"rocket","x":6,"y":3,"w":1,"h":2},
+    {"symbol":"rocket","x":5,"y":3,"w":1,"h":2},
+    {"symbol":"armour","x":6,"y":5,"w":1,"h":1},
+    {"symbol":"armour","x":5,"y":5,"w":1,"h":1},
+    {"symbol":"reactor","x":6,"y":6,"w":1,"h":1},
+    {"symbol":"reactor","x":5,"y":6,"w":1,"h":1},
+    {"symbol":"reactor","x":6,"y":7,"w":1,"h":1},
+    {"symbol":"reactor","x":5,"y":7,"w":1,"h":1},
+    {"symbol":"tank","x":6,"y":8,"w":1,"h":1},
+    {"symbol":"tank","x":5,"y":8,"w":1,"h":1},
+    {"symbol":"engine","x":7,"y":8,"w":1,"h":1},
+    {"symbol":"engine","x":4,"y":8,"w":1,"h":1},
+    {"symbol":"engine","x":6,"y":9,"w":1,"h":1},
+    {"symbol":"engine","x":5,"y":9,"w":1,"h":1}
+  ]
+}

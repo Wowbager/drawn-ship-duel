@@ -1,0 +1,71 @@
+/* Both hangars: the list on the left, the ship in the middle, what there is to know on the right. */
+.hangar {
+  .room { display: grid; grid-template: minmax(0, 1fr) / minmax(300px, 440px) minmax(0, 1fr) minmax(250px, 310px); gap: var(--gap); align-items: start; }
+  .window { position: relative; max-height: 100%; }
+  .ships { height: 100%; }
+  .list { flex: 1; }
+  .list > .note { margin-bottom: 8px; }
+  .list .row { min-height: 72px; }
+  .list .plated { width: 70px; height: 66px; }
+  .none { padding: 14px 10px; }
+  .tabs .shut { border-style: dashed; } .tabs .shut[aria-pressed=false] { color: var(--faint); }
+  .ways { flex: none; display: grid; gap: 8px; margin-top: 10px; }
+  /* The ship itself can be pressed. Its corners say so. */
+  .space { position: relative; height: 100%; padding: 0; border: 0; background: none; color: var(--soft); }
+  .space i { position: absolute; inset: 4% 4% 9%; --c: var(--edge); background: linear-gradient(var(--c) 0 0) 0 0 / 26px 3px, linear-gradient(var(--c) 0 0) 0 0 / 3px 26px, linear-gradient(var(--c) 0 0) 100% 0 / 26px 3px, linear-gradient(var(--c) 0 0) 100% 0 / 3px 26px, linear-gradient(var(--c) 0 0) 0 100% / 26px 3px, linear-gradient(var(--c) 0 0) 0 100% / 3px 26px, linear-gradient(var(--c) 0 0) 100% 100% / 26px 3px, linear-gradient(var(--c) 0 0) 100% 100% / 3px 26px; background-repeat: no-repeat; }
+  .space span { position: absolute; left: 50%; bottom: 9%; translate: -50% 50%; padding: 0 12px; }
+  @media (hover: hover) { .space:hover { color: var(--hot); } .space:hover i { --c: var(--hot); } }
+  /* Lines keep their height and the window scrolls, instead of being squeezed. */
+  .about .scroll { display: grid; grid-auto-rows: max-content; gap: 14px; }
+  .deeds { display: grid; gap: 8px; }
+  .deeds.first { flex: none; margin-top: 12px; }
+  .deeds.first .button { justify-content: center; text-align: center; }
+  .deeds small { display: block; font-size: .8em; color: inherit; }
+  .deeds > small { font-size: var(--small); color: var(--soft); }
+  .deeds .button, .ways .button { justify-content: flex-start; text-align: left; }
+
+  @media (max-width: 1100px) { .room { grid-template-columns: minmax(250px, 330px) minmax(0, 1fr) minmax(220px, 280px); } .list .row { min-height: 58px; } .list .plated { width: 54px; height: 50px; } }
+
+  /* A phone held upright: the ships lie side by side at the top, and the chosen one flies between them and what there is to know. */
+  @media (max-width: 760px) and (min-height: 481px) {
+    .room { grid-template: auto minmax(16dvh, 1fr) minmax(0, auto) / minmax(0, 1fr); gap: 6px; padding-bottom: 8px; }
+    .ships { height: auto; padding: 8px 8px 8px; }
+    .ships > h2 { display: none; }
+    .space span { left: auto; right: calc(4% + 8px); translate: 0 50%; padding: 0; bottom: 20%; }
+    .about .scroll > :is(.note, .hot) { order: -1; }
+    .tabs { flex-wrap: nowrap; margin-bottom: 4px; }
+    .tabs button { flex: 1 1 auto; padding: 0 4px; }
+    .list { display: flex; gap: 4px; margin: 0; padding: 0; overflow: auto hidden; }
+    .list > :is(.note, .none) { flex: 1 0 min(240px, 100%); margin: 0; }
+    .list .row { flex: none; flex-direction: column; justify-content: center; gap: 1px; width: 104px; min-height: 96px; padding: 3px 4px; border-bottom: 0; text-align: center; }
+    .list .row > em { margin: 0; text-align: center; font-size: var(--small); }
+    .list .row > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list .plated { width: 62px; height: 46px; }
+    .ways { grid-template-columns: 1.35fr 1fr; gap: 6px; margin-top: 6px; }
+    .ways .button { justify-content: center; text-align: center; padding-inline: 6px; }
+    .about { padding-bottom: 8px; }
+    .about > h2 { margin-bottom: 8px; }
+    .about .scroll { gap: 8px; }
+    .bars { grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+    .deeds { grid-template-columns: 1fr 1fr; }
+    .deeds .button { justify-content: center; text-align: center; padding-inline: 8px; }
+    .deeds small { grid-column: 1 / -1; order: 1; }
+    .deeds .button:first-child:nth-last-child(n + 3) { grid-column: 1 / -1; }
+    .dock .acts { flex-wrap: wrap; }
+    @media (max-height: 700px) { .list { flex: none; } .list .row { min-height: 84px; } .list .plated { height: 38px; } .ways .button { font-size: .86em; padding-inline: 2px; } .room { grid-template-rows: auto minmax(13dvh, 1fr) minmax(0, auto); } .about > h2 { margin-bottom: 4px; } .about .scroll { gap: 4px; } .deeds.first { margin-top: 6px; } }
+  }
+  /* A phone held sideways: three narrow columns, of which the outer two scroll as a whole. */
+  @media (max-height: 480px) {
+    .room { grid-template: minmax(0, 1fr) / minmax(200px, 270px) minmax(0, 1fr) minmax(200px, 260px); gap: 8px; padding-block: 8px; }
+    .window { padding: 0 8px 8px; }
+    .window > h2 { margin: 0 -8px 8px; font-size: 1em; }
+    .ships { overflow: auto; }
+    .ships > h2 { display: none; }
+    .ships > div:first-of-type { margin-top: 8px; }
+    .tabs button { flex: 1 1 40%; }
+    .list { flex: none; overflow: visible; }
+    .about .scroll > :is(.note, .hot) { order: -1; }
+    .list .row { min-height: 50px; } .list .plated { width: 48px; height: 40px; }
+    .about .scroll { gap: 8px; }
+  }
+}

@@ -1,0 +1,10 @@
+/* The words of a lesson, with how far the lessons are above them. They stand where the tips of an ordinary fight stand. */
+.screen-intro .advice { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 22px); translate: -50%; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: min(620px, calc(100% - 400px)); pointer-events: none; }
+.screen-intro .advice .tip { position: static; translate: none; width: auto; max-width: none; font-size: 1.1em; }
+.screen-intro .steps { display: flex; gap: 6px; }
+.screen-intro .steps li { width: 26px; height: 12px; background: var(--hole); border: 1px solid var(--edge); }
+.screen-intro .steps .done { background: var(--edge); }
+.screen-intro .steps .now { background: var(--hot); }
+@media (pointer: coarse) { .screen-intro .advice { bottom: auto; top: calc(var(--safe-top) + 72px); max-width: min(420px, calc(100% - 520px)); } }
+@media (max-width: 760px) { .screen-intro .advice { top: auto; bottom: calc(var(--safe-bottom) + 142px); width: calc(100% - 20px); max-width: none; } }
+@media (max-height: 480px) and (min-width: 761px) { .screen-intro .advice { top: auto; bottom: calc(var(--safe-bottom) + 10px); max-width: calc(100% - 370px); } }

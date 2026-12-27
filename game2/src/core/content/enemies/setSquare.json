@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "name": "Set square",
+  "hull": [[[5.5,0.1],[10.8,10.6],[10.8,11.4],[7.5,11.4],[7.5,12.3],[5.5,12.3],[3.5,12.3],[3.5,11.4],[0.2,11.4],[0.2,10.6]]],
+  "blocks": [
+    {"symbol":"cannon","x":5,"y":2,"w":1,"h":2},
+    {"symbol":"cannon","x":4,"y":4,"w":1,"h":2},
+    {"symbol":"cannon","x":6,"y":4,"w":1,"h":2},
+    {"symbol":"armour","x":3,"y":6,"w":2,"h":2},
+    {"symbol":"armour","x":6,"y":6,"w":2,"h":2},
+    {"symbol":"reactor","x":3,"y":8,"w":2,"h":2},
+    {"symbol":"reactor","x":6,"y":8,"w":2,"h":2},
+    {"symbol":"tank","x":2,"y":8,"w":1,"h":2},
+    {"symbol":"tank","x":8,"y":8,"w":1,"h":2},
+    {"symbol":"tank","x":5,"y":6,"w":1,"h":1},
+    {"symbol":"tank","x":5,"y":7,"w":1,"h":1},
+    {"symbol":"tank","x":5,"y":8,"w":1,"h":1},
+    {"symbol":"tank","x":5,"y":5,"w":1,"h":1},
+    {"symbol":"engine","x":1,"y":10,"w":2,"h":1},
+    {"symbol":"engine","x":8,"y":10,"w":2,"h":1},
+    {"symbol":"engine","x":4,"y":10,"w":1,"h":2},
+    {"symbol":"engine","x":6,"y":10,"w":1,"h":2},
+    {"symbol":"engine","x":3,"y":10,"w":1,"h":2},
+    {"symbol":"engine","x":7,"y":10,"w":1,"h":2}
+  ]
+}

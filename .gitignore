@@ -1,0 +1,11 @@
+node_modules
+dist
+__pycache__
+.venv
+certs
+*.pem
+# Kept scans hold players' photos.
+server/data
+scanner/scans
+# Settings of one computer only, see game2/server/README.md.
+server/local.env

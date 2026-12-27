@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "name": "Long ruler",
+  "hull": [
+    [[1,0],[0,1],[0,20],[8,20],[8,1],[7,0]]
+  ],
+  "blocks": [
+    {"symbol":"laser","x":1,"y":1,"w":1,"h":3},
+    {"symbol":"laser","x":6,"y":1,"w":1,"h":3},
+    {"symbol":"cannon","x":2,"y":1,"w":1,"h":4},
+    {"symbol":"cannon","x":5,"y":1,"w":1,"h":4},
+    {"symbol":"rangeExtender","x":3,"y":1,"w":2,"h":3},
+    {"symbol":"tank","x":3,"y":4,"w":2,"h":2},
+    {"symbol":"reactor","x":0,"y":6,"w":3,"h":3},
+    {"symbol":"reactor","x":5,"y":6,"w":3,"h":3},
+    {"symbol":"tank","x":3,"y":6,"w":2,"h":2},
+    {"symbol":"armouredTank","x":0,"y":9,"w":2,"h":2},
+    {"symbol":"armouredTank","x":6,"y":9,"w":2,"h":2},
+    {"symbol":"tank","x":2,"y":9,"w":2,"h":2},
+    {"symbol":"tank","x":4,"y":9,"w":2,"h":2},
+    {"symbol":"cannon","x":0,"y":11,"w":2,"h":3,"side":"left"},
+    {"symbol":"cannon","x":6,"y":11,"w":2,"h":3,"side":"right"},
+    {"symbol":"reactor","x":2,"y":11,"w":2,"h":2},
+    {"symbol":"reactor","x":4,"y":11,"w":2,"h":2},
+    {"symbol":"tank","x":2,"y":13,"w":2,"h":2},
+    {"symbol":"tank","x":4,"y":13,"w":2,"h":2},
+    {"symbol":"engine","x":0,"y":15,"w":3,"h":3},
+    {"symbol":"engine","x":5,"y":15,"w":3,"h":3},
+    {"symbol":"tank","x":3,"y":15,"w":2,"h":2},
+    {"symbol":"engine","x":0,"y":18,"w":2,"h":1},
+    {"symbol":"engine","x":6,"y":18,"w":2,"h":1},
+    {"symbol":"engine","x":2,"y":18,"w":2,"h":2},
+    {"symbol":"engine","x":4,"y":18,"w":2,"h":2}
+  ]
+}

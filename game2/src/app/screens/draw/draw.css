@@ -1,0 +1,124 @@
+.screen-draw {
+  .room { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 637fr) minmax(0, 550fr); gap: var(--gap); }
+  .window { position: relative; }
+  .drawing > h2 { margin-bottom: 0; }
+  .art { position: relative; flex: 1; min-height: 0; margin: 0 -14px -14px; overflow: hidden; }
+  .art > * { position: absolute; inset: 0; }
+  .words { flex: 1; }
+  .column { display: grid; gap: 14px; align-content: start; }
+  .steps { flex: none; display: flex; gap: 4px; margin-bottom: 18px; }
+  .steps li { flex: 1; padding: 8px 12px; background: #121c20; border: 1px solid var(--line); color: var(--faint); white-space: nowrap; }
+  .steps .did { color: #a9c4c9; } .steps [aria-current] { background: var(--bar); color: #fff; }
+  .ask { font-size: 1.35em; line-height: 1; text-wrap: balance; } .ask:focus { outline: none; }
+  .lines, .facts, .log { display: grid; gap: 9px; } .facts { gap: 3px; } .log { font-size: 1.15em; }
+  .ways { display: flex; flex-wrap: wrap; gap: 10px; }
+  .note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .column .tabs { margin: 6px 0 0; }
+  .offline { position: absolute; z-index: 8; bottom: 14px; left: 50%; translate: -50%; padding: 8px 18px; background: var(--bar); color: #fff; border: 3px solid; border-color: var(--bevel); white-space: nowrap; }
+
+  /* A label that opens the file picker, and buttons that change places in the dock. */
+  .file { position: relative; cursor: pointer; } .file input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+  .file:focus-within { outline: 2px dashed var(--hot); outline-offset: 2px; }
+  .dock .way { display: contents; } .dock .way.push .button { margin-right: auto; }
+
+  /* 1 Photo */
+  .plate { background: url(../../styles/img/plate.jpg) 0 0 / 900px; }
+  /* As large as the picture itself, so that what is cut away when zooming is exactly what the photo leaves out. */
+  .live { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; container-type: size; touch-action: none; }
+  .live video { width: min(100cqw, 100cqh * var(--shape, 1.33)); aspect-ratio: var(--shape, 1.33); }
+  .zoom { position: absolute; left: 50%; bottom: 12px; translate: -50%; display: flex; align-items: center; gap: 8px; width: min(420px, 100% - 24px); padding: 4px; background: #10191dcc; }
+  .zoom .button { flex: none; min-width: 48px; min-height: 44px; padding: 0; font-size: 1.5em; } .zoom input { flex: 1; min-width: 0; height: 44px; accent-color: var(--hot); } .zoom span { flex: none; width: 2.6em; text-align: center; }
+  .blank-sheet { position: absolute; inset: 11% 14%; display: grid; place-items: center; padding: 12%; rotate: -4deg; background: repeating-linear-gradient(#7d969a55 0 1px, #0000 1px 30px), repeating-linear-gradient(90deg, #7d969a55 0 1px, #0000 1px 30px), #b4c0ba; box-shadow: 14px 18px 40px #000c; color: #1d2a2f; text-align: center; font-size: 1.15em; }
+  .corners i { position: absolute; width: 44px; height: 44px; border: 4px solid var(--hot); }
+  .corners i:nth-child(-n+2) { top: 24px; border-bottom: 0; } .corners i:nth-child(n+3) { bottom: 24px; border-top: 0; }
+  .corners i:nth-child(odd) { left: 34px; border-right: 0; } .corners i:nth-child(even) { right: 34px; border-left: 0; }
+  .hint { position: absolute; left: 50%; bottom: 74px; translate: -50%; width: max-content; max-width: calc(100% - 24px); padding: 6px 14px; background: var(--win); border-left: 4px solid var(--hot); font-size: 1.15em; }
+  .hint.good { border-color: var(--good); } .hint:empty { display: none; }
+  .drop-here { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #0a1216e0; color: #fff; font-size: 2em; pointer-events: none; }
+  .qr { width: min(250px, 100%); aspect-ratio: 1; background: #fff; } .qr svg { display: block; width: 100%; height: 100%; stroke-linecap: butt; stroke-linejoin: miter; }
+  summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+  .link { overflow-wrap: anywhere; user-select: all; color: #fff; }
+
+  /* How to draw */
+  .squares { background: repeating-linear-gradient(#5d828c33 0 1px, #0000 1px 24px), repeating-linear-gradient(90deg, #5d828c33 0 1px, #0000 1px 24px), var(--win); }
+  .example { display: grid; place-items: center; padding: 6%; color: #9fc3c8; } .example svg { width: 100%; height: 100%; min-height: 0; }
+  .tile { flex: none; display: grid; grid-template: 100% / 100%; place-items: center; width: 48px; height: 48px; color: #e8f1ee; } .tile svg { display: block; width: 100%; height: 100%; }
+  .rules { display: grid; gap: 12px; } .rules li { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; } .rules .tile { width: 56px; height: 56px; }
+  .symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 8px 14px; } .symbols li { display: flex; align-items: center; gap: 12px; line-height: .95; }
+  table { width: 100%; margin-top: 6px; border-collapse: collapse; line-height: 1; } :is(th, td) { padding: 5px 3px; font-weight: 400; text-align: center; border-bottom: 1px solid var(--line); } th[scope=row] { text-align: left; } thead th { font-size: var(--small); color: var(--soft); } tfoot { color: var(--soft); }
+
+  /* 2 Read */
+  .reading { display: grid; place-items: center; container-type: size; }
+  .paper { position: relative; } .paper img { display: block; max-width: 100cqw; max-height: 100cqh; }
+  .paper.flat { width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); } .paper.flat img { width: 100%; height: 100%; max-width: none; max-height: none; }
+  .paper g { animation: draw-seen .15s both; }
+  .sweep { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--hot); display: none; }
+  .moving .sweep, .once .sweep { display: block; }
+  .moving .sweep { animation: draw-sweep 2.4s ease-in-out infinite alternate; } .once .sweep { animation: draw-sweep 1.15s linear both, draw-gone .1s 1.15s both; }
+  .failed img { opacity: .5; }
+
+  /* 3 Check: only the page itself is drawn by hand, so it stays as it was photographed. */
+  .desk { overflow: auto; display: grid; place-items: safe center; overscroll-behavior: contain; } .desk:focus-visible { outline-offset: -4px; }
+  .page { position: relative; } .picture { display: block; width: 100%; height: 100%; }
+  .overlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } .looking .overlay { cursor: progress; }
+  .overlay :is(rect, path, circle) { vector-effect: non-scaling-stroke; } .overlay .area { stroke: none; } .overlay .edge { fill: none; }
+  .mark { fill: #3b556052; stroke: #2c4d5b; stroke-width: 2; } .mark.open { fill: #e6a15c30; stroke: #c4661a; stroke-dasharray: 5 4; } .mark.picked { fill: #e08a4a33; stroke: #e0762a; stroke-width: 5; }
+  .fires { fill: #2c4d5b; stroke: #fff; stroke-width: 1.5; pointer-events: none; } .blurry { fill: none; stroke: #c4661a; stroke-width: 3; stroke-dasharray: 9 7; pointer-events: none; }
+  .cut { stroke: #fff; stroke-width: 7; paint-order: stroke; fill: none; stroke-dasharray: 9 5; filter: drop-shadow(0 0 0 #c4661a) drop-shadow(0 0 2px #c4661a); } .turn { fill: transparent; cursor: pointer; }
+  .fires-to { display: grid; gap: 5px; margin-top: 4px; }
+  .grip { fill: var(--win); stroke: var(--hot); stroke-width: 3; } .hold { fill: transparent; stroke: none; touch-action: none; cursor: move; }
+  .asking > .column { flex: 1; min-width: 190px; gap: 8px; }
+  .asking { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; } .closeup { flex: none; width: 180px; height: 180px; border: 3px solid #e08a4a; }
+  .answers, .size { flex: 1; min-width: 190px; display: grid; gap: 9px; }
+  .choice { justify-content: flex-start; gap: 14px; min-height: 52px; padding: 2px 8px; text-align: left; } .choice .tile { width: 42px; height: 42px; }
+  .every { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 6px; }
+  .size .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+  /* 4 Ship */
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .stage.done > canvas:not(.flight) { visibility: hidden; }
+  .stage .skip { position: absolute; right: 14px; bottom: 14px; }
+  .print { position: absolute; left: 14px; top: 14px; padding: 3px; background: var(--key); border: 3px solid; border-color: var(--edge) #10191d #10191d var(--edge); } .print img { display: block; max-width: 84px; max-height: 96px; }
+  .name { display: grid; gap: 3px; }
+  .earned h3 { display: flex; align-items: center; } .earned p { margin-top: 4px; }
+  .mod { display: grid; grid-template-columns: 44px 1fr; gap: 0 12px; align-items: center; width: 100%; min-height: 62px; margin-top: 6px; padding: 6px 8px; background: none; border: 1px solid var(--line); text-align: left; line-height: .95; }
+  .mod s { grid-row: 1 / 3; width: 44px; height: 44px; border: 2px solid var(--win); } .mod[aria-pressed=true] { background: var(--bar); color: #fff; } .mod[aria-pressed=true] small { color: #dbe9e6; }
+  @media (hover: hover) { .mod:hover:not([aria-pressed=true]) { background: #1c2d35; } }
+
+  /* Upright: the picture above, the words below, and both keep their place. */
+  @media (max-width: 760px) {
+    .room { grid-template: minmax(0, 1fr) minmax(0, auto) / minmax(0, 1fr); gap: 8px; padding: calc(var(--safe-top) + 8px) 8px 8px; }
+    .drawing > h2, .new > h2 { display: none; } .new { max-height: 50dvh; padding-top: 10px; } .art { margin-top: 0; }
+    .steps { margin-bottom: 12px; } .steps li { padding: 6px 4px; text-align: center; }
+    .column { gap: 10px; } .lines { gap: 5px; }
+    /* A live picture is worth more room than the words about it. */
+    .room:has(video:not([hidden])) .new { max-height: 31dvh; }
+    .room[data-step=Read] .new { min-height: 26dvh; } .room[data-step=Ship] .new { max-height: 54dvh; }
+    .closeup { width: 112px; height: 112px; } .asking { gap: 12px; } .answers, .size { min-width: 180px; gap: 6px; }
+    .every { grid-template-columns: 1fr 1fr; } .every .choice { gap: 8px; font-size: .92em; }
+    .corners i { width: 30px; height: 30px; } .corners i:nth-child(-n+2) { top: 12px; } .corners i:nth-child(n+3) { bottom: 12px; } .corners i:nth-child(odd) { left: 12px; } .corners i:nth-child(even) { right: 12px; }
+    .print img { max-width: 60px; max-height: 70px; }
+  }
+  /* Sideways: side by side, with as little around it as possible. */
+  @media (max-height: 480px) {
+    .room { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: calc(var(--safe-top) + 6px) calc(var(--safe-right) + 8px) 6px calc(var(--safe-left) + 8px); }
+    .drawing > h2, .new > h2 { display: none; } .new { max-height: none; padding-top: 8px; }
+    .steps { margin-bottom: 10px; } .steps li { padding: 4px; text-align: center; }
+    .column { gap: 9px; } .lines { gap: 4px; } .ask { font-size: 1.2em; }
+    .closeup { width: 104px; height: 104px; } .asking { gap: 10px; } .answers, .size { min-width: 160px; gap: 5px; } .choice { min-height: 44px; } .choice .tile { width: 34px; height: 34px; }
+    .corners i { width: 26px; height: 26px; } .corners i:nth-child(-n+2) { top: 10px; } .corners i:nth-child(n+3) { bottom: 10px; } .corners i:nth-child(odd) { left: 12px; } .corners i:nth-child(even) { right: 12px; }
+    .print img { max-width: 52px; max-height: 56px; }
+  }
+}
+/* What each modifier does to a hull, as a swatch. */
+.screen-draw, .screen-guide {
+  .x-engine s { background: repeating-linear-gradient(135deg, #f4c430 0 8px, #22201c 8px 16px); }
+  .x-light s { background: repeating-linear-gradient(60deg, #beb498 0 5px, #0d0d0e 5px 13px); }
+  .x-reload s { background: linear-gradient(115deg, #1e1d22 44%, #ffe6d6 46% 50%, #34323a 52%); }
+  .x-storage s { background: linear-gradient(125deg, #5c3a8e 40%, #b98cf0 42%, #7c4cc0); }
+  .x-thrift s { background: repeating-radial-gradient(circle at 0 0, #b2743e 0 7px, #5a3a22 7px 9px); }
+  .x-regen s { background: radial-gradient(circle at 28% 30%, #d6be9e 0 4px, #0000 6px), radial-gradient(circle at 70% 24%, #d6be9e 0 3px, #0000 5px), radial-gradient(circle at 60% 68%, #d6be9e 0 5px, #0000 7px), radial-gradient(circle at 22% 78%, #d6be9e 0 3px, #0000 5px), #6d7a44; }
+}
+/* Not allowed inside another rule. */
+@keyframes draw-seen { from { opacity: 0; } }
+@keyframes draw-sweep { to { translate: 0 calc(100cqh - 5px); } }
+@keyframes draw-gone { to { opacity: 0; } }

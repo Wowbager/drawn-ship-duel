@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "name": "Pencil",
+  "hull": [[[1.5,-0.2],[2,1],[3,3],[3,8.4],[2.7,8.7],[1.5,8.7],[0.3,8.7],[0,8.4],[0,3],[1,1]]],
+  "blocks": [
+    {"symbol":"rocket","x":1,"y":1,"w":1,"h":2},
+    {"symbol":"armour","x":1,"y":3,"w":1,"h":1},
+    {"symbol":"reactor","x":1,"y":4,"w":1,"h":1},
+    {"symbol":"reactor","x":0,"y":3,"w":1,"h":1},
+    {"symbol":"reactor","x":2,"y":3,"w":1,"h":1},
+    {"symbol":"tank","x":0,"y":4,"w":1,"h":1},
+    {"symbol":"tank","x":2,"y":4,"w":1,"h":1},
+    {"symbol":"tank","x":1,"y":5,"w":1,"h":1},
+    {"symbol":"tank","x":0,"y":5,"w":1,"h":1},
+    {"symbol":"tank","x":2,"y":5,"w":1,"h":1},
+    {"symbol":"tank","x":1,"y":6,"w":1,"h":1},
+    {"symbol":"engine","x":0,"y":7,"w":1,"h":1},
+    {"symbol":"engine","x":2,"y":7,"w":1,"h":1},
+    {"symbol":"engine","x":1,"y":7,"w":1,"h":1}
+  ]
+}

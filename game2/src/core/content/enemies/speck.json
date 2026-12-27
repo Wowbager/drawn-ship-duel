@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "name": "Speck",
+  "hull": [[[3,-0.5],[3.7,-0.4],[4.4,0],[4.9,0.6],[5.3,1.4],[5.4,2.2],[5.4,3.6],[5.1,5],[4.2,6.2],[3,7.2],[1.8,6.2],[0.9,5],[0.6,3.6],[0.6,2.2],[0.7,1.4],[1.1,0.6],[1.6,0],[2.3,-0.4]]],
+  "blocks": [
+    {"symbol":"missile","x":2,"y":0,"w":2,"h":1},
+    {"symbol":"energyShield","x":2,"y":1,"w":1,"h":1},
+    {"symbol":"energyShield","x":3,"y":1,"w":1,"h":1},
+    {"symbol":"reactor","x":2,"y":2,"w":1,"h":1},
+    {"symbol":"reactor","x":3,"y":2,"w":1,"h":1},
+    {"symbol":"reactor","x":1,"y":2,"w":1,"h":1},
+    {"symbol":"reactor","x":4,"y":2,"w":1,"h":1},
+    {"symbol":"reactor","x":2,"y":3,"w":1,"h":1},
+    {"symbol":"reactor","x":3,"y":3,"w":1,"h":1},
+    {"symbol":"tank","x":1,"y":3,"w":1,"h":1},
+    {"symbol":"tank","x":4,"y":3,"w":1,"h":1},
+    {"symbol":"tank","x":2,"y":4,"w":1,"h":1},
+    {"symbol":"tank","x":3,"y":4,"w":1,"h":1},
+    {"symbol":"engine","x":1,"y":4,"w":1,"h":1},
+    {"symbol":"engine","x":4,"y":4,"w":1,"h":1},
+    {"symbol":"engine","x":2,"y":5,"w":1,"h":1},
+    {"symbol":"engine","x":3,"y":5,"w":1,"h":1}
+  ]
+}

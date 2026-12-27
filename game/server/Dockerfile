@@ -1,0 +1,23 @@
+# Build from the game folder:  docker build -f server/Dockerfile -t drawn-ships .
+FROM node:24-slim AS game
+WORKDIR /game
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig.json vite.config.ts index.html ./
+COPY public public
+COPY src src
+RUN npx vite build
+
+FROM python:3.14-slim
+WORKDIR /game/server
+COPY server/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY server/*.py ./
+COPY server/scanner scanner
+COPY --from=game /game/dist /game/dist
+RUN useradd --system ships && mkdir data && chown ships data
+USER ships
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SHIPS_PLAIN=1 SHIPS_HOST=0.0.0.0
+EXPOSE 8600
+HEALTHCHECK CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8600/api/info', timeout=3)"
+CMD ["python", "start.py"]

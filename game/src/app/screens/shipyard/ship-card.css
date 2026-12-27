@@ -1,0 +1,7 @@
+:is(.screen-shipyard, .screen-receive, .ship-look) .plated { background: radial-gradient(circle at 50% 35%, #22345a, #0b1326); }
+:is(.screen-shipyard, .screen-receive) .brief {
+  display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px;
+  div { display: flex; gap: 6px; }
+  dt { color: var(--soft); }
+  dd { color: var(--ink); }
+}

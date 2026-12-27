@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "name": "Spark",
+  "hull": [[[4.5,0.1],[5,1.2],[6,2],[6.4,3.2],[7.2,3.9],[8.5,4.6],[7.2,5.2],[6.4,5.8],[6.2,7.1],[5.1,7.2],[4.5,8],[3.9,7.2],[2.8,7.1],[2.6,5.8],[1.8,5.2],[0.5,4.6],[1.8,3.9],[2.6,3.2],[3,2],[4,1.2]]],
+  "blocks": [
+    {"symbol":"laser","x":3,"y":2,"w":1,"h":1},
+    {"symbol":"laser","x":5,"y":2,"w":1,"h":1},
+    {"symbol":"energyShield","x":4,"y":2,"w":1,"h":1},
+    {"symbol":"energyShield","x":4,"y":3,"w":1,"h":1},
+    {"symbol":"energyShield","x":3,"y":3,"w":1,"h":1},
+    {"symbol":"energyShield","x":5,"y":3,"w":1,"h":1},
+    {"symbol":"reactor","x":3,"y":4,"w":1,"h":1},
+    {"symbol":"reactor","x":5,"y":4,"w":1,"h":1},
+    {"symbol":"reactor","x":4,"y":4,"w":1,"h":1},
+    {"symbol":"reactor","x":4,"y":5,"w":1,"h":1},
+    {"symbol":"tank","x":4,"y":6,"w":1,"h":1},
+    {"symbol":"engine","x":2,"y":4,"w":1,"h":1},
+    {"symbol":"engine","x":6,"y":4,"w":1,"h":1},
+    {"symbol":"engine","x":3,"y":6,"w":1,"h":1},
+    {"symbol":"engine","x":5,"y":6,"w":1,"h":1}
+  ]
+}

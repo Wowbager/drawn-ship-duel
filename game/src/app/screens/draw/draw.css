@@ -1,0 +1,135 @@
+/* The drawing screen. Paper while drawing and checking, space once the ship is there. */
+.screen-draw { display: grid; align-content: start; }
+.screen-draw.full { padding: 0; height: 100dvh; align-content: stretch; }
+.screen-draw .view { display: grid; min-width: 0; min-height: 0; }
+.screen-draw .offline { position: fixed; z-index: 20; top: calc(var(--safe-top) + 62px); left: 50%; translate: -50%; padding: 8px 18px; background: var(--orange); color: #fff; border-radius: var(--round); box-shadow: 3px 4px 0 #0006; white-space: nowrap; }
+.screen-draw .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.screen-draw .file { position: relative; cursor: pointer; }
+.screen-draw .file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.screen-draw .file:focus-within, .screen-draw .drop:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* How to draw, and how to show it */
+.screen-draw .halves { display: grid; gap: 26px 40px; margin-top: 18px; }
+.screen-draw .lesson, .screen-draw .show { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.screen-draw .lead { font-size: 23px; line-height: 1.25; text-wrap: balance; }
+.screen-draw .lesson-body { display: grid; gap: 20px; }
+.screen-draw .example { color: var(--ink); display: grid; justify-items: center; }
+.screen-draw .example svg { display: block; width: auto; max-width: 100%; height: min(38vh, 300px); }
+.screen-draw .rules { list-style: none; display: grid; gap: 14px; }
+.screen-draw .rules li { display: grid; grid-template-columns: 62px 1fr; gap: 14px; align-items: center; }
+.screen-draw .rules .icon { display: grid; place-items: center; height: 58px; color: var(--ink); }
+.screen-draw .rules .icon svg { display: block; max-width: 62px; height: 54px; width: auto; }
+.screen-draw .rules .pair { grid-template-columns: auto auto; gap: 5px; } .screen-draw .rules .pair .icon svg { height: 46px; max-width: 40px; }
+.screen-draw .rules .faint-line { stroke: #b4b9c4; }
+.screen-draw .paper-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.screen-draw .again { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 14px; }
+.screen-draw .show { padding: 20px; background: var(--card); border: var(--pen); border-radius: var(--round); }
+.screen-draw .show.phone { position: sticky; bottom: calc(var(--safe-bottom) + 10px); padding: 0; border: 0; background: none; }
+.screen-draw .show.phone .button { min-height: 60px; font-size: 23px; box-shadow: 3px 5px 0 #131c3966; }
+.screen-draw .qr { width: min(250px, 100%); aspect-ratio: 1; margin: 0 auto; background: #fff; }
+.screen-draw .qr svg { display: block; width: 100%; height: 100%; stroke-linecap: butt; stroke-linejoin: miter; }
+.screen-draw .waiting { text-align: center; color: var(--ink); }
+.screen-draw .show ul { padding-left: 20px; display: grid; gap: 4px; margin-top: 6px; }
+.screen-draw summary { cursor: pointer; color: var(--ink); min-height: 32px; }
+.screen-draw .link { overflow-wrap: anywhere; user-select: all; }
+.screen-draw .drop { position: relative; display: grid; gap: 3px; padding: 14px; text-align: center; border: 2.5px dashed var(--ink); border-radius: var(--round-2); cursor: pointer; }
+.screen-draw .drop strong { font-size: 22px; color: var(--ink); } .screen-draw .drop u { color: var(--ink); }
+.screen-draw .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.screen-draw kbd { padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 5px; background: #fff; font: inherit; }
+.screen-draw .drop-here { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #27365fe6; color: #fff; font-size: 34px; pointer-events: none; }
+@media (min-width: 860px) {
+  .screen-draw .halves { grid-template-columns: minmax(0, 1fr) 340px; }
+  .screen-draw .lesson-body { grid-template-columns: minmax(0, 230px) 1fr; align-items: center; }
+  .screen-draw .example svg { height: 360px; }
+}
+@media (max-width: 859px) and (min-width: 560px) { .screen-draw .lesson-body { grid-template-columns: 200px 1fr; align-items: center; } }
+
+/* Camera */
+.screen-draw .camera { position: relative; height: 100dvh; overflow: hidden; background: #0b1122; color: #fff; }
+.screen-draw .camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.screen-draw .still { position: absolute; inset: 0 0 110px; padding: 26px; display: grid; align-content: center; justify-items: start; gap: 18px; font-size: 22px; overflow: auto; }
+.screen-draw .still h1 { color: #fff; } .screen-draw .still ul { padding-left: 22px; display: grid; gap: 8px; }
+.screen-draw .still .button { min-height: 60px; font-size: 23px; background: var(--focus); border-color: #fff; color: #201004; }
+.screen-draw .hint { position: absolute; left: 50%; top: calc(var(--safe-top) + 14px); translate: -50%; width: max-content; max-width: calc(100% - 28px); padding: 8px 16px; border-radius: 9px; background: var(--dark); font-size: 21px; text-align: center; }
+.screen-draw .hint.good { background: #1d6b36; } .screen-draw .hint:empty { display: none; }
+.screen-draw .shoot { position: absolute; inset: auto 0 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 16px 18px calc(var(--safe-bottom) + 20px); background: linear-gradient(transparent, #0b1122cc 40%); }
+.screen-draw .shoot .file { justify-self: start; } .screen-draw .shoot > :last-child { justify-self: end; grid-column: 3; }
+.screen-draw .shutter { width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: var(--focus); box-shadow: inset 0 0 0 4px #10172d; }
+.screen-draw .shutter:disabled { opacity: .5; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen-draw .shoot { inset: 0 0 0 auto; grid-template: 1fr auto 1fr / auto; justify-items: center; padding: 14px calc(var(--safe-right) + 16px) 14px 30px; background: linear-gradient(90deg, transparent, #0b1122cc 40%); }
+  .screen-draw .shoot .file { justify-self: center; align-self: start; order: 3; align-self: end; } .screen-draw .shoot > :last-child { grid-column: auto; order: 1; align-self: start; justify-self: center; } .screen-draw .shutter { order: 2; }
+  .screen-draw .still { inset: 0 170px 0 0; gap: 10px; font-size: 19px; }
+}
+
+/* Reading */
+.screen-draw .reading { display: grid; gap: 22px; align-self: center; align-items: center; width: min(760px, 100%); margin-block: auto; }
+.screen-draw .reading-words { display: grid; gap: 10px; justify-items: start; }
+.screen-draw .scan-photo { position: relative; overflow: hidden; justify-self: center; background: #fff; padding: 8px; box-shadow: 4px 6px 0 #131c3940; rotate: -1.2deg; }
+.screen-draw .scan-photo img { display: block; max-width: 100%; max-height: min(48dvh, 420px); }
+.screen-draw .moving::after { content: ''; position: absolute; inset: -20% 0 auto; height: 20%; background: linear-gradient(transparent, #1f3fa859); border-bottom: 3px solid var(--ink); animation: draw-read 2.2s ease-in-out infinite alternate; }
+.screen-draw .failed .scan-photo::after { display: none; } .screen-draw .failed img { opacity: .6; }
+@keyframes draw-read { to { translate: 0 600%; } }
+@media (min-width: 640px) { .screen-draw .reading { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .screen-draw .scan-photo img { max-height: min(60dvh, 460px); } }
+
+/* Checking */
+.screen-draw .check { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100dvh; }
+.screen-draw .check header { display: flex; gap: 8px; align-items: center; padding: calc(var(--safe-top) + 8px) 10px 8px; color: #fff; }
+.screen-draw .check header strong { margin-right: auto; font-size: 20px; }
+.screen-draw .check header .button { min-height: 42px; padding: 4px 14px; }
+.screen-draw .desk { overflow: auto; background: var(--desk-dark); display: grid; place-items: safe center; }
+.screen-draw .page { position: relative; }
+.screen-draw .picture { display: block; width: 100%; height: 100%; }
+.screen-draw .overlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } .screen-draw .looking .overlay { cursor: progress; }
+.screen-draw .overlay :is(rect, path, circle) { vector-effect: non-scaling-stroke; }
+.screen-draw .overlay .area { stroke: none; } .screen-draw .overlay .edge { fill: none; }
+.screen-draw .mark { fill: #1f3fa81c; stroke: #1f3fa8; stroke-width: 2; }
+.screen-draw .mark.fixed { fill: #1d6b3630; stroke: #1d6b36; }
+.screen-draw .mark.unsure { fill: #e8792b4d; stroke: #c4530a; stroke-width: 3; }
+.screen-draw .mark.unread { fill: #b3202c40; stroke: var(--red); stroke-width: 3; stroke-dasharray: 6 4; }
+.screen-draw .mark.picked { fill: #fff0; stroke: var(--red); stroke-width: 4; }
+.screen-draw .fires { fill: #1f3fa8; stroke: #fff; stroke-width: 1; }
+.screen-draw .blurry { fill: none; stroke: var(--focus); stroke-width: 3; stroke-dasharray: 7 6; pointer-events: none; }
+.screen-draw .grip { fill: var(--red); stroke: #fff; stroke-width: 2; } .screen-draw .hold { fill: transparent; stroke: none; touch-action: none; cursor: move; }
+.screen-draw .panel { display: grid; gap: 10px; align-content: start; max-height: 56dvh; overflow: auto; padding: 14px 16px calc(var(--safe-bottom) + 14px); background: var(--paper); }
+.screen-draw .panel h2 { font-size: 25px; }
+.screen-draw .missing b { color: var(--ink); }
+.screen-draw .who { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: center; } .screen-draw .who canvas { width: 88px; height: 88px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; }
+.screen-draw .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 7px; }
+.screen-draw .types.quick { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.screen-draw .type { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 78px; padding: 6px 3px; border: 2px solid #8793bb; border-radius: 9px; background: var(--card); color: var(--dark); font-size: 16px; line-height: 1.05; }
+.screen-draw .type .icon svg { display: block; width: 36px; height: 36px; color: var(--ink); }
+.screen-draw .quick .type { min-height: 100px; font-size: 18px; border: var(--pen); } .screen-draw .quick .type .icon svg { width: 50px; height: 50px; }
+.screen-draw .type[aria-pressed=true] { border: 3px solid var(--ink); background: #fff; }
+@media (hover: hover) { .screen-draw .type:hover { background: #fff; } }
+.screen-draw .fires-to { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.screen-draw .fires-to button { min-height: 44px; border: 2px solid #8793bb; border-radius: 9px; background: var(--card); color: var(--ink); }
+.screen-draw .fires-to button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
+  .screen-draw .check { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(270px, 32vw, 380px); }
+  .screen-draw .check header { grid-column: 1; } .screen-draw .panel { grid-area: 1 / 2 / 3 / 3; max-height: none; padding-top: 20px; }
+}
+
+/* The reveal, and what follows */
+.screen-draw .reveal { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); height: 100dvh; background: #0c1426; }
+.screen-draw .stage { position: relative; min-height: 0; overflow: hidden; }
+.screen-draw .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.screen-draw .skip { position: absolute; z-index: 2; right: 14px; top: calc(var(--safe-top) + 14px); }
+.screen-draw .print { position: absolute; left: 14px; top: calc(var(--safe-top) + 14px); padding: 5px; border: 0; background: #fff; box-shadow: 3px 5px 12px #000a; rotate: -4deg; opacity: 0; scale: 1.5; pointer-events: none; }
+.screen-draw .print img { display: block; max-width: 92px; max-height: 118px; }
+.screen-draw .reveal.done .print { opacity: 1; scale: 1; pointer-events: auto; transition: opacity .35s, scale .35s; }
+.screen-draw .made { display: grid; gap: 12px; align-content: start; max-height: 58dvh; overflow: auto; padding: 18px 18px calc(var(--safe-bottom) + 16px); background: var(--paper); }
+.screen-draw .made > * { transition: opacity .4s; } .screen-draw .reveal:not(.done) .made > * { opacity: 0; }
+.screen-draw .made h1 { font-size: 32px; }
+.screen-draw .name { display: grid; gap: 3px; color: var(--soft); }
+.screen-draw .name input { min-width: 0; padding: 7px 12px; font-size: 23px; color: var(--dark); border: var(--pen); border-radius: var(--round); background: #fff; }
+.screen-draw .problems { list-style: none; display: grid; gap: 7px; }
+@media (min-width: 860px), (orientation: landscape) and (max-height: 500px) {
+  .screen-draw .reveal { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(300px, 34vw, 420px); }
+  .screen-draw .made { max-height: none; padding: 26px 24px; }
+}
+@media (orientation: landscape) and (max-height: 500px) { .screen-draw .made { gap: 8px; padding: 14px 16px; } .screen-draw .made h1 { font-size: 26px; } }
+.screen-draw .shoot .button { padding-inline: 12px; white-space: nowrap; }
+.screen-draw .show:not(.phone) { align-self: start; }
+@media (max-width: 859px) { .screen-draw .show.none { order: -1; } }
+.screen-draw .building .desk { filter: saturate(.4) brightness(.8); } .screen-draw .building header .button:first-of-type { visibility: hidden; }

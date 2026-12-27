@@ -1,0 +1,16 @@
+/* Shared by the two screens of quick battle. */
+.quick-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); }
+.quick-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 96px; padding: 0 18px; border-radius: 99px; color: var(--soft); font-weight: 600; text-decoration: none; }
+.quick-tabs a[aria-current] { background: var(--press); color: #fff; }
+@media (max-width: 520px) { .quick-tabs { display: flex; width: 100%; } .quick-tabs a { flex: 1; } }
+
+.hull { display: grid; place-items: center; width: 100%; height: 108px; }
+.hull .plated { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; }
+.hull canvas { max-width: 100%; max-height: 108px; min-height: 0; }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 8px 12px; border: 1px solid var(--line); border-radius: var(--round); background: radial-gradient(circle at 50% 30%, #233760, #0d162b 75%); color: var(--dark); text-align: center; line-height: 1.25; }
+.tile .name { max-width: 100%; font-weight: 600; overflow-wrap: anywhere; }
+.tile .meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; font-size: 13px; }
+.tile .meta .class-tag { font-size: 12px; }
+.tile .grounded { color: var(--red); font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1,0 +1,8 @@
+.screen-intro .steps { position: absolute; left: 50%; top: calc(var(--safe-top) + 66px); translate: -50%; display: flex; gap: 8px; list-style: none; pointer-events: none; }
+.screen-intro .steps li { width: 22px; height: 5px; background: #ffffff30; }
+.screen-intro .steps .done { background: var(--glass-line); }
+.screen-intro .steps .now { background: #ffb27a; }
+.screen-intro .tip { font-size: 18px; }
+@media (pointer: coarse) and (min-width: 641px) and (min-height: 501px) { .screen-intro .tip { top: calc(var(--safe-top) + 84px); } }
+.dialog .middle-text { text-align: center; }
+@media (pointer: coarse) and (max-height: 500px) { .screen-intro .tip { font-size: 16px; } }

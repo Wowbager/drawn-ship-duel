@@ -1,0 +1,52 @@
+.screen-shipyard {
+  section { margin-top: 26px; }
+  .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; }
+  .draw-one { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 22px; margin-top: 16px; padding: 14px 22px; border: 3px solid var(--ink); border-radius: var(--round); background: var(--white); box-shadow: 5px 6px 0 var(--ink); }
+  .draw-one p { margin-top: 4px; }
+  .sketch { width: 120px; color: var(--ink); }
+  .sketch svg { display: block; width: 100%; }
+  .button.big { min-height: 56px; padding-inline: 26px; font-size: 22px; }
+  .ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 10px; }
+  .ship { display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; }
+  .pictures { display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 186px; padding: 0; border: 0; border-bottom: 2px solid var(--ink); background: none; }
+  .penned, .plated { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 10px; }
+  .penned { color: var(--ink); }
+  .penned svg { width: 100%; height: 166px; }
+  .words { display: grid; grid-template-rows: auto auto auto 1fr auto; padding: 10px 14px 14px; line-height: 1.2; }
+  .words h3 { font-size: 25px; overflow-wrap: anywhere; }
+  .from { color: var(--soft); }
+  .arms { margin-top: 6px; }
+  .words .note { margin-top: 8px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-self: end; grid-row: -2; }
+  .acts .button { flex: 1 1 auto; padding-inline: 12px; }
+  /* Drawn ones show the paper they came from, taped to the page. */
+  .drawn { background: var(--white); box-shadow: 0 0 0 2px var(--ink), 5px 6px 0 var(--ink); }
+  .drawn .from { color: var(--orange); }
+  .photo { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 14px 12px 10px; }
+  .print { --tall: 158px; display: block; rotate: -2.5deg; padding: 4px; background: #fff; box-shadow: 1px 3px 8px #0005; }
+  .print.whole img { display: block; max-width: 100%; max-height: calc(var(--tall) - 8px); }
+  .cut { position: relative; display: block; overflow: hidden; width: min(calc((var(--tall) - 8px) * var(--shape)), 124px); aspect-ratio: var(--shape); }
+  .photo::before { content: ''; position: absolute; z-index: 1; top: 5px; left: 50%; width: 62px; height: 18px; translate: -50%; rotate: 3deg; background: #f0dfa6cc; box-shadow: 0 1px 2px #0003; }
+  button.pictures:hover .print { rotate: 0deg; }
+  .empty { grid-column: 1 / -1; padding: 24px; text-align: center; border: 3px dashed #1f3fa877; border-radius: var(--round-2); font-size: 21px; }
+  .empty .soft { max-width: 34em; margin: 4px auto 0; font-size: 18px; }
+}
+.screen-shipyard .plated canvas { max-width: 100%; max-height: 166px; }
+.dialog.ship-look { width: min(900px, calc(100vw - 24px)); }
+.ship-look .both { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ship-look figure { display: grid; grid-template-rows: 1fr auto; gap: 6px; text-align: center; min-width: 0; }
+.ship-look img { width: 100%; height: min(58dvh, 560px); object-fit: contain; background: #fff; }
+.ship-look .plated { display: grid; place-items: center; height: min(58dvh, 560px); padding: 12px; }
+.ship-look .plated canvas { max-width: 100%; max-height: calc(min(58dvh, 560px) - 24px); }
+@media (max-width: 640px) {
+  .screen-shipyard .draw-one { grid-template-columns: 84px 1fr; padding: 12px 14px; }
+  .screen-shipyard .sketch { width: 84px; }
+  .screen-shipyard .draw-one .button { grid-column: 1 / -1; }
+  .screen-shipyard .ships { grid-template-columns: minmax(0, 1fr); }
+  .screen-shipyard .pictures { height: 158px; }
+  .screen-shipyard .penned svg, .screen-shipyard .plated canvas { height: auto; max-height: 138px; }
+  .screen-shipyard .print { --tall: 134px; }
+  .ship-look .dialog-box { padding: 18px 14px; }
+  .ship-look img, .ship-look .plated { height: 40dvh; }
+  .ship-look .plated canvas { max-height: calc(40dvh - 24px); }
+}

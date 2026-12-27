@@ -1,0 +1,23 @@
+{
+  "name": "drawn-ship-duel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && vite build --mode scanner",
+    "scan": "cd scanner && .venv/bin/python server.py",
+    "test": "node --test tests/*.test.ts",
+    "balance": "node scripts/balance.ts",
+    "campaign": "node scripts/campaign.ts"
+  },
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

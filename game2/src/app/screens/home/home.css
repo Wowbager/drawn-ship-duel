@@ -1,0 +1,32 @@
+.screen-home {
+  .front { position: relative; align-self: center; width: min(560px, 100%); margin-left: clamp(0px, 5.5vw, 90px); padding: calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 20px); }
+  h1 { font-size: clamp(64px, 8.2vw, 112px); line-height: .8; text-shadow: 0 0 40px #000; }
+  nav { display: grid; gap: 10px; width: min(430px, 100%); margin-top: clamp(20px, 5vh, 44px); }
+  .button { justify-content: flex-start; text-align: left; }
+  .big { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 84px; padding: 8px 22px; font-size: 1.65em; }
+  .big small { font-size: .58em; color: var(--text); }
+  .main small { color: #ffd9c2; }
+  .more { display: grid; gap: 10px; margin-top: 14px; }
+  .note { margin-top: 16px; background: #16232aee; }
+  .where { margin-top: 16px; color: var(--text); text-shadow: 0 0 6px #000; overflow-wrap: anywhere; user-select: text; }
+  .where b { color: var(--hot); font-weight: inherit; }
+
+  @media (max-width: 760px) {
+    overflow: auto;
+    .front { align-self: start; margin: 0 auto; padding-top: calc(var(--safe-top) + 28px); }
+    nav { width: 100%; }
+    .big { min-height: 72px; }
+    .more { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .more .button { padding-inline: 10px; justify-content: center; }
+    .more .button:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  }
+  /* A phone held sideways: the menu beside the name. */
+  @media (max-height: 480px) {
+    overflow: auto;
+    .front { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 28px; width: 76%; margin: 0; }
+    nav { width: 100%; margin: 0; }
+    .big { min-height: 58px; font-size: 1.35em; }
+    .more { grid-template-columns: repeat(3, auto); margin-top: 0; } .more .button { padding-inline: 10px; white-space: nowrap; font-size: .9em; }
+    .note, .where { grid-column: 1 / -1; margin-top: 4px; }
+  }
+}

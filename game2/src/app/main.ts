@@ -1,0 +1,45 @@
+import './styles/base.css';
+import { keepFull } from './full-screen.ts';
+import { Router, type Loader } from './router.ts';
+import { findServer } from './server.ts';
+import { openStore } from './store/index.ts';
+import { makeToast } from './toasts.ts';
+import type { App } from './types.ts';
+
+/** Every folder in screens/ is a screen of its own, fetched when it is first opened. */
+const SCREENS = import.meta.glob('./screens/*/index.ts');
+const load: Loader = (name) => {
+  const get = SCREENS[`./screens/${name}/index.ts`];
+  return get ? (get() as ReturnType<Loader>) : Promise.reject(new Error(`There is no screen called ${name}.`));
+};
+
+async function start() {
+  const asked = findServer(), store = await openStore(), toast = makeToast();
+  const app: App = { go: (r, how) => void router.go(r, how), back: (r) => router.back(r), store, server: null, asked, toast };
+  let answered = 0;
+  void asked.then((s) => { app.server = s; answered = performance.now(); });
+
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = () => {
+    const s = store.settings(), root = document.documentElement;
+    root.toggleAttribute('data-calm', system.matches || s.reducedMotion === 'on'); root.toggleAttribute('data-worn', s.worn);
+  };
+  let lasting = store.lasting;
+  store.onChange(() => {
+    motion();
+    if (lasting && !store.lasting) toast('Changes can no longer be saved here. Reload the page to try again.');
+    lasting = store.lasting;
+  });
+  system.addEventListener('change', motion);
+  motion();
+  keepFull(store);
+
+  const router = new Router(document.getElementById('screen')!, app, load, async (r) => {
+    if (r.screen !== 'draw') return;
+    // Only drawing needs the server from the start. It may have been switched on after the page was opened, so ask again if the answer is old.
+    await asked;
+    if (!app.server && performance.now() - answered > 5000) app.server = await findServer();
+  });
+  await router.start();
+}
+void start();

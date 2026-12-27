@@ -1,0 +1,21 @@
+.screen-ready {
+  .room { display: grid; grid-template: auto minmax(120px, 1fr) minmax(0, auto) / 1fr 1fr; gap: 10px var(--gap); padding-bottom: 16px; }
+  h1, .space { grid-column: 1 / -1; position: relative; }
+  .window { position: relative; height: 236px; }
+  .pick { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+  .pick .row { flex: 1; min-width: 0; border: 0; }
+  .pick .side { min-height: 44px; padding: 2px 10px; white-space: nowrap; }
+  .gap { margin-top: 12px; }
+  .foes { color: var(--text); }
+
+  @media (max-width: 760px) {
+    .room { grid-template: auto minmax(130px, 1fr) auto auto / minmax(0, 1fr); gap: 8px; }
+    .window { height: auto; }
+    .who { max-height: 34dvh; } .foes { max-height: 25dvh; }
+    /* With several copies the name keeps its line, and what can be done moves below it. */
+    .pick:has(.count) { flex-wrap: wrap; justify-content: flex-end; padding-bottom: 6px; } .pick:has(.count) .row { flex: 1 0 100%; }
+  }
+  @media (max-height: 480px) { .pick:has(.count) .row em { display: none; } .room { grid-template: auto minmax(60px, 1fr) auto / 1.1fr 1fr; gap: 4px var(--gap); padding-bottom: 8px; } h1 { font-size: 1.2em; }
+    /* Who flies on the left at full height, the fleets and the enemies on the right. */
+    .space { grid-area: 2 / 2; } .who { grid-area: 2 / 1 / 4 / 2; height: auto; min-height: 0; } .foes { grid-area: 3 / 2; height: auto; max-height: 40dvh; } }
+}

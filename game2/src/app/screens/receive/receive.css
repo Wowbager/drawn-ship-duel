@@ -1,0 +1,17 @@
+.screen-receive {
+  .room { display: grid; grid-template: minmax(0, 1fr) / minmax(300px, 440px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .window { position: relative; max-height: 100%; }
+  .scroll { display: grid; grid-auto-rows: max-content; gap: 12px; }
+  .bars { grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+  .space { height: 100%; }
+  .try { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .try > :is(h3, label) { grid-column: 1 / -1; }
+  select { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 4px 8px; border: 2px solid var(--edge); background: var(--hole); }
+
+  @media (max-width: 760px) and (min-height: 481px) {
+    .room { grid-template: minmax(150px, 1fr) minmax(0, auto) / minmax(0, 1fr); gap: 6px; padding-bottom: 8px; }
+    .space { order: -1; }
+    .window { max-height: 56dvh; }
+    .scroll { gap: 10px; }
+  }
+}

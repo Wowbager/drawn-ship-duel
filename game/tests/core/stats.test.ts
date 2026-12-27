@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseDesign } from '../../src/core/ship/design.ts';
+import { shipStats, type ShipStats } from '../../src/core/ship/stats.ts';
+import { problems } from '../../src/core/ship/problems.ts';
+
+const load = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+/** Differs on purpose: the demo had no base recharge, and its titan and small engines were slightly off the original game (docs/differences.md). */
+const FIXED = new Set(['recharge', 'refillSeconds']), OTHER_ENGINES = new Set(['raider', 'charger', 'protractor', 'setSquare', 'longRuler']);
+const ENGINE = new Set(['mass', 'inertia', 'radius', 'drain', 'accel', 'topSpeed', 'turnAccel', 'topTurn']);
+/** Worked out by the first demo, whose balance was tuned over thousands of fights. Change them only on purpose. */
+const demo = load('./demo-stats.json') as Record<string, { stats: Record<string, number>; mounts: number[][] }>;
+const design = (id: string) => parseDesign(load(`../../src/core/content/${id}.json`));
+
+for (const id of Object.keys(demo)) {
+  test(`${id} flies and fights exactly as in the demo`, () => {
+    const s = shipStats(design(id)), near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-5 * Math.max(1, Math.abs(b)), `${what}: ${a}, not ${b}`);
+    for (const [k, v] of Object.entries(demo[id].stats)) if (v !== null && !FIXED.has(k) && !(OTHER_ENGINES.has(id) && ENGINE.has(k))) near(s[k as keyof ShipStats] as number, v, k);
+    const mine = s.mounts.map((m) => [m.block.x, m.block.y, m.x, m.y, m.angle, m.spec.damage, m.spec.cost, 'range' in m.spec ? m.spec.range : 0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    assert.equal(mine.length, demo[id].mounts.length);
+    demo[id].mounts.forEach((m, i) => m.forEach((v, k) => OTHER_ENGINES.has(id) && (k === 2 || k === 3) ? undefined : near(mine[i][k], k < 2 ? Math.floor(v) : v,  `mount ${i}, number ${k}`)));
+  });
+  test(`${id} has nothing wrong with it`, () => assert.deepEqual(problems(design(id)).map((p) => p.text), []));
+}

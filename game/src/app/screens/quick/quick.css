@@ -1,0 +1,40 @@
+.screen-quick .sheet { padding-bottom: 0; }
+.screen-quick .lead { margin: 6px 0 12px; }
+.screen-quick .face-off { display: block; width: 100%; height: clamp(130px, 25vh, 220px); border-radius: 5px; box-shadow: 0 0 0 2.5px var(--ink); }
+.screen-quick .columns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px clamp(18px, 3vw, 36px); margin: 18px 0 22px; }
+.screen-quick .flyers { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; }
+.screen-quick .flyer { position: relative; display: grid; align-content: start; padding: 10px 12px; cursor: pointer; line-height: 1.2; }
+.screen-quick .flyer:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 4px; }
+.screen-quick .flyer.off { cursor: default; opacity: .75; }
+@media (hover: hover) { .screen-quick .flyer:not(.off):hover { background: var(--white); } }
+.screen-quick .drawing { display: block; color: var(--ink); }
+.screen-quick .flyer svg { display: block; width: 100%; height: 130px; }
+.screen-quick .name { font-size: 21px; color: var(--ink); margin-top: 6px; overflow-wrap: anywhere; }
+.screen-quick .grounded { color: var(--red); }
+.screen-quick details { margin-top: 16px; }
+.screen-quick summary { min-height: 44px; padding: 8px 0; font-size: 21px; color: var(--ink); cursor: pointer; }
+.screen-quick summary .soft { font-size: 17px; margin-left: 8px; }
+.screen-quick .list h3 { font-size: 19px; margin: 12px 0 4px; }
+.screen-quick .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 58px; padding: 4px 8px; border-bottom: 1.5px dashed #1f3fa845; }
+.screen-quick .row.chosen { background: #fffefac0; }
+.screen-quick .row svg { display: block; width: 44px; height: 48px; }
+.screen-quick .who { font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; }
+.screen-quick .who small { display: block; font-size: 15px; }
+.screen-quick .rust { color: var(--red); } .screen-quick .violet { color: #7a2b8f; }
+.screen-quick .bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 calc(-1 * var(--pad)); padding: 12px var(--pad) calc(12px + var(--safe-bottom)); background: var(--ink); color: #fff; }
+.screen-quick .bar p { flex: 1 1 240px; font-size: 20px; line-height: 1.2; }
+.screen-quick .bar .button { min-width: 120px; border-color: var(--card); background: none; color: #fff; }
+.screen-quick .bar .button.main { background: var(--card); color: var(--ink); font-size: 21px; }
+@media (max-width: 760px) {
+  .screen-quick .top { gap: 8px 10px; } .screen-quick h1 { font-size: 31px; } .screen-quick .top .button { padding-inline: 12px; }
+  .screen-quick .columns { grid-template-columns: minmax(0, 1fr); }
+  .screen-quick .flyers { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .screen-quick .flyer { padding: 8px; }
+  .screen-quick .flyer svg { height: 104px; }
+  .screen-quick .flyer .soft { font-size: 16px; }
+  .screen-quick .name { font-size: 19px; }
+  .screen-quick .bar { padding-top: 9px; }
+  .screen-quick .bar p { flex-basis: 100%; font-size: 18px; }
+  .screen-quick .bar .button { flex: 1; }
+}
+@media (max-height: 500px) { .screen-quick .bar { padding-block: 6px calc(6px + var(--safe-bottom)); flex-wrap: nowrap; } .screen-quick .bar p { flex: 1 1 auto; font-size: 17px; } .screen-quick .bar .button { flex: none; } }
