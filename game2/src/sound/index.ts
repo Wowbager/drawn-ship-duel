@@ -1,6 +1,8 @@
 /** The sound of the game. One mixer for everything; it stays silent until the first press, as browsers want it. */
 import type { BattleState } from '../core/battle/types.ts';
-import { heard, hums, type HumId } from './heard.ts';
+import type { WeaponSpec } from '../core/ship/weapons.ts';
+import { clamp } from '../core/geometry.ts';
+import { heard, hums, shotOf, type HumId } from './heard.ts';
 import { Mixer, type Loop } from './mixer.ts';
 import { playSound } from './recipes.ts';
 
@@ -27,6 +29,9 @@ export function startSound(volume: number) {
 export const setVolume = (v: number) => { mixer.volume(v); if (v) mixer.wake(); };
 /** So that somebody moving the volume hears what they get. */
 export const tryVolume = () => playSound(mixer, 'cannon');
+
+/** One shot outside a fight. Weapons that hum in battle buzz for a moment here. */
+export const fireSound = (spec: WeaponSpec) => { const shot = shotOf(spec) ?? { id: 'laser' as const, size: spec.kind === 'field' ? 2.2 : 1.7 }; playSound(mixer, shot.id, 0.5, 0, clamp(shot.size, 0.6, 2.2)); };
 
 /** Listens to one fight after another. Call `step` after every step of the engine. */
 export class BattleSound {

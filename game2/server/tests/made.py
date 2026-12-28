@@ -5,8 +5,8 @@ import os
 import cv2
 import numpy as np
 
-from scanner.pens import CORNERS, curve, strokes
-from scanner.shapes import SHAPE_OF, SYMBOLS, cells
+from scanner.pens import curve, strokes
+from scanner.shapes import SYMBOLS, cells
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PENS = {'sky': (255, 192, 115), 'black': (25, 25, 25), 'blue': (190, 70, 30), 'red': (40, 40, 200)}
@@ -28,7 +28,7 @@ def every_block():
     """One of everything, with room between."""
     rows = [('missile', 5, 0, 1, 2), ('rocket', 9, 1, 1, 3), ('laser', 12, 2, 2, 2), ('cannon', 3, 3, 1, 4), ('missile', 6, 3, 2, 1), ('cannon', 1, 5, 1, 2),
             ('reactiveArmour', 6, 5, 2, 2), ('energyShield', 9, 6, 2, 2), ('cannon', 2, 8, 2, 3, 'left'), ('cannon', 5, 8, 2, 3), ('amplifier', 12, 8, 2, 2),
-            ('rangeExtender', 9, 10, 2, 2), ('reloader', 12, 11, 2, 2), ('area', 0, 12, 3, 2), ('antimatter', 5, 12, 3, 3), ('area', 9, 14, 1, 4),
+            ('rangeExtender', 9, 10, 2, 2), ('reloader', 12, 11, 2, 2), ('area', 0, 12, 3, 2), ('shotgun', 6, 12, 1, 3), ('area', 9, 14, 1, 4),
             ('shotgun', 15, 1, 2, 3), ('torpedo', 15, 5, 1, 2), ('torpedo', 15, 8, 2, 4), ('aimingUnit', 17, 5, 1, 1), ('aimingUnit', 15, 13, 2, 2), ('torpedo', 15, 16, 1, 3, 'right'),
             ('area', 2, 15, 2, 2), ('laser', 12, 15, 1, 3), ('laser', 0, 1, 1, 1), ('shieldGenerator', 2, 0, 2, 2), ('rocket', 7, 8, 1, 2), ('engine', 6, 17, 2, 1), ('engine', 5, 18, 1, 1)]
     return dict(hull=[], blocks=[block(*r) for r in rows])
@@ -51,7 +51,7 @@ def made_up_ship(seed, new=False):
             x += w
         y += high or 0
     weapons = [('cannon', [(1, 2), (1, 3), (1, 4), (2, 3)]), ('laser', [(1, 1), (1, 3), (2, 2)]), ('rocket', [(1, 2), (1, 3), (2, 2)]), ('missile', [(1, 2), (2, 1)]), ('area', [(2, 2), (1, 4), (3, 2)])]
-    if new: weapons += [('shotgun', [(2, 3), (2, 4), (3, 3)]), ('torpedo', [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4)]), ('aimingUnit', [(1, 1), (2, 2), (1, 2)])]
+    if new: weapons += [('shotgun', [(1, 3), (2, 3), (2, 4), (3, 3)]), ('torpedo', [(1, 2), (1, 3), (1, 4), (2, 3), (2, 4)]), ('aimingUnit', [(1, 1), (2, 2), (1, 2)])]
     systems = [(k, [(1, 1), (2, 2), (3, 3)]) for k in ('reactor', 'tank', 'armour', 'armouredTank', 'energyShield', 'reactiveArmour', 'shieldGenerator')] + [('reloader', [(2, 2)]), ('amplifier', [(2, 2)])]
     row([pick(weapons) for _ in range(3)], 3); row([pick(weapons + systems) for _ in range(4)], 4)
     for _ in range(int(rnd.integers(2, 4))): row([pick(systems) for _ in range(4)], 6)
@@ -102,8 +102,7 @@ def draw(ship, seed, letters=False, pen='black', square=36, grid=205, width=3, r
     for b in ship['blocks']:
         x, y, w, h, symbol = b['x'], b['y'], b['w'], b['h'], b['symbol']
         form = OLD.get(symbol, symbol) if letters else symbol
-        shape = SHAPE_OF.get(symbol)
-        c = [(x + a, y + d) for a, d in CORNERS[shape]] if shape else [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+        c = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
         if b.get('side'):     # a notch on the side it fires to
             right = b['side'] == 'right'; d, m = rnd.uniform(.22, .5), y + h / 2; e = x + w if right else x; o = e + (d if right else -d); half = .3 if h > 1 else .2
             n = [(e, m - half), (o, m - half), (o, m + half), (e, m + half)]
@@ -120,9 +119,16 @@ def draw(ship, seed, letters=False, pen='black', square=36, grid=205, width=3, r
                 for s in strokes(form, rnd): line([(i + .5 + (u - .5) * .85, j + .5 + (v - .5) * .85) for u, v in s], .008)
             continue
         k = min(w, h) * rnd.uniform(1, 1.3) * (.85 if min(w, h) == 1 else 1); sw, sh = min(w, k), min(h, k)
-        if symbol in ('tank', 'antimatter', 'rangeExtender', 'shieldGenerator') or symbol == 'engine' and w > h: sw, sh = w, h
+        if symbol in ('tank', 'rangeExtender', 'shieldGenerator') or symbol == 'engine' and w > h: sw, sh = w, h
         for s in strokes(form, rnd): line([(x + w / 2 + (u - .5) * sw, y + h / 2 + (v - .5) * sh) for u, v in s], .008)
     return img
+
+
+def on_small_squares(ship, seed, scale, square=80, **how):
+    """The ship on bought paper, with `scale` printed squares along each of its own. The pen is as thick as ever, so it looks thinner in larger boxes."""
+    pen = draw(ship, seed, square=square, width=4 if scale == 2 else 7, grid=0, **how)
+    img = np.full_like(pen, 255); img[::square // scale] = 195; img[:, ::square // scale] = 195
+    return np.minimum(img, pen)
 
 
 def warp(img, k, turn):
@@ -218,16 +224,17 @@ def on_paper(img, seed):
 SHEETS = {
     1: [('missile', 5, 0, 1, 2), ('missile', 9, 1, 1, 3), ('laser', 12, 2, 2, 2), ('cannon', 3, 3, 1, 4), ('missile', 6, 3, 2, 1), ('cannon', 1, 5, 1, 2),
         ('reactiveArmour', 6, 5, 2, 2), ('energyShield', 9, 6, 2, 2), ('cannon', 2, 8, 2, 3, 'left'), ('cannon', 5, 8, 2, 3), ('amplifier', 12, 8, 2, 2),
-        ('rangeExtender', 9, 11, 2, 2), ('reloader', 12, 11, 2, 2), ('area', 0, 12, 3, 2), ('antimatter', 5, 12, 3, 3), ('area', 9, 14, 1, 4),
+        ('rangeExtender', 9, 11, 2, 2), ('reloader', 12, 11, 2, 2), ('area', 0, 12, 3, 2), ('area', 9, 14, 1, 4),
         ('area', 2, 15, 2, 2), ('laser', 12, 15, 1, 3)],
     3: [('cannon', 0, 0, 2, 3, 'right'), ('cannon', 8, 0, 2, 3, 'right'), ('cannon', 0, 6, 2, 3, 'right'), ('cannon', 8, 6, 2, 3, 'right'), ('missile', 12, 6, 1, 2)]}
 
 
 def stylus_sheet(n):
     img = cv2.imread(os.path.join(HERE, 'drawings', f'user{n}.png'))
-    if n == 1:                   # a T-shaped block that never made it into the game
-        cv2.rectangle(img, (780, 335), (1010, 490), (255, 255, 255), -1)
-        for a, b in [((780, y), (1021, y)) for y in (350, 414, 477)] + [((x, 330), (x, 495)) for x in (798, 861, 925, 988)]: cv2.line(img, a, b, (30, 26, 24), 5)
+    if n == 1:                   # a T-shaped block that never made it into the game, and the antimatter reactor that is gone from it
+        for (x0, y0), (x1, y1), rows, columns in (((780, 335), (1010, 490), (350, 414, 477), (798, 861, 925, 988)), ((342, 780), (560, 995), (795, 858, 921, 985), (354, 418, 481, 544))):
+            cv2.rectangle(img, (x0, y0), (x1, y1), (255, 255, 255), -1)
+            for a, b in [((x0, y), (x1 + 11, y)) for y in rows] + [((x, y0 - 5), (x, y1 + 5)) for x in columns]: cv2.line(img, a, b, (30, 26, 24), 5)
     return img, dict(hull=[], blocks=[block(*k) for k in SHEETS[n]])
 
 

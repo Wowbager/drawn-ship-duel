@@ -7,7 +7,7 @@ import type { BlockSvg, Frame, ShipSvg, SymbolStrokes } from './types.ts';
 export { blockPaths, hullPath, type BlockPaths } from './pen.ts';
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
-export const escapeText = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escapeText = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const open = (box: number[], label?: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.map(n).join(' ')}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${escapeText(label)}"` : 'aria-hidden="true"'}>`;
 const path = (d: string, width: number) => (d ? `<path d="${d}" stroke-width="${n(width)}"/>` : '');
@@ -36,7 +36,7 @@ export const blockSvg: BlockSvg = (b, label) => {
 };
 
 export const symbolStrokes: SymbolStrokes = (s) => {
-  const [w, h] = s === 'antimatter' ? [3, 3] : s === 'shotgun' ? [2, 3] : s === 'torpedo' ? [1, 2] : s === 'rangeExtender' ? [2, 2] : [1, 1];
+  const [w, h] = s === 'shotgun' ? [2, 3] : s === 'torpedo' ? [1, 2] : s === 'rangeExtender' ? [2, 2] : [1, 1];
   return symbolIn(s, w, h).map((l) => l.points.map(([x, y]) => [x / w, y / h]));
 };
 

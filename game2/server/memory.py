@@ -15,14 +15,16 @@ class _Item:
     value: object
     size: int
     owner: str
+    born: float
     until: float
 
 
 class Memory:
-    """At most `each` things per owner and `room` bytes in all; the oldest go first. Using a thing keeps it alive for another `seconds`."""
+    """At most `each` things per owner and `room` bytes in all; the oldest go first. Using a thing keeps it alive for another `seconds`,
+    but never for more than `longest` in all."""
 
-    def __init__(self, seconds, each, room, clock=time.monotonic):
-        self.seconds, self.each, self.room, self.clock = seconds, each, room, clock
+    def __init__(self, seconds, each, room, clock=time.monotonic, longest=float('inf')):
+        self.seconds, self.each, self.room, self.clock, self.longest = seconds, each, room, clock, longest
         self.items, self.lock, self.used = OrderedDict(), threading.Lock(), 0
 
     def add(self, value, size, owner):
@@ -34,8 +36,9 @@ class Memory:
         with self.lock:
             self._sweep()
             item = self.items.get(key)
+            if item and item.until < self.clock(): self._drop(key); item = None
             if not item: raise Gone
-            item.until = self.clock() + self.seconds
+            item.until = self._until(item.born)
             self.items.move_to_end(key)
             return item.value
 
@@ -48,21 +51,30 @@ class Memory:
 
     def _put(self, key, value, size, owner):
         with self.lock:
+            old = self.items.get(key); born = old.born if old else self.clock()
             self._drop(key)
-            self.items[key] = _Item(value, size, owner, self.clock() + self.seconds); self.used += size
+            self.items[key] = _Item(value, size, owner, born, self._until(born)); self.used += size
             self._sweep()
             mine = [k for k, i in self.items.items() if i.owner == owner]
             for k in mine[:max(0, len(mine) - self.each)]: self._drop(k)
             while self.used > self.room and len(self.items) > 1: self._drop(next(iter(self.items)))
+
+    def _until(self, born): return min(self.clock() + self.seconds, born + self.longest)
 
     def _drop(self, key):
         item = self.items.pop(key, None)
         if item: self.used -= item.size
 
     def _sweep(self):
-        """The least recently used are in front, and everything lives equally long, so only the front can be over time."""
+        """Quick, for every use: the least recently used are in front. What `longest` ends further back is left to `tidy`."""
         now = self.clock()
         while self.items and next(iter(self.items.values())).until < now: self._drop(next(iter(self.items)))
+
+    def tidy(self):
+        """Forgets everything that is over time. Called once in a while, so that it also happens when nobody comes any more."""
+        with self.lock:
+            now = self.clock()
+            for k in [k for k, i in self.items.items() if i.until < now]: self._drop(k)
 
 
 @dataclass
@@ -82,3 +94,9 @@ class Pace:
             self.seen[who] = (left - 1 if left >= 1 else left, now)
             while len(self.seen) > 10_000: self.seen.popitem(last=False)
             return left >= 1
+
+    def tidy(self):
+        """Forgets callers who would have all of their `burst` again by now, so nothing is lost by it."""
+        with self.lock:
+            old = self.clock() - self.burst * 60 / self.per_minute
+            while self.seen and next(iter(self.seen.values()))[1] < old: self.seen.popitem(last=False)

@@ -26,11 +26,6 @@ test('blocks move, but never onto each other', () => {
   assert.equal(d.blocks[0].x, 0);
   no(moveBlock(d, 0, 500, 0));
 });
-test('only the squares of shaped blocks count', () => {
-  const d = ship([B('antimatter', 2, 2, 3, 3), B('tank', 0, 0), B('tank', 9, 9)]);
-  assert.ok(isDone(moveBlock(d, 1, 2, 2)), 'the corner of the plus is free');
-  no(moveBlock(d, 1, 3, 2));
-});
 test('a field takes any size on which its part still works', () => {
   const d = ship([B('area', 4, 4, 2, 2), B('tank', 0, 0)]);
   assert.match((no(resizeBlock(d, 0, 1, 1)) as { why: string }).why, /Pulsar needs 2 by 2/);

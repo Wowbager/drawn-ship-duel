@@ -5,7 +5,8 @@ import { quickFight } from '../../quick/fight.ts';
 import { add, balance, lead, MOST, strength, surprise, without } from '../../quick/fleet.ts';
 import { allShips } from '../../quick/ships.ts';
 import { facing, flightDeck } from '../../flight.ts';
-import { button, dock, tabs } from '../../pieces.ts';
+import { feet, placeFrame } from '../../game-frame.ts';
+import { button, tabs } from '../../pieces.ts';
 import { keepingFocus } from '../../ships/focus.ts';
 import { album } from '../../ships/ship-card.ts';
 import type { ScreenOf } from '../../types.ts';
@@ -23,7 +24,7 @@ export const create: ScreenOf<'quick'> = (app, route) => {
   const sides: Record<Side, HTMLElement> = { mine: h('section', { class: 'window mine' }), foes: h('section', { class: 'window foes' }) };
   const deck = flightDeck((t) => {
     const a = deck.el.getBoundingClientRect(), b = space.getBoundingClientRect(), of = (n: 0 | 1) => teams[n].map((e) => ({ design: e.design, coat: { mods: e.mods, metal: e.metal } }));
-    // Narrower than the space between the windows, so that no flame ends up behind one.
+    // Narrower than the space between the windows, so that no ship ends up behind one.
     return facing(of(0), of(1), { x: b.left - a.left + b.width * 0.08, y: b.top - a.top, w: b.width * 0.84, h: b.height }, t);
   });
   const more = picker({ add: (side, key) => change({ [side]: add(pick[side], ships, key) }), closed: (side) => { mark(null); sides[side].querySelector<HTMLElement>('[data-k=add]')?.focus(); } });
@@ -49,7 +50,7 @@ export const create: ScreenOf<'quick'> = (app, route) => {
       h('div', { class: 'adding' },
         h('button', { type: 'button', class: 'row hot', 'data-k': 'add', disabled: full, 'aria-expanded': more.side === side, onclick: () => { if (more.side === side) more.close(); else { mark(side); more.open(side, ships, pick[side]); } } }, full ? `Full, ${MOST} ships` : 'Add a ship'),
         side === 'foes' && h('button', { type: 'button', class: 'row', 'data-k': 'lucky', onclick: lucky }, 'Surprise me')),
-      ...(side === 'foes' ? [h('div', { class: 'skill' }, h('span', { class: 'soft' }, 'They fly'), tabs('How well the other side flies', SKILLS.map((s) => [s.id, s.name] as const), pick.skill, (skill) => { change({ skill }); sides.foes.querySelector<HTMLElement>(`[data-tab=${skill}]`)?.focus(); }))] : [])), f.length ? `out ${f.length - 1}` : 'add');
+      ...(side === 'foes' ? [h('div', { class: 'skill' }, h('span', { class: 'soft' }, 'They fly'), tabs('How well the other side flies', SKILLS.map((s) => [s.id, s.name] as const), pick.skill, (skill) => { change({ skill }); sides.foes.querySelector<HTMLElement>(`[data-tab=${skill}]`)?.focus(); })), feet(watch, fight)] : [])), f.length ? `out ${f.length - 1}` : 'add');
     list.scrollTop = at;
   }
   function show() {
@@ -63,7 +64,7 @@ export const create: ScreenOf<'quick'> = (app, route) => {
   }
   const go = (watching: boolean) => { store.remember('quick', pick); app.go({ screen: 'battle', battle: quickFight(pick, ships, watching) }); };
   const fight = button('Fight', () => go(false), 'main'), watch = button('Watch', () => go(true), '', { title: 'The computer flies both sides' });
-  const room = h('div', { class: 'room' }, deck.el, h('h1', { class: 'sr-only' }, 'Quick battle'), sides.mine, h('div', { class: 'middle' }, space, word), sides.foes, more.el);
+  const el = placeFrame(app, 'quick', 'quick', { title: 'Quick battle' }, deck.el, sides.mine, h('div', { class: 'middle' }, space, word), sides.foes, more.el), room = el.querySelector<HTMLElement>('.room')!;
   room.dataset.adding = '';
 
   show();
@@ -74,6 +75,6 @@ export const create: ScreenOf<'quick'> = (app, route) => {
   });
   return {
     title: 'Quick battle', leave() { stop(); deck.stop(); more.close(false); },
-    el: h('main', { class: 'deck' }, room, dock(h('nav', { 'aria-label': 'Quick battle' }, button('Menu', () => app.go({ screen: 'home' })), button('My ships', () => app.go({ screen: 'hangar' }))), watch, fight)),
+    el,
   };
 };

@@ -2,7 +2,7 @@
 
 Serves the built game, reads photos of drawn ships, and passes a ship from a phone to a computer. Without it the game still works, only drawing doesn't.
 
-Scans are in memory for an hour, ships on their way to a computer for half an hour. Addresses of players are never kept or logged.
+Scans are in memory for an hour at most, ships on their way to a computer until it has them, or for half an hour. Addresses of players are never logged. They are in memory for the limits, and forgotten some minutes after the last request.
 
 **Photos are not kept**, unless a computer is told to. The game then promises players to delete them within an hour, and nothing about a scan reaches the disk.
 
@@ -29,6 +29,7 @@ It compares the first reading with the ship the player made of it: wrong symbols
 ## On your own computer
 
 ```bash
+npm install        # once, in the game folder
 npm run build      # in the game folder, after every change to the game
 npm run serve      # the first run sets up Python by itself
 ```
@@ -58,6 +59,13 @@ The image has the **demo**: its campaign ends with the first sector, the Rim, an
 
 Nothing in `drawn-ships-data` needs a backup: ships and progress live in the players' browsers, and scans aren't kept.
 
+Without Docker, with Node and Python on the server:
+
+```bash
+npm install && npm run build:demo
+SHIPS_PLAIN=1 SHIPS_PUBLIC_URL=https://ships.example.org npm run serve
+```
+
 With Caddy, this is the whole configuration:
 
 ```
@@ -68,7 +76,9 @@ ships.example.org {
 
 The port itself must only be reachable through the proxy: that is why plain http listens on 127.0.0.1 unless `SHIPS_HOST` says otherwise, and why the Docker line above starts with `127.0.0.1:`. Behind a proxy the server can't tell slow or idle connections of one visitor from those of others, so that is up to the proxy; it only drops connections that send no complete request within ten seconds.
 
-nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. If the proxy keeps logs, they contain the addresses of scans, which work for an hour.
+Caddy sets no limit on connections for each visitor by itself. On a server that many people know, put something in front that does.
+
+nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. It writes large uploads and answers to its own disk unless told otherwise, and photos must not end up there: `proxy_request_buffering off;` and `proxy_max_temp_file_size 0;`. If the proxy keeps logs, they contain the addresses of scans, which work for an hour.
 
 ## Settings
 
@@ -103,6 +113,10 @@ nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-F
 | `scanner/boxes.py`, `hull.py` | Finds boxes, outline and notches |
 | `scanner/pens.py`, `train.py`, `reader.py` | Made-up drawings, learning from them, reading symbols |
 
+How the squares are found: first at full size. When that shows nothing, or the boxes explain little of the drawing, smaller copies are tried: a small ship that fills the picture has squares too large to follow otherwise. One free square around the ship is enough.
+
+Every page is read twice, with one and with 2 by 2 printed squares as a square of the ship (`_upright` in `scan.py`). Double squares win when they explain at least 0.77 of what single ones do. On 62 pages ordinary ships stayed at 0.70 or less and double ones at 0.83 or more.
+
 After changing a symbol in `pens.py`, train again and run the tests, in this folder:
 
 ```bash
@@ -117,16 +131,18 @@ Blocks read exactly right (symbol, size, place, direction), and in brackets how 
 | Drawings | Before | Now |
 |---|---|---|
 | Three real photos, old letters | 96 of 104 (1) | 102 of 104 (0) |
-| The same, dim, blurred, turned, tilted | 1013 of 1144 (23) | 1093 of 1144 (1) |
-| The same, photographed from a screen | 1032 of 1248 (6) | 1090 of 1248 (1) |
-| Real stylus drawings, old letters | 292 of 299 (0) | 292 of 299 (0) |
-| Made-up drawings on a screen, old letters | 1635 of 1662 (14) | 1744 of 1770 (1) |
-| Made-up drawings on a screen, new symbols | 1217 of 1662 | 1742 of 1770 (1) |
-| Made-up drawings on paper, old letters | 1088 of 2056 (112) | 1984 of 2056 (20) |
-| Made-up drawings on paper, new symbols | 714 of 2056 (223) | 2011 of 2056 (4) |
-| The game's own symbols, copied by a shaky made-up hand | 1113 of 2104 (217) | 1914 of 2104 (50) |
-| Made-up drawings on paper with torpedoes, shotguns and aiming units | | 2060 of 2096 (13) |
+| The same, dim, blurred, turned, tilted | 1013 of 1144 (23) | 1092 of 1144 (1) |
+| The same, photographed from a screen | 1032 of 1248 (6) | 1086 of 1248 (1) |
+| Real stylus drawings, old letters | 292 of 299 (0) | 279 of 286 (0) |
+| Made-up drawings on a screen, old letters | 1635 of 1662 (14) | 1727 of 1770 (2) |
+| Made-up drawings on a screen, new symbols | 1217 of 1662 | 1744 of 1770 (1) |
+| Made-up drawings on paper, old letters | 1088 of 2056 (112) | 2047 of 2056 (0) |
+| Made-up drawings on paper, new symbols | 714 of 2056 (223) | 2044 of 2056 (0) |
+| The game's own symbols, copied by a shaky made-up hand | 1113 of 2104 (217) | 2002 of 2104 (26) |
+| Made-up drawings on paper with torpedoes, shotguns and aiming units | | 2096 of 2128 (12) |
 
 "Before" was measured without the aiming units and torpedoes that some of the made-up drawings have now. On 27 December 2026 the made-up engines got larger, because real ones that nearly filled their box were read as reactors: seven of eight on the first two kept scans, two of them unnoticed. All eight are right now.
+
+On 28 December 2026 a new player's first drawings were read badly. The made-up drawings had no reactors in boxes of one square by two, and hardly any other part in small boxes, so the scanner had never seen what a first ship is made of. Now every symbol is shown in every size the game has, small ones most, with thinner pens and hull lines that start at the corner of a box. On the 15 kept scans of that time, 26 of 208 boxes differ from what the player made of them instead of 41, seven of them without a question, and the player is asked about 34 boxes instead of 47. Three of the seven are weapons the other way round, which the player may simply have turned. Later that day the antimatter reactor went and shotguns of 1 by 3 came, and the scanner was trained and measured again. The stylus drawing had one antimatter reactor, which is painted over for the test. Twelve of the 26 unnoticed mistakes with a shaky hand are rockets taken for torpedoes.
 
 The new weapon symbols, torpedoes, shotguns and aiming units have not been tried on real handwriting yet: there are no photos of them. The kept scans will show it.

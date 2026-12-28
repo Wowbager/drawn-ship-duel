@@ -27,6 +27,9 @@ def turn(packed):
     return _answer(page, scan.read_page(page))
 
 
+def rescaled(packed, scale): return _answer(*scan.rescaled(unpack(packed), scale))
+
+
 def tapped(packed, x, y, taken): return scan.tapped(unpack(packed), x, y, taken)
 
 

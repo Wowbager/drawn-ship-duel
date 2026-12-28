@@ -7,6 +7,7 @@ import time
 import unittest
 
 import connection
+import guard
 from tests import made
 from tests.test_api import Caller, jpeg, serve
 
@@ -44,6 +45,21 @@ class LimitsTest(unittest.TestCase):
             for s in held: s.close()
         time.sleep(.5)
         self.assertEqual(Caller(port).photo('/api/scans', b'x' * 9_000_000, {'x-forwarded-for': '3.3.3.3'})[0], 422)
+
+    def test_slow_refused_uploads_do_not_hold_connections(self):
+        port, stop = serve(proxy='127.0.0.1'); self.addCleanup(stop); held = []
+        try:
+            for _ in range(40):
+                s = socket.create_connection(('127.0.0.1', port), timeout=5); held.append(s)
+                s.sendall(b'POST /api/scans HTTP/1.1\r\nHost: x\r\nX-Forwarded-For: 1.1.1.1\r\nContent-Length: 1000000\r\n\r\nx')
+            time.sleep(1); cut = 0
+            for s in held:
+                s.settimeout(.02)
+                with contextlib.suppress(TimeoutError): cut += b' 429 ' in s.recv(200)
+            # Three are received, a few more read to the end, and all others are gone at once.
+            self.assertEqual(cut, 40 - guard.UPLOADS - guard.DRAINED)
+        finally:
+            for s in held: s.close()
 
     def test_silent_connections(self):
         was, connection.SECONDS = connection.SECONDS, 1.5; self.addCleanup(setattr, connection, 'SECONDS', was)

@@ -16,6 +16,6 @@ export function gifts(d: ShipDesign, mods: Mods, pick?: () => void): HTMLElement
   // A ship that fits no class has other worries first.
   if (!classOf(d)) return [];
   const m = modOf(d, mods), l = levels(d), earned = SOURCES.filter((s) => l[s]);
-  if (m) return [h('div', { class: 'gift' }, h('i', { class: `mark ${m.id}`, 'aria-hidden': true }), h('span', null, `${MODIFIERS[m.id].name}, level ${m.level}`), h('small', null, modText(d, m.id)))];
-  return pick && earned.length ? [h('button', { type: 'button', class: 'gift open', 'data-k': 'pick', onclick: pick }, h('i', { class: 'mark', 'aria-hidden': true }), h('span', null, earned.map((s) => SOURCE_NAMES[s]).join(', ')), h('small', null, 'Pick a modifier in the shipyard'))] : [];
+  if (m) return [h('div', { class: 'gift' }, h('i', { class: `swatch ${m.id}`, 'aria-hidden': true }), h('span', null, `${MODIFIERS[m.id].name}, level ${m.level}`), h('small', null, modText(d, m.id)))];
+  return pick && earned.length ? [h('button', { type: 'button', class: 'gift open', 'data-k': 'pick', onclick: pick }, h('i', { class: 'swatch', 'aria-hidden': true }), h('span', null, earned.map((s) => SOURCE_NAMES[s]).join(', ')), h('small', null, 'Pick a modifier in the shipyard'))] : [];
 }

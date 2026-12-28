@@ -13,7 +13,6 @@ import sys
 from collections import Counter
 
 import cv2
-import numpy as np
 
 import settings
 from kept import FAILED, scans_in
@@ -71,15 +70,16 @@ def again(folder, name, version, read):
     from scanner.photo import unpack
     from scanner.scan import SURE, read_page
     part = lambda end: open(os.path.join(folder, name, version + end), 'rb').read()
-    return {**read_page(unpack({'picture': part('.jpg'), 'ink': part('.ink.png'), 'inside': part('.inside.png'), 'step': read['step']})), 'sureLimit': SURE}
+    return {**read_page(unpack({'picture': part('.jpg'), 'ink': part('.ink.png'), 'inside': part('.inside.png'), 'step': read['step'], 'scale': read.get('scale', 1)})), 'sureLimit': SURE}
 
 
-def picture(folder, name, version, boxes):
+def picture(folder, name, version, boxes, scale):
     """The place of a mistake with a square around it, as a data address."""
     page = cv2.imread(os.path.join(folder, name, version + '.jpg'))
     if page is None: return ''
+    side = S * scale                                         # the picture has every printed square
     x0, y0 = min(b['x'] for b in boxes), min(b['y'] for b in boxes); x1, y1 = max(b['x'] + b['w'] for b in boxes), max(b['y'] + b['h'] for b in boxes)
-    cut = page[max(0, y0 - 1) * S:(y1 + 1) * S, max(0, x0 - 1) * S:(x1 + 1) * S]
+    cut = page[max(0, y0 - 1) * side:(y1 + 1) * side, max(0, x0 - 1) * side:(x1 + 1) * side]
     if not cut.size: return ''
     return 'data:image/jpeg;base64,' + base64.b64encode(cv2.imencode('.jpg', cut, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()).decode()
 
@@ -98,7 +98,7 @@ def collect(folder, anew=False):
         read, result, version = got
         found = differences(read, result['blocks'])
         scans.append(dict(name=name, boxes=len(result['blocks']), wrong=len(found)))
-        wrong += [dict(d, scan=name, version=version) for d in found]
+        wrong += [dict(d, scan=name, version=version, scale=read.get('scale', 1)) for d in found]
         if anew: now += differences(again(folder, name, version, read), result['blocks'])
     failed = []
     for name in names:
@@ -122,7 +122,7 @@ def summary(r):
 
 
 def page(folder, r):
-    card = lambda d: f"<li class=\"{'' if d['asked'] else 'silent'}\"><img alt=\"\" src=\"{picture(folder, d['scan'], d['version'], [*d['read'], *d['real']])}\"><div><b>{KINDS[d['kind']]}</b><p>Read: {html.escape(told(d['read']))}</p><p>Player: {html.escape(told(d['real']))}</p><small>{d['scan']}{'' if d['asked'] else ', nobody was asked'}</small></div></li>"
+    card = lambda d: f"<li class=\"{'' if d['asked'] else 'silent'}\"><img alt=\"\" src=\"{picture(folder, d['scan'], d['version'], [*d['read'], *d['real']], d['scale'])}\"><div><b>{KINDS[d['kind']]}</b><p>Read: {html.escape(told(d['read']))}</p><p>Player: {html.escape(told(d['real']))}</p><small>{d['scan']}{'' if d['asked'] else ', nobody was asked'}</small></div></li>"
     # What nobody was asked about comes first, then the newest.
     worst = sorted(sorted(r['wrong'], key=lambda d: d['scan'], reverse=True), key=lambda d: d['asked'])
     more = f'<p>{len(worst) - SHOWN} more are not shown.</p>' if len(worst) > SHOWN else ''

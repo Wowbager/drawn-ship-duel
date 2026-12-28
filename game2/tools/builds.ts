@@ -12,15 +12,15 @@ export const WEAPON_LIST: Weapon[] = [
   { id: 'pulseCannon', symbol: 'cannon', w: 1, h: 2, sideways: true }, { id: 'lightRocket', symbol: 'rocket', w: 1, h: 2 }, { id: 'missile', symbol: 'missile', w: 1, h: 2, sideways: true }, { id: 'missileVolley', symbol: 'missile', w: 2, h: 1 },
   { id: 'neutronShort', symbol: 'cannon', w: 1, h: 3, sideways: true }, { id: 'laserCannon', symbol: 'laser', w: 1, h: 3, sideways: true }, { id: 'heavyRocket', symbol: 'rocket', w: 1, h: 3 }, { id: 'smallWeb', symbol: 'area', w: 1, h: 3 },
   { id: 'neutronLong', symbol: 'cannon', w: 1, h: 4, sideways: true }, { id: 'laserBeam', symbol: 'laser', w: 2, h: 2 }, { id: 'pulsar', symbol: 'area', w: 2, h: 2 }, { id: 'plasmaWeb', symbol: 'area', w: 1, h: 4 },
-  { id: 'neutronLarge', symbol: 'cannon', w: 2, h: 3 }, { id: 'shotgun', symbol: 'shotgun', w: 2, h: 3, sideways: true }, { id: 'acidRocket', symbol: 'area', w: 3, h: 2 },
-  { id: 'protonSmall', symbol: 'torpedo', w: 1, h: 2, sideways: true }, { id: 'protonTwin', symbol: 'torpedo', w: 1, h: 3 }, { id: 'protonLong', symbol: 'torpedo', w: 1, h: 4 }, { id: 'quantum', symbol: 'torpedo', w: 2, h: 3 }, { id: 'antimatterTorpedo', symbol: 'torpedo', w: 2, h: 4 },
+  { id: 'neutronLarge', symbol: 'cannon', w: 2, h: 3 }, { id: 'shotgunSmall', symbol: 'shotgun', w: 1, h: 3, sideways: true }, { id: 'shotgun', symbol: 'shotgun', w: 2, h: 3, sideways: true }, { id: 'acidRocket', symbol: 'area', w: 3, h: 2 },
+  { id: 'protonSmall', symbol: 'torpedo', w: 1, h: 2, sideways: true }, { id: 'protonTwin', symbol: 'torpedo', w: 1, h: 3 }, { id: 'protonLong', symbol: 'torpedo', w: 1, h: 4 }, { id: 'quantum', symbol: 'torpedo', w: 2, h: 3 },
 ];
 export type Recipe = { seed: number; fields: Fields; sizes: Sizes; /** Main weapon by name; any that fits when left out. */ weapon?: string;
   /** Only the main weapon, and just one of it, on the middle line. `fields.weapon` has to be its size. */ single?: true;
   /** Only the main weapon, in pairs. */ pure?: true;
   /** Exactly these boosters, taken from the energy fields. Left out, a ship may get some by chance. */ boosters?: Partial<Record<BoosterId, number>> };
-/** Name and size of a booster; antimatter is a reactor, but tested the same way. */
-const BOOSTERS = { reloader1: ['reloader', 1, 1], reloader2: ['reloader', 2, 2], amplifier1: ['amplifier', 1, 1], amplifier2: ['amplifier', 2, 2], range: ['rangeExtender', 2, 2], antimatter: ['antimatter', 3, 3] } as const satisfies Record<string, readonly [SymbolId, number, number]>;
+/** Name and size of a booster. */
+const BOOSTERS = { reloader1: ['reloader', 1, 1], reloader2: ['reloader', 2, 2], amplifier1: ['amplifier', 1, 1], amplifier2: ['amplifier', 2, 2], range: ['rangeExtender', 2, 2] } as const satisfies Record<string, readonly [SymbolId, number, number]>;
 export type BoosterId = keyof typeof BOOSTERS;
 export type Build = { design: ShipDesign; weapon: string; second: string; side: boolean };
 
@@ -58,7 +58,7 @@ export function build({ seed, fields, sizes, weapon, single, pure, boosters: cho
   const reactors = 0.35 + r() * 0.35, boosters = r() < 0.4 && !chosen ? 0.15 : 0, generators = shields && r() < 0.6 ? 0.15 : 0;
   let first = true, energy = fields.energy;
   for (const [id, n] of Object.entries(chosen ?? {})) {
-    const [symbol, w, h] = BOOSTERS[id as BoosterId], cells = symbol === 'antimatter' ? 5 : w * h;
+    const [symbol, w, h] = BOOSTERS[id as BoosterId], cells = w * h;
     for (let k = 0; k < Math.floor(n / 2); k++) add({ symbol, w, h }, 0.45);
     // One left over goes in the middle, if it fits there.
     if (n % 2) { if (w !== (column ? 1 : 2)) throw new Error(`${id} can't stand alone in the middle.`); centre.push({ symbol, w, h, at: 0.45 }); }

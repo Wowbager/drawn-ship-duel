@@ -33,7 +33,7 @@ export type TankGroup = {
 };
 export type Arms = { count: number; /** What the class asks for. */ far: number; /** Of the reactors, or null without any. */ middle: Point | null; groups: TankGroup[] };
 
-const TANKS: ReadonlySet<Block['symbol']> = new Set(['tank', 'armouredTank']), REACTORS: ReadonlySet<Block['symbol']> = new Set(['reactor', 'antimatter']);
+const TANKS: ReadonlySet<Block['symbol']> = new Set(['tank', 'armouredTank']), REACTORS: ReadonlySet<Block['symbol']> = new Set(['reactor']);
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const, EPS = 1e-6;
 /** With more groups than this only the largest are tried. */
 const MOST = 12;

@@ -1,6 +1,4 @@
 /** Small helpers every screen uses. Shared looks are in styles/base.css. */
-import { shipStats, type ShipStats } from '../core/ship/stats.ts';
-import type { ShipDesign } from '../core/ship/design.ts';
 
 export type Child = Node | string | number | null | undefined | false | Child[];
 type Handlers = { [K in keyof HTMLElementEventMap as `on${K}`]?: (e: HTMLElementEventMap[K]) => void };
@@ -39,13 +37,15 @@ export type Choice<T extends string> = { value: T; label: string; look?: 'main' 
  */
 export function dialog<T extends string>(o: { title: string; body?: Child; choices: Choice<T>[]; /** False: only a button closes it. */ closable?: boolean; class?: string; /** Milliseconds before the buttons answer. */ wait?: number }): Promise<T | null> {
   const before = document.activeElement as HTMLElement | null, opened = performance.now(), ready = () => performance.now() - opened > (o.wait ?? 250);
+  // The main answer stands first in every box.
+  const choices = [...o.choices].sort((a, b) => Number(b.look === 'main') - Number(a.look === 'main'));
   const title = h('h2', { id: `dialog-${++dialogs}` }, o.title);
   const box = h('dialog', { class: `dialog ${o.class ?? ''}`, 'aria-labelledby': title.id, tabindex: -1 });
   return new Promise((done) => {
     let answer: T | null = null;
     const close = (v: T | null) => { answer = v; box.close(); };
     box.append(h('div', { class: 'dialog-box' }, title, o.body !== undefined && h('div', { class: 'dialog-body' }, o.body), h('div', { class: 'dialog-choices', style: { '--wait': `${o.wait ?? 0}ms` } },
-      o.choices.map((c) => h('button', { type: 'button', class: `button ${c.look ?? ''}`, onclick: () => { if (ready()) close(c.value); } }, c.label)))));
+      choices.map((c) => h('button', { type: 'button', class: `button ${c.look ?? ''}`, onclick: () => { if (ready()) close(c.value); } }, c.label)))));
     box.addEventListener('click', (e) => { if (e.target === box && o.closable !== false && ready()) close(null); });
     box.addEventListener('cancel', (e) => { e.preventDefault(); if (o.closable !== false) close(null); });
     // The browser itself closes a box on the second Escape or back gesture, whatever `cancel` says.
@@ -61,19 +61,6 @@ export function dialog<T extends string>(o: { title: string; body?: Child; choic
 let dialogs = 0;
 /** Closes every open question unanswered, for when the screen below goes away. */
 export const closeDialogs = () => { for (const d of document.querySelectorAll<HTMLDialogElement>('dialog.dialog[open]')) { d.dataset.forced = ''; d.close(); } };
-
-const seconds = (n: number, exact: number) => (Number.isFinite(n) ? `${n < exact ? n.toFixed(1) : Math.round(n)} s` : 'Never');
-/** The numbers worth comparing, in words for the player. */
-export function statRows(s: ShipStats): [label: string, value: string][] {
-  return [
-    ['Armour', String(Math.round(s.armour))],
-    ...(s.shield ? [['Shield', String(Math.round(s.shield))] as [string, string]] : []),
-    ['Speed', s.topSpeed.toFixed(1)],
-    ['Fires for', s.mounts.length ? seconds(s.fireSeconds, 5) : 'No weapons'],
-    ['Refills in', seconds(s.refillSeconds, 10)],
-  ];
-}
-export const statsList = (d: ShipDesign): HTMLElement => h('dl', { class: 'stats' }, statRows(shipStats(d)).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v))));
 
 /** A row of − number + buttons. `set` redraws it with a new number and limits, keeping the focus. */
 export function counter(o: { /** For screen readers: what is counted. */ name: string; change: (by: 1 | -1) => void }) {

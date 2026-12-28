@@ -1,22 +1,21 @@
-"""Symbols, and the blocks that aren't plain boxes. A box is (x, y, w, h), or (x, y, w, h, shape) for one of those."""
+"""Symbols, and the one block that isn't a plain box. A box is (x, y, w, h), or (x, y, w, h, shape) for that one."""
 
 S = 32  # pixels per paper square on a straightened page
 
 # The same names, in the same order, as SYMBOLS in src/core/ship/design.ts, without 'empty': that box has nothing to read.
-SYMBOLS = ['reactor', 'antimatter', 'tank', 'armouredTank', 'armour', 'reactiveArmour', 'energyShield', 'shieldGenerator', 'engine',
+SYMBOLS = ['reactor', 'tank', 'armouredTank', 'armour', 'reactiveArmour', 'energyShield', 'shieldGenerator', 'engine',
            'reloader', 'amplifier', 'rangeExtender', 'cannon', 'laser', 'rocket', 'missile', 'area', 'shotgun', 'torpedo', 'aimingUnit']
 # The only ones drawn with a notch when they point sideways.
 NOTCHED = {'cannon', 'laser', 'rocket', 'missile', 'area', 'shotgun', 'torpedo'}
 
-SHAPES = {'plus': ('010', '111', '010'), 'step': ('01', '11', '11')}
-# The only symbol each shape can hold. The step is how range extenders used to be drawn; it still can be read, as the 2 by 2 box it is now.
-HOLDS = {'plus': 'antimatter', 'step': 'rangeExtender'}
-# The symbols that are always drawn in a shape of their own.
-SHAPE_OF = {'antimatter': 'plus'}
+# The step is how range extenders used to be drawn; it still can be read, as the 2 by 2 box it is now.
+SHAPES = {'step': ('01', '11', '11')}
+# The only symbol each shape can hold.
+HOLDS = {'step': 'rangeExtender'}
 
 # The smallest box a symbol works in, for those that need more than one square. The game has the same rules in src/core/ship/parts.ts.
-LEAST = {'antimatter': lambda w, h: (w, h) == (3, 3), 'reloader': lambda w, h: max(w, h) < 3, 'amplifier': lambda w, h: max(w, h) < 3, 'rangeExtender': lambda w, h: min(w, h) > 1,
-         'rocket': lambda w, h: h > 1, 'torpedo': lambda w, h: h > 1, 'missile': lambda w, h: w * h > 1, 'shotgun': lambda w, h: w > 1 and h > 2,
+LEAST = {'reloader': lambda w, h: max(w, h) < 3, 'amplifier': lambda w, h: max(w, h) < 3, 'rangeExtender': lambda w, h: min(w, h) > 1,
+         'rocket': lambda w, h: h > 1, 'torpedo': lambda w, h: h > 1, 'missile': lambda w, h: w * h > 1, 'shotgun': lambda w, h: h > 2,
          'area': lambda w, h: h > 2 or min(w, h) > 1}
 
 
@@ -33,10 +32,8 @@ def cells(r):
 
 
 def as_box(b):
-    """A block as a tuple, with its shape when it has that shape's own size."""
-    r = (b['x'], b['y'], b['w'], b['h'])
-    shape = SHAPE_OF.get(b.get('symbol'))
-    return (*r, shape) if shape and (len(SHAPES[shape][0]), len(SHAPES[shape])) == (b['w'], b['h']) else r
+    """A block as a tuple."""
+    return (b['x'], b['y'], b['w'], b['h'])
 
 
 def overlap(a, b):

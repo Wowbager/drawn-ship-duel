@@ -1,5 +1,5 @@
 .screen-home {
-  .front { position: relative; align-self: center; width: min(560px, 100%); margin-left: clamp(0px, 5.5vw, 90px); padding: calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 20px); }
+  .front { grid-row: 2; position: relative; align-self: center; width: min(560px, 100%); margin-left: clamp(0px, 5.5vw, 90px); padding: calc(var(--safe-top) + 20px) 20px calc(var(--safe-bottom) + 20px); }
   h1 { font-size: clamp(64px, 8.2vw, 112px); line-height: .8; text-shadow: 0 0 40px #000; }
   nav { display: grid; gap: 10px; width: min(430px, 100%); margin-top: clamp(20px, 5vh, 44px); }
   .button { justify-content: flex-start; text-align: left; }
@@ -10,7 +10,7 @@
   .more .button { padding-inline: 12px; justify-content: center; }
   .more:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
   .note { margin-top: 16px; background: #16232aee; }
-  .where { margin-top: 16px; color: var(--text); text-shadow: 0 0 6px #000; overflow-wrap: anywhere; user-select: text; }
+  .where { margin-top: 16px; color: var(--text); text-shadow: 0 0 6px #000; overflow-wrap: anywhere; }
   .where b { color: var(--hot); font-weight: inherit; }
 
   @media (max-width: 760px) {

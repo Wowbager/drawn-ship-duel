@@ -1,10 +1,11 @@
 """The web side: hands out the game, takes photos, and passes ships from a phone to a computer. The API is described in docs/architecture.md."""
+import asyncio
 import contextlib
 import json
 import os
 import secrets
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -14,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
 from starlette.formparsers import MultiPartParser
 
 import guard
@@ -27,6 +29,7 @@ from worker import Busy, Failed, Worker
 
 MultiPartParser.spool_max_size = guard.PHOTO + 1      # photos never touch the disk
 HOUR = 3600
+TAPS = 2               # taps of one caller that are worked on or wait at once
 VERSIONS = 3           # of one page
 HELD = 8               # ships on their way to one computer, which asks for one at a time
 Whole = Annotated[int, Field(strict=True)]
@@ -38,7 +41,7 @@ class Changed(Exception):
 
 
 class Waiting(Exception):
-    """This caller has a photo here already."""
+    """This caller has enough waiting here already."""
 
 
 class Strict(BaseModel):
@@ -71,6 +74,10 @@ class Result(Strict):
     hull: Annotated[list[Annotated[list[Point], Field(max_length=1000)]], Field(max_length=100)] = []
 
 
+class Squares(Strict):
+    scale: Literal[1, 2]
+
+
 class Tap(Strict):
     x: float
     y: float
@@ -91,42 +98,56 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         return hosts.get(request.url.hostname, public_url)
 
     room = settings.memory_mb * 1_000_000
-    scans, handoffs = Memory(HOUR, 8, room * 2 // 3), Memory(HOUR // 2, 20, room // 3)
+    # Players are promised that a photo is gone within an hour, however long they work on it.
+    scans, handoffs = Memory(HOUR, 8, room * 2 // 3, longest=HOUR), Memory(HOUR // 2, 20, room // 3)
     kept = Kept(os.path.join(settings.data, 'scans'), settings.kept_mb, settings.keep_scans)
-    changing, readers = threading.Lock(), set()
+    changing, busy = threading.Lock(), Counter()
+    chores = [scans.tidy, handoffs.tidy]
     # A long scan must not hold up someone else's taps.
     reading, looking = Worker(queue=12, seconds=settings.scan_seconds), Worker(queue=12, seconds=15)
 
     def close(): reading.close(); looking.close()
 
+    async def tidy():
+        while True:
+            await asyncio.sleep(60)
+            for chore in chores: await run_in_threadpool(chore)
+
     @contextlib.asynccontextmanager
     async def life(_):
         reading.warm_up(); looking.warm_up()
+        tidying = asyncio.create_task(tidy())
         yield
+        tidying.cancel()
         close()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=life)
     app.state.close = close
-    app.add_middleware(guard.Guard, scans_per_minute=settings.scans_per_minute)
+    app.add_middleware(guard.Guard, scans_per_minute=settings.scans_per_minute, chores=chores)
 
     say = lambda text, code, after=None: JSONResponse({'detail': text}, code, {'Retry-After': str(after)} if after else None)
     app.add_exception_handler(ScanError, lambda _, e: say(str(e), 422))
     app.add_exception_handler(Gone, lambda _, e: say('This is no longer here. Please start again.', 404))
     app.add_exception_handler(Busy, lambda _, e: say(guard.FULL, 503, 4))
-    app.add_exception_handler(Waiting, lambda _, e: say('Your last photo is still being read. Please try again in a moment.', 429, 3))
+    app.add_exception_handler(Waiting, lambda _, e: say(str(e), 429, 3))
     app.add_exception_handler(Changed, lambda _, e: say('This page has changed in the meantime. Please take the photo again.', 409))
     app.add_exception_handler(Failed, lambda _, e: say('This photo could not be read. Please take another one.', 500))
     app.add_exception_handler(RequestValidationError, lambda _, e: say('That request could not be understood.', 400))
 
-    def read(request, task, *args):
-        """Reads a page for someone, one at a time for each caller, so that nobody can fill the whole queue."""
-        who = guard.caller(request.scope)
+    def in_turn(request, worker, most, words, task, *args):
+        """Has a worker do something for someone, only `most` at once for each caller, so that nobody can fill the whole queue."""
+        key = guard.caller(request.scope), worker
         with changing:
-            if who in readers: raise Waiting
-            readers.add(who)
-        try: return reading.run(task, *args)
+            if busy[key] >= most: raise Waiting(words)
+            busy[key] += 1
+        try: return worker.run(task, *args)
         finally:
-            with changing: readers.discard(who)
+            with changing:
+                busy[key] -= 1
+                if not busy[key]: del busy[key]
+
+    def read(request, task, *args): return in_turn(request, reading, 1, 'Your last photo is still being read. Please try again in a moment.', task, *args)
+    def look(request, task, *args): return in_turn(request, looking, TAPS, 'Your last boxes are still being read. Please try again in a moment.', task, *args)
 
     def page_of(key, version):
         """The browser says which version of the page it shows, and gets answers about that one."""
@@ -173,8 +194,9 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         try: answer = read(request, tasks.new_scan, photo)
         except (ScanError, Failed) as e:
             # What can't be read at all says most about the scanner. A file that is no photo says nothing.
-            if str(e) not in (NOT_A_PHOTO, TOO_LARGE):
-                threading.Thread(target=lambda: (kept.failed(folder, str(e) or 'crashed'), photo_too()), daemon=True).start()
+            why = str(e) or 'crashed'
+            if folder and why not in (NOT_A_PHOTO, TOO_LARGE):
+                threading.Thread(target=lambda: (kept.failed(folder, why), photo_too()), daemon=True).start()
             raise
         after.add_task(photo_too)
         return keep(answer, who=guard.caller(request.scope), folder=folder, after=after)
@@ -189,21 +211,27 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         scan = page_of(key, v)
         return keep(read(request, tasks.turn, scan['page']), key, folder=scan['folder'], after=after)
 
+    @app.post('/api/scans/{key}/squares')
+    def squares(request: Request, key: str, v: str, body: Squares, after: BackgroundTasks):
+        """The player says how many printed squares make one of the ship."""
+        scan = page_of(key, v)
+        return keep(read(request, tasks.rescaled, scan['page'], body.scale), key, folder=scan['folder'], after=after)
+
     @app.get('/api/scans/{key}/page.jpg')
     def picture(key: str, v: str): return Response(page_of(key, v)['page']['picture'], media_type='image/jpeg')
 
     @app.post('/api/scans/{key}/box')
-    def box(key: str, v: str, tap: Tap):
+    def box(request: Request, key: str, v: str, tap: Tap):
         scan = page_of(key, v)
         if not (0 <= tap.x < scan['columns'] and 0 <= tap.y < scan['rows']): raise HTTPException(400, 'That is outside the page.')
-        return looking.run(tasks.tapped, scan['page'], tap.x, tap.y, on_page(scan, tap.taken))
+        return look(request, tasks.tapped, scan['page'], tap.x, tap.y, on_page(scan, tap.taken))
 
     @app.post('/api/scans/{key}/boxes')
-    def boxes(key: str, v: str, body: Boxes):
+    def boxes(request: Request, key: str, v: str, body: Boxes):
         """Reads boxes the player has cut in two or joined."""
         scan = page_of(key, v)
         both = on_page(scan, [*body.boxes, *body.taken])
-        return {'boxes': looking.run(tasks.reread, scan['page'], both[:len(body.boxes)], both[len(body.boxes):])}
+        return {'boxes': look(request, tasks.reread, scan['page'], both[:len(body.boxes)], both[len(body.boxes):])}
 
     @app.put('/api/scans/{key}/result')
     def result(key: str, v: str, body: Result):
@@ -213,9 +241,9 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         return {}
 
     @app.post('/api/scans/{key}/hull')
-    def hull(key: str, v: str, body: Blocks):
+    def hull(request: Request, key: str, v: str, body: Blocks):
         scan = page_of(key, v)
-        return {'hull': looking.run(tasks.hull, scan['page'], on_page(scan, body.blocks))}
+        return {'hull': look(request, tasks.hull, scan['page'], on_page(scan, body.blocks))}
 
     @app.post('/api/handoffs')
     def new_handoff(request: Request):
@@ -223,24 +251,28 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         url = f'{home(request)}/scan.html#{key}'
         return {'id': key, 'url': url, 'qr': segno.make(url, error='m').svg_inline(scale=8, border=3, dark='#000', light='#fff', omitsize=True)}
 
+    def hold(key, count, held): handoffs.replace(key, (count, held), sum(map(len, held)))
+
     @app.put('/api/handoffs/{key}')
     async def deliver(request: Request, key: str):
         handoffs.get(key)
         raw = await request.body()
-        try: body = json.loads(raw, parse_constant=lambda _: 1 / 0)
-        except (ValueError, RecursionError, ZeroDivisionError): body = None
-        if not isinstance(body, dict) or not isinstance(body.get('ship'), dict) or not body.keys() <= {'ship', 'picture', 'other'}: raise HTTPException(400, 'That is not a ship.')
-        # Read again only now: another ship may have come while this one was on its way.
-        count, held = handoffs.get(key)
-        held = (*held, raw)[-HELD:]
-        handoffs.replace(key, (count + 1, held), sum(map(len, held)))
+        # A large one takes a moment, and nobody else should have to wait for it.
+        if not await run_in_threadpool(is_parcel, raw): raise HTTPException(400, 'That is not a ship.')
+        with changing:
+            # Read again only now: another ship may have come while this one was on its way.
+            count, held = handoffs.get(key)
+            hold(key, count + 1, (*held, raw)[-HELD:])
         return {'arrived': count + 1}
 
     @app.get('/api/handoffs/{key}')
     def collect(key: str, seen: int = 0):
-        """`seen` is how many ships the computer has already, so that it doesn't get the same one again and again."""
-        count, held = handoffs.get(key)
-        if count <= seen: return {'ship': None, 'arrived': count}
+        """`seen` is how many ships the computer has already, so that it doesn't get the same one again and again. Those are forgotten here."""
+        with changing:
+            count, held = handoffs.get(key)
+            done = max(0, seen - (count - len(held)))
+            if held and done: held = held[done:]; hold(key, count, held)
+        if count <= seen or not held: return {'ship': None, 'arrived': count}
         # The next one after those, or the oldest that is still here.
         at = max(seen, count - len(held))
         return Response(held[at - count + len(held)], media_type='application/json', headers={'X-Arrived': str(at + 1)})
@@ -251,6 +283,13 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
     if os.path.isfile(os.path.join(settings.dist, 'index.html')): app.mount('/', Game(directory=settings.dist, html=True))
     else: app.get('/')(lambda: say('The game has not been built yet. Run "npm run build" first.', 503))
     return app
+
+
+def is_parcel(raw):
+    """Whether this is a ship on its way to a computer. What is in it is for the game to check."""
+    try: body = json.loads(raw, parse_constant=lambda _: 1 / 0)
+    except (ValueError, RecursionError, ZeroDivisionError): return False
+    return isinstance(body, dict) and isinstance(body.get('ship'), dict) and body.keys() <= {'ship', 'picture', 'other'}
 
 
 class Game(StaticFiles):

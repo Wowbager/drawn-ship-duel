@@ -6,10 +6,10 @@ import { aim, pointing, scatter } from './barrel.ts';
 import { openCloud } from './clouds.ts';
 import type { Behaviour } from './index.ts';
 
-export type Shell = ShellState & { material: Material; from: { ship: Ship; mount: number } };
+export type Shell = ShellState & { material: Material; from: { ship: Ship; mount: number }; /** It hit another projectile, and is gone after this step. */ spent?: true };
 
-/** How close a shell must come to a hull or a rocket. */
-const TOUCH = 0.15, ROCKET = 0.45;
+/** How close a shell must come to a hull. */
+const TOUCH = 0.15;
 
 /** Flies straight until it hits something. One with a cloud is a web: it stays closed while fire is held. */
 export const shell: Behaviour<ShellSpec> = {
@@ -24,7 +24,7 @@ export const shell: Behaviour<ShellSpec> = {
     for (let k = 0; k < spec.pellets; k++) {
       const heading = towards + scatter(w, spec.spread), v = spec.speed * (1 + (w.random() - 0.5) * spec.uneven);
       const b: Shell = {
-        id: w.newId(), team: s.team, part: m.part, ...p, vx: s.vx + Math.sin(heading) * v, vy: s.vy - Math.cos(heading) * v,
+        id: w.newId(), team: s.team, part: m.part, body: spec.body, ...p, vx: s.vx + Math.sin(heading) * v, vy: s.vy - Math.cos(heading) * v,
         life: spec.range / spec.speed, damage: spec.damage, web: !!spec.cloud, material: m.material, cloud: spec.cloud, from: { ship: s, mount: i },
       };
       if (b.web) s.webs[i] = b;
@@ -36,13 +36,12 @@ export const shell: Behaviour<ShellSpec> = {
     w.shells = w.shells.filter((b) => {
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       const gone = b.x < 0 || b.y < 0 || b.x > w.page.w || b.y > w.page.h, flying = !gone && b.life > 0;
-      const rocket = flying && w.rockets.find((r) => r.team !== b.team && Math.abs(r.x - b.x) < ROCKET && Math.abs(r.y - b.y) < ROCKET);
-      const ship = flying && !rocket && w.ships.find((s) => s.alive && s.team !== b.team && s.hullDistance(b.x, b.y, TOUCH) <= TOUCH);
-      if (flying && !rocket && !ship) return true;
+      const ship = flying && !b.spent && w.ships.find((s) => s.alive && s.team !== b.team && s.hullDistance(b.x, b.y, TOUCH) <= TOUCH);
+      if (flying && !b.spent && !ship) return true;
       if (b.web) b.from.ship.webs[b.from.mount] = null;
       if (b.cloud && !gone) openCloud(w, b.cloud, b.team, b.material, b.x, b.y);
-      if (rocket || ship) w.events.push({ kind: 'impact', x: b.x, y: b.y, ship: ship ? ship.index : null, part: b.part });
-      if (rocket) rocket.hp -= b.damage; else if (ship) hurt(w, ship, b.damage, b.x, b.y, b.material);
+      if (b.spent || ship) w.events.push({ kind: 'impact', x: b.x, y: b.y, ship: ship ? ship.index : null, part: b.part });
+      if (ship) hurt(w, ship, b.damage, b.x, b.y, b.material);
       return false;
     });
   },

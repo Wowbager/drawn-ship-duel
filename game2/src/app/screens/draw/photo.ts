@@ -4,7 +4,10 @@ import type { Place } from '../../store/types.ts';
 import { h } from '../../ui.ts';
 import { Camera } from './camera.ts';
 import type { Flow } from './flow.ts';
+import { chosen } from './chosen.ts';
+import { drawables, meansFor } from './means.ts';
 import { plate } from './plate.ts';
+import { tile } from './tile.ts';
 import type { View } from './types.ts';
 import type { Work } from './work.ts';
 import { zoomBar } from './zoom.ts';
@@ -66,18 +69,26 @@ export function photoView(flow: Flow, o: { work?: Work; /** Open the camera at o
     if (allowed && !left) await open();
   })();
 
-  const lines = work ? ['Move close to it, or zoom in.', 'Keep some clear boxes around it in view.'] : ['Keep all four corners in the picture.', 'Blurry up close? Move back and zoom in.', 'Good light, no shadow of your hand.'];
-  const purpose = h('div', { class: 'tabs', role: 'group', 'aria-label': 'What the ship is for' }, PLACES.map(([place, label]) => h('button', { type: 'button', 'aria-pressed': flow.place === place, onclick: () => { flow.setPlace(place); for (const b of purpose.children) b.setAttribute('aria-pressed', String(b.textContent === label)); } }, label)));
+  const lines = work ? ['Move close to it, or zoom in.', 'Keep some clear boxes around it in view.'] : ['One free square around it is enough.', 'Blurry up close? Move back and zoom in.', 'Good light, no shadow of your hand.'];
+  /** What there is to draw with, in the place the ship is for, and the list that was chosen. */
+  const kit = h('section', { class: 'kit' }), have = () => {
+    const list = chosen(flow.app.store), { now, later } = drawables(meansFor(flow));
+    kit.replaceChildren(h('h4', null, `You can draw these${later.length ? `. ${later.length} more come later` : ''}.`), h('button', { type: 'button', class: 'button tiles-of', 'aria-label': 'What you can draw', onclick: () => flow.help('parts') }, now.flatMap(([, l]) => l.map((d) => tile(d.symbol)))),
+      h('div', { class: 'ways' }, button(list ? `My list: ${list.name}, ${list.done.length} of ${list.pieces.length} done` : 'A list for a ship', () => flow.help('lists')), button('How to draw a ship', () => flow.help())));
+  };
+  have();
+  const purpose = h('div', { class: 'tabs', role: 'group', 'aria-label': 'What the ship is for' }, PLACES.map(([place, label]) => h('button', { type: 'button', 'aria-pressed': flow.place === place, onclick: () => { flow.setPlace(place); have(); for (const b of purpose.children) b.setAttribute('aria-pressed', String(b.textContent === label)); } }, label)));
   return {
     step: 'Photo', picture: bed.el, busy: !!work,
     words: [
-      h('h3', { class: 'ask', 'data-start': true }, work ? 'Show the blurry part.' : 'Show the whole page.'), h('div', { class: 'lines' }, lines.map((t) => h('p', null, t))), no,
+      h('h3', { class: 'ask', 'data-start': true }, work ? 'Show the blurry part.' : 'Show the whole ship.'), h('div', { class: 'lines' }, lines.map((t) => h('p', null, t))), no,
       !!o.resume && h('div', { class: 'note' }, h('p', null, 'Your last drawing isn’t finished.'), button('Go on with it', o.resume)),
-      h('div', { class: 'ways' }, choose, !work && !flow.phone && !flow.scanner && button('Use my phone as the camera', () => flow.phoneCode()), !work && !flow.scanner && button('How to draw a ship', () => flow.lesson())),
+      h('div', { class: 'ways' }, choose, !work && !flow.phone && !flow.scanner && button('Use my phone as the camera', () => flow.phoneCode())),
+      !work && !flow.scanner && [flow.asks && h('div', null, h('p', { class: 'soft' }, 'The ship is for'), purpose), kit],
       !work && h('p', { class: 'soft' }, flow.server?.keeps ? 'The server keeps your photo and your corrections, so that mistakes in reading can be found and repaired.' : 'The photo is only used to read your ship. It is deleted within an hour.'),
-      !work && (flow.scanner ? h('p', { class: 'soft' }, 'The ship goes to your computer when it is done.') : h('div', null, h('p', { class: 'soft' }, 'The ship is for'), purpose)),
+      !work && flow.scanner && h('p', { class: 'soft' }, 'The ship goes to your computer when it is done.'),
     ],
-    acts: [...(work ? [button('Back', () => void flow.check(work), 'push')] : []), main],
+    acts: [main], ...(work && { up: { label: 'Check', go: () => void flow.check(work) } }),
     leave: () => { left = true; document.removeEventListener('visibilitychange', back); camera.stop(); bed.stop(); },
   };
 }

@@ -44,9 +44,10 @@ export function launch(f: Finished, mods: Mods) {
     cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
   };
   const sized = new ResizeObserver(() => { if (!done) stage?.fit(); });
+  let photo: ImageBitmap | null = null;
   void (async () => {
-    const photo = f.picture ? await createImageBitmap(f.picture).catch(() => null) : null;
-    if (left) return;
+    photo = f.picture ? await createImageBitmap(f.picture).catch(() => null) : null;
+    if (left) { photo?.close(); return; }
     stage = new Stage(f.design, { mods }, photo, f.at);
     stage.canvas.setAttribute('role', 'img'); stage.canvas.setAttribute('aria-label', `${f.design.name}, finished`);
     host.prepend(stage.canvas);
@@ -56,6 +57,6 @@ export function launch(f: Finished, mods: Mods) {
   return {
     el: host,
     repaint(m: Mods) { mods = m; coming = { mods: m, seen: 0 }; deck.refresh(); },
-    stop() { left = true; cancelAnimationFrame(frame); sized.disconnect(); deck.stop(); if (url) URL.revokeObjectURL(url); },
+    stop() { left = true; cancelAnimationFrame(frame); sized.disconnect(); deck.stop(); photo?.close(); if (url) URL.revokeObjectURL(url); },
   };
 }

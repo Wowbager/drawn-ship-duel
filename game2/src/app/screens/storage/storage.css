@@ -1,0 +1,8 @@
+.screen-storage {
+  .room { display: grid; grid-template: minmax(0, auto) / minmax(0, 720px) minmax(0, 420px); gap: var(--gap); align-items: start; justify-content: center; }
+  .window { max-height: 100%; }
+  li { display: flex; align-items: center; gap: 14px; padding: 10px 4px; border-bottom: 1px solid var(--line); line-height: 1; }
+  li > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .much { flex: none; color: #fff; font-size: 1.35em; } .unknown :is(.much, b, p) { color: var(--faint); } .unknown .much { font-size: 1em; }
+  @media (max-width: 760px) { .room { grid-template: minmax(0, auto) auto / minmax(0, 1fr); gap: 8px; align-content: start; } }
+}

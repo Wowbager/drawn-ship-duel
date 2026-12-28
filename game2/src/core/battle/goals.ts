@@ -34,4 +34,4 @@ export function referee(w: World, goal: Goal): { check: () => Result; readonly q
 }
 
 /** Seconds until the fight is called a draw. Worth showing when it gets small. */
-export const secondsToDraw = (state: BattleState): number => (state.setup.noDraw ? Infinity : Math.max(0, QUIET_LIMIT - (state.time - (state as World).quietSince)));
+export const secondsToDraw = (state: BattleState): number => (state.setup.noDraw ? Infinity : Math.max(0, QUIET_LIMIT - (state.time - state.quietSince)));

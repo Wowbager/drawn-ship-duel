@@ -7,8 +7,8 @@
 import { DesignError, LIMITS, parseDesign, type ShipDesign, type SymbolId } from '../core/ship/design.ts';
 import { checksum, fromText, Reader, through, toText, Writer } from './bytes.ts';
 
-/** The number of each symbol in a code. Only ever add to the end. */
-const NUMBERS: readonly SymbolId[] = ['reactor', 'antimatter', 'tank', 'armouredTank', 'armour', 'reactiveArmour', 'energyShield', 'shieldGenerator',
+/** The number of each symbol in a code. Only ever add to the end. 'antimatter' is gone from the game, but keeps its number so that old links open. */
+const NUMBERS: readonly (SymbolId | 'antimatter')[] = ['reactor', 'antimatter', 'tank', 'armouredTank', 'armour', 'reactiveArmour', 'energyShield', 'shieldGenerator',
   'engine', 'reloader', 'amplifier', 'rangeExtender', 'cannon', 'laser', 'rocket', 'missile', 'area', 'empty', 'shotgun', 'torpedo', 'aimingUnit'];
 const OLD_PLAIN = 1, OLD_DEFLATED = 2, PLAIN = 3, DEFLATED = 4;
 /** The upper three bits of a block: which way it points, or that it is the weak version, which never points anywhere. */

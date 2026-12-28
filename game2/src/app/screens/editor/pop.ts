@@ -1,4 +1,4 @@
-/** A small window above the button in the dock that called for it. Closes with Escape or a press beside it. */
+/** A small window below the button that called for it. Closes with Escape or a press beside it. */
 import { panel } from '../../pieces.ts';
 import type { Child } from '../../ui.ts';
 
@@ -20,8 +20,9 @@ export function popUp(host: () => HTMLElement, button: HTMLElement, title: strin
     if (open) { shut(); return; }
     open = panel(title, { class: 'solid pop' }, ...fill());
     wide = innerWidth; host().append(open); button.setAttribute('aria-expanded', 'true');
-    const at = button.getBoundingClientRect().left - host().getBoundingClientRect().left;
-    open.style.left = `${Math.max(12, Math.min(at, innerWidth - open.offsetWidth - 12))}px`;
+    const at = button.getBoundingClientRect(), from = host().getBoundingClientRect(), top = at.bottom - from.top + 6;
+    open.style.left = `${Math.max(12, Math.min(at.left - from.left, innerWidth - open.offsetWidth - 12))}px`;
+    open.style.top = `${top}px`; open.style.maxHeight = `${host().querySelector('.room')!.getBoundingClientRect().bottom - from.top - top - 6}px`;
     addEventListener('pointerdown', away, true); addEventListener('keydown', escape, true); addEventListener('resize', turned);
   });
   return shut;

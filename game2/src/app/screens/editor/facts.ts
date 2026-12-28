@@ -30,7 +30,7 @@ export function blockFacts(b: Block): string[] {
       if (w.kind !== 'beam') out.push(`Flies ${num(w.speed)} a second`);
       if (w.spread && !(w.kind === 'rocket' && w.turn)) out.push(`Spread ${num(w.spread)}°`);
       if (w.kind === 'beam' && w.width) out.push('Thick beam');
-      if (w.kind === 'rocket' && b.symbol === 'torpedo') out.push(Number.isFinite(w.hp) ? `Takes ${num(w.hp)} damage to shoot down` : 'Can’t be shot down');
+      if (w.kind !== 'beam') out.push(w.body === 'physical' ? 'Physical, any enemy fire can destroy it' : 'Energy, only rockets and missiles can stop it');
       out.push(w.kind === 'beam' && w.steady ? `${num(w.cost * w.rate)} energy a second` : `${num(w.cost * (w.kind === 'rocket' ? each : 1))} energy a shot`);
     }
     return out;

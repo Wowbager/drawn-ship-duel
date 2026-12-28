@@ -29,10 +29,8 @@ type More = { class?: string; [attribute: string]: unknown };
 /** A window with a title bar. */
 export const panel = (title: string | HTMLElement, more: More, ...children: Child[]) => h('section', { ...more, class: `window ${more.class ?? ''}` }, typeof title === 'string' ? h('h2', null, title) : title, children);
 export const button = (label: Child, onclick: () => void, look = '', more: More = {}) => h('button', { type: 'button', ...more, class: `button ${look}`, onclick }, label);
-/** A long price goes on a line of its own below, so that the bar at the bottom keeps its height. */
+/** A long price goes on a line of its own below, so that the row of buttons keeps its height. */
 export const priced = (text: string): Child => { const at = text.search(/ for \d/); return text.length > 24 && at > 0 ? h('span', null, text.slice(0, at), h('small', null, text.slice(at))) : text; };
-/** The bar at the bottom of a screen: places to go on the left, what can be done here on the right. */
-export const dock = (places: HTMLElement | null, ...acts: Child[]) => h('footer', { class: 'dock' }, places, h('div', { class: 'acts' }, acts));
 
 /** Buttons of which one is on. `pick` runs when another one is pressed; the caller draws the row again. */
 export const tabs = <T extends string>(name: string, list: readonly (readonly [T, string])[], now: T, pick: (v: T) => void) => h('div', { class: 'tabs', role: 'group', 'aria-label': name }, list.map(([value, label]) =>

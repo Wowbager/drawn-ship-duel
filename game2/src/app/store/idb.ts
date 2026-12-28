@@ -14,9 +14,11 @@ export async function openIdb(name = NAME): Promise<Shelf> {
   const db = await new Promise<IDBDatabase>((yes, no) => {
     const r = indexedDB.open(name, STEPS.length);
     // Another tab holding an old version open must not keep the game from starting.
-    const slow = setTimeout(() => no(new Error('The database did not open in time.')), 4000);
+    let late = false;
+    const slow = setTimeout(() => { late = true; no(new Error('The database did not open in time.')); }, 4000);
     r.onupgradeneeded = (e) => { for (const step of STEPS.slice(e.oldVersion)) step(r.result, r.transaction!); };
-    r.onsuccess = () => { clearTimeout(slow); yes(r.result); };
+    // Nobody waits for it any more, and left open it would hold up the next version in another tab.
+    r.onsuccess = () => { clearTimeout(slow); if (late) r.result.close(); else yes(r.result); };
     r.onerror = () => { clearTimeout(slow); no(r.error); };
   });
   db.onversionchange = () => { db.close(); for (const f of lost) f(); };

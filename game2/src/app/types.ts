@@ -12,13 +12,15 @@ export type Route =
   | { screen: 'ready'; mission: string }
   | { screen: 'quick'; /** A ship to preselect: a saved id or a ready-made one. */ ship?: string }
   /** The hangar of the campaign: plans and built ships. */
-  | { screen: 'shipyard' }
+  | { screen: 'shipyard'; /** Ask at once how the next ship is made. */ fresh?: true }
+  /** The campaign's materials: what there is and where more comes from. */
+  | { screen: 'storage' }
   /** The hangar of quick battles. Nothing there costs anything. */
   | { screen: 'hangar' }
   /** The shipyard, where one ship is changed, of either hangar. */
   | { screen: 'editor'; ship: string; tab?: 'mods' }
   /** `place` is where the finished ship goes. */
-  | { screen: 'draw'; place?: Place }
+  | { screen: 'draw'; place?: Place; /** Begin with how to draw. */ help?: true }
   /** A ship arriving through a link. */
   | { screen: 'receive'; code: string }
   | { screen: 'guide' }
@@ -35,7 +37,7 @@ export type BattleRequest = {
   /** Shown at the start. */
   tip?: string;
   /** Runs once when the fight ends; says what to show. */
-  ended: (state: BattleState) => { title: string; body?: HTMLElement; /** The best way on. Without it, "Fight again" is. */ next?: { label: string; route: Route } };
+  ended: (state: BattleState) => { title: string; body?: HTMLElement; /** The best way on. Without it, "Fight again" is. */ next?: { label: string; route: Route }; /** Something even better to do now. It becomes the main button, and the others stay. */ first?: { label: string; route: Route } };
   /** Where leaving the fight goes. */
   back: Route;
   /** Called after every step; lets the intro follow along and show its own hints. */
@@ -51,7 +53,7 @@ export type Screen = {
   /** Return false to stay, for example after asking about unsaved changes. */
   mayLeave?: () => boolean | Promise<boolean>;
 };
-export type App = { go: (r: Route, how?: { replace?: boolean }) => void; back: (fallback: Route) => void; store: Store; server: ServerInfo | null; /** Settles once we know whether there is a server. */ asked: Promise<unknown>; /** A short message at the bottom, with an optional way to undo. */ toast: (text: string, action?: { label: string; run: () => void }) => /** Takes it away early, once its action no longer fits. */ () => void };
+export type App = { go: (r: Route, how?: { replace?: boolean }) => void; /** The screen this one was opened from, or null. */ from: () => Route | null; store: Store; server: ServerInfo | null; /** Settles once we know whether there is a server. */ asked: Promise<unknown>; /** A short message at the bottom, with an optional way to undo. */ toast: (text: string, action?: { label: string; run: () => void }) => /** Takes it away early, once its action no longer fits. */ () => void };
 export type ScreenOf<K extends Route['screen']> = (app: App, route: Extract<Route, { screen: K }>) => Screen | Promise<Screen>;
 
 /** From GET /api/info. Null when the game is opened without its server; scanning is then unavailable, everything else works. */

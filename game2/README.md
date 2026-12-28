@@ -5,9 +5,9 @@ Fly ships drawn on squared paper: take a photo, check what was read, fight. Or s
 ## New in version 3
 
 - The campaign and quick battles are kept apart. Each has its own hangar, and when you draw a ship you say which it is for.
-- Campaign ships are plans until built. Building costs materials (metal, crystal, isotopes, plasma, antimatter), which you win in fights.
+- Campaign ships are plans until built. Building costs materials (metal, crystal, isotopes, plasma), which you win in fights. All sizes of a weapon need the same kinds.
 - Three classes: scout, frigate, cruiser. Larger ones are unlocked by the campaign, in three sectors of eight missions.
-- Progress is slower: a new ship takes several fights. Losing costs nothing.
+- Progress is slower: a new ship takes several fights. Losing costs nothing, and every enemy destroyed in a lost fight still brings some scrap metal.
 - New screens in the look of an old ship computer, and ships that look different by type, modifier and side.
 - Any size of box works for a part, from its smallest size on. The size and shape decide what it is good at. Weapons turn to the side with an aiming unit, and there are torpedoes.
 - A drawn box without a symbol is empty space, so plain hull. Fields for more parts are added in the shipyard.
@@ -49,4 +49,4 @@ npm run build:single # after npm run build, which empties the folder
 - `docs/architecture.md`: the layers, and how to add a weapon, part or screen
 - `docs/design.md`: what the game is and which rules hold it together
 - `docs/differences.md`: where we differ from Event Horizon on purpose
-- `../docs/visual-design.md`: how things look, and why
+- `docs/look.md`: how things look, and why

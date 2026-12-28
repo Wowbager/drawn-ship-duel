@@ -15,8 +15,8 @@ from .boxes import border_scores
 from .pens import FORMS, Sheet
 from .reader import LAYERS, SQUARES, VOTES, WEIGHTS, Eye, features, squares
 
-PARTS, PAGES = 110, 90           # the first part is only for checking
-HIDDEN, EPOCHS, BATCH = (256, 128), 14, 256
+PARTS, PAGES = 130, 90           # the first part is only for checking
+HIDDEN, EPOCHS, BATCH = (384, 160), 14, 256
 CORES = min(12, max(1, (os.cpu_count() or 2) // 2))
 
 

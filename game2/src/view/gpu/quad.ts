@@ -3,7 +3,7 @@ import { Geometry, Mesh, Shader, type UniformGroup } from 'pixi.js';
 import { program } from './program.ts';
 
 /** Turns a corner of a box, from 0 to 1, into a place in the world. `uBox` is left, top, width, height. */
-export const BOX_VERTEX = `
+const BOX_VERTEX = `
 in vec2 aPosition;
 out vec2 vWorld;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix;

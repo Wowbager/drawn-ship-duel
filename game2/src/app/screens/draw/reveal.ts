@@ -1,5 +1,5 @@
 /** Step 4: the drawing turns into a ship that floats there with its engines on; then the player names it, picks what it has earned, and keeps it. */
-import { offerBuild } from '../../../core/economy/yard.ts';
+import { locked, offerBuild } from '../../../core/economy/yard.ts';
 import { classOf, classPoints } from '../../../core/ship/classes.ts';
 import { cleanName, isEmpty, LIMITS, type ShipDesign } from '../../../core/ship/design.ts';
 import type { Mods } from '../../../core/ship/modifiers.ts';
@@ -22,7 +22,8 @@ export function facts(d: ShipDesign, mods: Mods, place: Place, store: Pick<Store
   if (empty) out.push({ text: `${plural(empty, 'empty field')} to fill` });
   if (place === 'quick') return [...out, ...(c ? [] : [{ text: 'That is fine here. Quick battles take any ship.', look: 'soft' }])];
   const m = meansOf(store), never = whyNever(d, m);
-  if (never) return [...out, { text: never, look: 'hot' }];
+  // Only a part or two stand in the way, so there is a way out that keeps the drawing.
+  if (never) return [...out, { text: never, look: 'hot' }, ...(c && m.classes.includes(c.id) && locked(d, m.found).blocks.length ? [{ text: 'The shipyard can put other parts on those fields for now.' }] : [])];
   const price = offerBuild({ design: d, mods, build: null }, m).price, short = tooLittle(price, m.bank);
   return [...out, { text: `Costs ${inWords(price)} to build`, look: 'hot' }, ...(short ? [{ text: `${short}. Fights on the map bring it.`, look: 'soft' }] : [])];
 }
@@ -63,7 +64,7 @@ export function revealView(flow: Flow, f: Finished, to: App['go']): View {
 
   return {
     step: 'Ship', picture: show.el, words: [words],
-    acts: [button('New photo', () => { save(); if (flow.phone) flow.camera(); else flow.start(); }, 'push'), button('Keep it', go({ screen: place === 'quick' ? 'hangar' : 'shipyard' }), 'main')],
+    acts: [button('New photo', () => { save(); if (flow.phone) flow.camera(); else flow.start(); }), button('Keep it', go({ screen: place === 'quick' ? 'hangar' : 'shipyard' }), 'main')],
     leave: () => { save(); show.stop(); },
   };
 }

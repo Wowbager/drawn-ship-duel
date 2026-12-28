@@ -7,11 +7,12 @@ import type { World } from '../world.ts';
 import { aim, pointing, scatter } from './barrel.ts';
 import { openCloud } from './clouds.ts';
 import type { Behaviour } from './index.ts';
+import { vulnerable } from './projectiles.ts';
 
 /** How close a rocket must come to a hull. */
 const TOUCH = 0.15;
 
-/** Speeds up after leaving, then explodes. Hitting, running out of range and being shot down all set it off. */
+/** Speeds up after leaving, then explodes. Hitting something, running out of range and, if it is physical, damage all set it off. */
 export const rocket: Behaviour<RocketSpec> = {
   use(w, s, m, i, dt) {
     s.cooldown[i] -= dt;
@@ -22,7 +23,7 @@ export const rocket: Behaviour<RocketSpec> = {
     for (let k = 0; k < volley; k++) {
       const heading = towards + scatter(w, spec.spread);
       w.rockets.push({
-        id: w.newId(), team: s.team, part: m.part, ...p, heading, vx: s.vx + Math.sin(heading) * v, vy: s.vy - Math.cos(heading) * v,
+        id: w.newId(), team: s.team, part: m.part, body: spec.body, ...p, heading, vx: s.vx + Math.sin(heading) * v, vy: s.vy - Math.cos(heading) * v,
         hp: spec.hp, life: spec.range / spec.speed, spec,
       });
     }
@@ -46,10 +47,13 @@ export const rocket: Behaviour<RocketSpec> = {
 function explode(w: World, r: RocketState) {
   const { spec } = r, material = partInfo(r.part).weapon!.material;
   if (spec.cloud) { openCloud(w, spec.cloud, r.team, material, r.x, r.y); return; }
-  w.events.push({ kind: 'blast', x: r.x, y: r.y, radius: spec.blast, team: r.team });
+  w.events.push({ kind: 'blast', x: r.x, y: r.y, radius: spec.blast, team: r.team, body: r.body });
+  const strengthAt = (away: number) => 1 - Math.max(0, away - TOUCH) / spec.blast;
+  // One that is set off here explodes in turn, now or in the next step.
+  for (const o of w.rockets) if (vulnerable(o, r.team)) o.hp -= spec.damage * Math.max(0, strengthAt(Math.hypot(o.x - r.x, o.y - r.y)));
   for (const foe of w.ships) {
     if (!foe.alive || foe.team === r.team) continue;
-    const strength = 1 - Math.max(0, foe.hullDistance(r.x, r.y) - TOUCH) / spec.blast;
+    const strength = strengthAt(foe.hullDistance(r.x, r.y));
     if (strength <= 0) continue;
     hurt(w, foe, spec.damage * strength, r.x, r.y, material);
     const push = (0.12 * spec.damage * strength) / foe.stats.mass / (Math.hypot(r.vx, r.vy) || 1);

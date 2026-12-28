@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 
 from .pens import FORMS, LETTERS, REPEATED
-from .shapes import HOLDS, S, SHAPE_OF, SYMBOLS, cells, fits
+from .shapes import HOLDS, S, SYMBOLS, cells, fits
 
 WEIGHTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'symbols.npz')
 N, MARGIN = 40, 0.25             # every box is looked at as N x N pixels, with a quarter square around it
@@ -136,10 +136,10 @@ class Reader:
         for i, r in enumerate(rects):
             z[i, [k for k, n in enumerate(FORMS) if n in SYMBOLS or n in LETTERS if not fits(LETTERS.get(n, n), *r[2:4]) and not (len(r) > 4 and r[4])]] *= UNFIT
         z[:, 1:] *= ((1 - z[:, 0]) / np.maximum(z[:, 1:].sum(1), 1e-9))[:, None]
-        # Each odd shape holds one symbol, and antimatter needs its shape.
+        # An odd shape holds only one symbol.
         for i, r in enumerate(rects):
             only = HOLDS.get(r[4]) if len(r) > 4 else None
-            bad = [k for k, n in enumerate(FORMS) if k and (n != only if only else n in SHAPE_OF)]
+            bad = [k for k, n in enumerate(FORMS) if k and n != only] if only else []
             z[i, 0] += z[i, bad].sum(); z[i, bad] = 0
         return z
 

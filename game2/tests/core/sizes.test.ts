@@ -6,6 +6,7 @@ import { blockPrice, MATERIALS } from '../../src/core/economy/materials.ts';
 import { parseDesign, SYMBOLS, type SymbolId } from '../../src/core/ship/design.ts';
 import { blockStats, partInfo, partOf, sizeProblem, weaponOf } from '../../src/core/ship/parts.ts';
 import { problems } from '../../src/core/ship/problems.ts';
+import { shipClass } from '../../src/core/ship/classes.ts';
 import { damagePerSecond, type WeaponSpec } from '../../src/core/ship/weapons.ts';
 import { B, craft, range, run } from './helpers.ts';
 
@@ -25,7 +26,9 @@ test('a longer cannon reaches further, a wider one hits harder', () => {
     const is = gun('cannon', w, h), long = gun('cannon', w, h + 2), wide = gun('cannon', w + 2, h);
     assert.ok(long.range > is.range && damagePerSecond(wide) > damagePerSecond(long) * 1.2 && wide.damage > is.damage, `${w}x${h}`);
   }
-  const s = gun('shotgun', 3, 3); assert.ok(s.kind === 'shell' && s.pellets === 12);
+  const s = gun('shotgun', 3, 3), narrow = gun('shotgun', 1, 3); assert.ok(s.kind === 'shell' && s.pellets === 12 && narrow.kind === 'shell' && narrow.pellets === 4 && narrow.spread < s.spread);
+  assert.equal(sizeProblem({ symbol: 'shotgun', w: 1, h: 2 }), 'needs 1 by 3'); assert.ok(shipClass('frigate').largest.weapon >= 3, 'the smallest shotgun fits a frigate');
+  assert.equal(partOf({ symbol: 'torpedo', w: 2, h: 4 }), 'quantum');
   const v = gun('missile', 3, 1); assert.ok(v.kind === 'rocket' && v.volley === 6);
 });
 test('length aims and speeds up, width adds amount', () => {
@@ -37,7 +40,7 @@ test('length aims and speeds up, width adds amount', () => {
   assert.ok(any('laser', 3, 4).width > 0 && !any('laser', 1, 3).width);
   const rocket = any('rocket', 1, 3), big = any('rocket', 2, 3);
   assert.ok(big.blast > rocket.blast && big.speed < rocket.speed && any('rocket', 1, 5).speed > rocket.speed);
-  assert.ok(any('torpedo', 2, 2).hp > any('torpedo', 1, 2).hp);
+  assert.ok(any('torpedo', 2, 2).blast > any('torpedo', 1, 2).blast);
   assert.ok(any('area', 1, 6).range > any('area', 1, 4).range);
 });
 test('more squares widen webs, acid and bubbles', () => {
@@ -59,7 +62,7 @@ test('boosters have a largest size, and grow evenly up to it', () => {
   assert.equal(sizeProblem({ symbol: 'amplifier', w: 2, h: 3 }), 'can be 2 by 2 at most'); assert.equal(stats('amplifier', 3, 3).damageBoost, 0);
 });
 test('every size has a price, and more squares never cost less', () => {
-  for (const symbol of SYMBOLS) if (symbol !== 'empty' && symbol !== 'antimatter') for (let w = 1; w < 5; w++) for (let h = 1; h < 6; h++) {
+  for (const symbol of SYMBOLS) if (symbol !== 'empty') for (let w = 1; w < 5; w++) for (let h = 1; h < 6; h++) {
     const p = blockPrice({ symbol, w, h }); assert.ok(p.metal > 0 && MATERIALS.every((m) => Number.isInteger(p[m])));
     if (partOf({ symbol, w, h }) === partOf({ symbol, w: w + 1, h })) assert.ok(blockPrice({ symbol, w: w + 1, h }).metal >= p.metal);
   }
@@ -69,7 +72,7 @@ test('a part on too small a field is pointed out', () => {
   assert.match(problems(d).map((p) => p.text).join(), /Pulsar needs 2 by 2. On this field it does nothing./);
 });
 
-test('torpedoes leave at full speed, and nothing shoots an antimatter torpedo down', () => {
+test('torpedoes leave at full speed, and no damage sets a large one off', () => {
   const { w, a, b } = range(craft(B('torpedo', 0, 0, 1, 4)), 14);
   a.controls.fire = true; run(w, 0.1); a.controls.fire = false;
   assert.ok(Math.abs(Math.hypot(w.rockets[0].vx, w.rockets[0].vy) - 15) < 0.5);

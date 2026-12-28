@@ -2,6 +2,7 @@
 import type { SymbolId } from '../../../core/ship/design.ts';
 import { h, type Child } from '../../ui.ts';
 import type { Result } from './blocks.ts';
+import type { Coach } from './coach.ts';
 import type { Unlocked } from './issues.ts';
 import type { HullResult } from './outline.ts';
 import type { Session } from './session.ts';
@@ -9,6 +10,7 @@ import type { Session } from './session.ts';
 export type Tab = 'parts' | 'shape' | 'mods' | 'ship';
 export type Desk = {
   s: Session;
+  coach: Coach;
   tab(): Tab;
   unlocked(): Unlocked;
   /** The part from the list that goes onto the next field that is pressed or drawn. */

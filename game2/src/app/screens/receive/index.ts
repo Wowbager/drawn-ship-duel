@@ -7,7 +7,8 @@ import { problems } from '../../../core/ship/problems.ts';
 import { decodeShip } from '../../../share/index.ts';
 import { flightDeck } from '../../flight.ts';
 import { facts, verdict } from '../../outcome.ts';
-import { button, dock, extent, panel } from '../../pieces.ts';
+import { feet, taskFrame } from '../../game-frame.ts';
+import { button, extent, panel } from '../../pieces.ts';
 import { allShips } from '../../quick/ships.ts';
 import { seeDesign } from '../../ships/drawing.ts';
 import { bars, className } from '../../ships/facts.ts';
@@ -18,13 +19,11 @@ import type { ScreenOf } from '../../types.ts';
 import { h } from '../../ui.ts';
 
 export const create: ScreenOf<'receive'> = async (app, route) => {
-  const menu = () => button('Menu', () => app.go({ screen: 'home' }));
   let d: ShipDesign;
   try { d = await decodeShip(route.code); }
   catch (e) {
-    return { title: 'Broken link', el: h('main', { class: 'deck' }, h('div', { class: 'room' }, h('h1', { class: 'sr-only' }, 'Broken link'), panel('This link doesn’t work', {}, h('div', { class: 'scroll' },
-      h('p', null, e instanceof DesignError ? e.message : 'This ship could not be opened.'), h('p', { class: 'soft' }, 'Some apps cut long links in two. Copying the whole link, or the QR code, usually helps.')))),
-      dock(null, button('Play without it', () => app.go({ screen: 'home' }), 'main'))) };
+    return { title: 'Broken link', el: taskFrame(app, 'receive', { title: 'Broken link' }, panel('This link doesn’t work', {},
+      h('p', null, e instanceof DesignError ? e.message : 'This ship could not be opened.'), h('p', { class: 'soft' }, 'Some apps cut long links in two. Copying the whole link, or the QR code, usually helps.'))) };
   }
   const { store } = app, wrong = problems(d).find((p) => p.level === 'error'), others = allShips(store).filter((s) => !s.grounded), size = classOf(d);
   const other = h('select', null, others.map((s) => h('option', { value: s.key }, `${s.design.name}, ${s.points} points`)));
@@ -54,14 +53,14 @@ export const create: ScreenOf<'receive'> = async (app, route) => {
   });
   return {
     title: d.name, leave: () => deck.stop(),
-    el: h('main', { class: 'deck' }, h('div', { class: 'room' }, deck.el, h('h1', { class: 'sr-only' }, d.name),
-      panel(d.name, { class: 'about' }, h('div', { class: 'scroll' },
-        h('p', null, 'Someone sent you this ship.', h('br'), h('small', null, `${className(d)}. ${armed(d)}.`)),
+    el: taskFrame(app, 'receive', { title: d.name }, deck.el,
+      panel('Someone sent you this ship', { class: 'about' }, h('div', { class: 'scroll' },
+        h('p', null, `${className(d)}. ${armed(d)}.`),
         bars(d),
         wrong && h('p', { class: 'note error' }, `It can’t fly yet. ${wrong.text} Keep it to finish it yourself.`),
         h('p', { class: 'soft' }, `${wrong ? '' : 'In quick battle it can fly at once. '}${size ? `In the campaign it is a plan for a ${size.name.toLowerCase()} that you have to build first.` : 'It is too large for every class, so it can’t be built in the campaign.'}`),
         !wrong && h('div', { class: 'try' }, h('h3', null, 'Try it out'), h('label', null, 'The other ship', other), button('Fly against it', () => fight(false)), button('Fly it', () => fight(true))),
-        button('See the drawing', () => void seeDesign(d)))),
-      space), dock(h('nav', null, menu()), keep('campaign', 'Keep it as a plan'), keep('quick', 'Keep it for quick battle', 'main'))),
+        button('See the drawing', () => void seeDesign(d))), feet(keep('campaign', 'Keep it as a plan'), keep('quick', 'Keep it for quick battle', 'main'))),
+      space),
   };
 };

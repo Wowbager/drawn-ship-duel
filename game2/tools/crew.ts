@@ -26,10 +26,12 @@ export type Fight = { teams: [Entrant[], Entrant[]]; seed: number; skill?: [Skil
 const parsed = new Map<string, ShipDesign>();
 const known = (e: Entrant): Entrant => { if (Object.isFrozen(e.design)) return e; const k = JSON.stringify(e.design); if (!parsed.has(k)) parsed.set(k, parseDesign(e.design)); return { ...e, design: parsed.get(k)! }; };
 /** 1 when the first side wins, 0 when it loses, half for a draw. */
-export function fight({ teams, seed, skill }: Fight): number {
+export const fight = (f: Fight): number => fightOut(f).won;
+/** Also which ships of the second side were shot down. */
+export function fightOut({ teams, seed, skill }: Fight): { won: number; down: ShipDesign[] } {
   const setup: BattleSetup = { teams: [teams[0].map(known), teams[1].map(known)], goal: { kind: 'lastStanding' }, seed, ...(skill && { skill }) }, w = createBattle(setup), pilots = w.ships.map((_, i) => new Pilot(w, i));
   while (w.winner === null) { w.ships.forEach((s, i) => { s.controls = pilots[i].think(STEP); }); w.step(STEP); }
-  return w.winner === 0 ? 1 : w.winner === 1 ? 0 : 0.5;
+  return { won: w.winner === 0 ? 1 : w.winner === 1 ? 0 : 0.5, down: w.ships.filter((s) => s.team === 1 && !s.alive).map((s) => s.entrant.design) };
 }
 export const mean = (v: readonly number[]) => (v.length ? v.reduce((n, x) => n + x, 0) / v.length : NaN);
 export const percent = (v: readonly number[] | number) => { const n = typeof v === 'number' ? v : mean(v); return Number.isNaN(n) ? '-' : `${Math.round(100 * n)}%`; };

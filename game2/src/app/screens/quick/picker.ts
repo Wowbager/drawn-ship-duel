@@ -33,7 +33,7 @@ export function picker(o: { add: (side: Side, key: string) => void; closed: (sid
       const tally = h('b', { class: 'tally' }), tile = h('button', { type: 'button', class: 'tile', onclick: () => { if (side) o.add(side, s.key); } }, picture(`${side} ${s.key}`, s.design, { mods: s.mods, ...(side === 'foes' && { metal: s.metal, side: 1 as const }) }), h('span', null, s.design.name), h('small', null, s.grounded ? `Can’t fly. ${s.grounded}` : `${className(s.design)}, ${s.points} points`), tally);
       return [s, tile, tally];
     });
-    list.replaceChildren(...(tiles.length ? tiles.map((t) => t[1]) : [h('p', { class: 'soft' }, filter.kind === 'own' && !ships.some((s) => s.kind === 'own') ? 'You have no ship of your own yet. Make one under My ships.' : 'No ship like that.')]));
+    list.replaceChildren(...(tiles.length ? tiles.map((t) => t[1]) : [h('p', { class: 'soft' }, filter.kind === 'own' && !ships.some((s) => s.kind === 'own') ? 'You have no ship of your own yet. Make one in the hangar.' : 'No ship like that.')]));
     counts();
   }
   function close(tell = true) {

@@ -18,7 +18,6 @@ export type Atlas = {
   head: Region;
   /** In colour, pointing right: the owner's band and a tip that says what it carries. */
   rocket: Record<TeamId, Record<Material, Region>>;
-  /** Engine fire, hot end on the left. */
   /** Pointers, in white with a dark edge. */
   arrow: Region; chevron: Region;
 };
@@ -37,7 +36,7 @@ const round = (g: G, w: number, h: number, stops: [number, number][]) => {
 };
 const line = (g: G, x0: number, x1: number, y: number, width: number, style: string) => { g.strokeStyle = style; g.lineWidth = width; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); };
 /** Bright in the middle, falling off like real light. */
-export const GLOW: [number, number][] = [[0, 1], [0.15, 0.85], [0.4, 0.28], [0.7, 0.07], [1, 0]];
+const GLOW: [number, number][] = [[0, 1], [0.15, 0.85], [0.4, 0.28], [0.7, 0.07], [1, 0]];
 
 /** Dark body, a band in the owner's colour, and a tip that says what it carries. */
 const rocket = (band: number, tip: number) => (g: G, w: number, h: number) => {
@@ -68,7 +67,7 @@ export function makeAtlas(): Atlas {
   };
   const rockets = (team: TeamId): Record<Material, Region> => {
     const one = (tip: number) => put(160, 51, rocket(SIDES[team].band, tip));
-    return { fire: one(0xd8b48c), electricity: one(MATERIALS.electricity.glow), acid: one(MATERIALS.acid.glow), field: one(SIDES[team].field) };
+    return { fire: one(0xd8b48c), electricity: one(MATERIALS.electricity.glow), acid: one(MATERIALS.acid.glow), field: one(SIDES[team].field), plasma: one(MATERIALS.plasma.glow) };
   };
   const atlas = {
     disc: put(256, 256, (q, w, h) => round(q, w, h, [[0, 0.8], [0.8, 0.6], [0.95, 0.55], [1, 0]])),

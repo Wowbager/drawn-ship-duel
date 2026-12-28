@@ -8,13 +8,14 @@ import { Ranges } from './ranges.ts';
 import { Rockets } from './rockets.ts';
 import { Shots } from './shots.ts';
 import type { Effect, Stage } from './stage.ts';
+import { Torpedoes } from './torpedoes.ts';
 import { Webs } from './webs.ts';
 import { Wrecks } from './wrecks.ts';
 
 export class Effects {
   private acid = new Acid();
   private ranges = new Ranges();
-  private all: Effect[] = [this.acid, this.ranges, new Webs(), new Rockets(), new Shots(), new Beams(), new Crashes(), new Wrecks()];
+  private all: Effect[] = [this.acid, this.ranges, new Webs(), new Rockets(), new Torpedoes(), new Shots(), new Beams(), new Crashes(), new Wrecks()];
   /** Shaded areas that go beneath the ships, and the veil that goes on top. */
   readonly below: Container[] = [this.acid.under, this.ranges.layer];
   readonly above: Container[] = [this.acid.over];

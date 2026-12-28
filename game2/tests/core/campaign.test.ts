@@ -89,7 +89,7 @@ test('a win pays once in full and then a share, more for a mixed fleet', () => {
 });
 test('materials turn up from common to rare, each long before the end', () => {
   const first = MATERIALS.map((id) => MISSIONS.findIndex((m) => m.reward[id]));
-  assert.ok(first.every((n) => n >= 0 && n < MISSIONS.length - 3)); assert.equal(first[0], 0); assert.ok(Math.max(first[1], first[2]) < first[3] && first[3] < first[4]);
+  assert.ok(first.every((n) => n >= 0 && n < MISSIONS.length - 3)); assert.equal(first[0], 0); assert.ok(Math.max(first[1], first[2]) < first[3]);
   // Every won mission can be repeated for something, so nobody runs dry.
   for (const m of MISSIONS) assert.ok(Math.round((m.reward.metal ?? 0) * REPEAT) >= 1, m.id);
 });

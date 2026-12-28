@@ -10,10 +10,10 @@ export type Part = { key: string; design: ShipDesign; coat?: Coat } & Pick<Actor
 /** Says who is on stage at `t` seconds, on a canvas of w by h CSS pixels. */
 export type Cast = (t: number, w: number, h: number) => Part[];
 
-/** Paints hulls one after another between frames, so that a screen appears at once. */
+/** Paints hulls one after another between frames, so that a screen appears at once. One that can't be painted doesn't hold up the others. */
 const queue: (() => void)[] = [];
 let busy = false;
-function work() { const job = queue.shift(); if (!job) { busy = false; return; } job(); setTimeout(work, 0); }
+function work() { const job = queue.shift(); if (!job) { busy = false; return; } try { job(); } catch (e) { console.error(e); } setTimeout(work, 0); }
 const ready = new WeakMap<ShipDesign, Set<string>>();
 /** True once the picture is there; `then` runs when it gets there. */
 function painted(d: ShipDesign, coat: Coat, scale: number, then: () => void): boolean {
@@ -29,10 +29,15 @@ function painted(d: ShipDesign, coat: Coat, scale: number, then: () => void): bo
 /** A few fixed sizes, so that a ship isn't painted again for every pixel. */
 const sizeFor = (pixels: number) => [8, 14, 20, 32, 48].find((s) => s >= pixels) ?? 60;
 
-export function flightDeck(cast: Cast) {
+/** Draws on top of the ships, in CSS pixels, `dt` seconds after the last time. Not called while nothing moves. */
+export type Over = (g: CanvasRenderingContext2D, dt: number) => void;
+
+export function flightDeck(cast: Cast, over?: Over) {
   const el = h('canvas', { class: 'flight', 'aria-hidden': true }), g = el.getContext('2d')!, flight = new Flight();
   let w = 0, tall = 0, dense = 1, t = 0, last = 0, handle = 0, gone = false, soon = 0;
   const kept = new Map<string, Actor['art']>();
+  /** Who is in the picture now. */
+  let on = new Set<string>();
   const actors = (): Actor[] => cast(t, w, tall).flatMap((p): Actor[] => {
     const coat = p.coat ?? {}, scale = sizeFor(p.zoom * dense), art = painted(p.design, coat, scale, refresh) ? hull(p.design, coat, scale) : p.keep && kept.get(p.key);
     if (!art) return [];
@@ -40,7 +45,7 @@ export function flightDeck(cast: Cast) {
     const e = extent(p.design);
     return [{ key: p.key, art, middle: p.middle ?? [e.x, e.y], x: p.x, y: p.y, angle: p.angle, zoom: p.zoom, push: p.push, alpha: p.alpha, drift: p.drift, side: coat.side }];
   });
-  const paint = (all: Actor[]) => { g.setTransform(dense, 0, 0, dense, 0, 0); g.clearRect(0, 0, w, tall); flight.paint(g, all); };
+  const paint = (all: Actor[]) => { on = new Set(all.map((a) => a.key)); g.setTransform(dense, 0, 0, dense, 0, 0); g.clearRect(0, 0, w, tall); flight.paint(g, all); };
   /** One still picture with full trails, for players who want less movement. */
   function still() {
     flight.clear();
@@ -54,7 +59,7 @@ export function flightDeck(cast: Cast) {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now; t += dt;
     const all = actors();
-    flight.step(dt, all); paint(all);
+    flight.step(dt, all); paint(all); over?.(g, dt);
     handle = requestAnimationFrame(frame);
   }
   /** Something about the ships changed. Needed only while nothing moves. */
@@ -69,7 +74,7 @@ export function flightDeck(cast: Cast) {
     flight.clear(); refresh();
   });
   watcher.observe(el);
-  return { el, refresh, /** Trails from before belong to another picture. */ clear() { flight.clear(); refresh(); }, stop() { gone = true; cancelAnimationFrame(handle); cancelAnimationFrame(soon); watcher.disconnect(); } };
+  return { el, refresh, /** False while a ship's picture isn't painted yet. */ shown: (key: string) => on.has(key), /** Trails from before belong to another picture. */ clear() { flight.clear(); refresh(); }, stop() { gone = true; cancelAnimationFrame(handle); cancelAnimationFrame(soon); watcher.disconnect(); } };
 }
 
 /** Ships of both sides facing each other across the middle, as before a fight. The windows leave the box `area` free. */

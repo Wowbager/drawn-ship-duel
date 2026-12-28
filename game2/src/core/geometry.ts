@@ -25,18 +25,6 @@ export function insidePoly(p: Poly, x: number, y: number): boolean {
   return inside;
 }
 
-/** Distance from a point to a filled polygon; 0 when inside. */
-export function distToPoly(p: Poly, x: number, y: number): number {
-  if (insidePoly(p, x, y)) return 0;
-  let best = Infinity;
-  for (let i = 0; i < p.length; i++) {
-    const a = p[i], b = p[(i + 1) % p.length], dx = b.x - a.x, dy = b.y - a.y;
-    const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-    best = Math.min(best, Math.hypot(a.x + t * dx - x, a.y + t * dy - y));
-  }
-  return best;
-}
-
 /** How far along the segment from a to b it first meets the polygon (0 to 1), or null. */
 export function rayHit(p: Poly, a: Vec, b: Vec): number | null {
   if (insidePoly(p, a.x, a.y)) return 0;

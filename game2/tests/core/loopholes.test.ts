@@ -20,9 +20,7 @@ test('a part on too small a field does nothing, so it saves no points', () => {
   assert.equal(weaponOf({ symbol: 'area', w: 1, h: 1 }), null); assert.equal(blockStats({ symbol: 'rangeExtender', w: 1, h: 2 }).rangeBoost, 0);
   for (const id of PART_IDS) { const i = partInfo(id); for (const [w, h] of i.sizes) { const b: Block = { symbol: i.symbol, x: 0, y: 0, w, h }; assert.equal(fieldsOf(b), cellsOf(b).length, `${id} ${w}x${h} counts what it covers`); } }
 });
-test('a strip is no better than single squares, and antimatter has one size', () => {
-  const make = (w: number, h: number) => blockStats({ symbol: 'antimatter', w, h }).recharge;
-  assert.equal(make(3, 3), 30); assert.equal(make(1, 9), 0);
+test('a strip is no better than single squares', () => {
   for (const symbol of ['reactor', 'tank', 'armour', 'energyShield'] as const) { const all = (w: number, h: number) => { const s = blockStats({ symbol, w, h }); return s.recharge + s.energy + s.armour + s.shield; }; assert.ok(Math.abs(all(1, 9) - 9 * all(1, 1)) < 1e-9); assert.ok(all(3, 3) > all(1, 9)); }
 });
 test('hull on top of hull is an error, and no ship of ours has it', () => {
@@ -41,7 +39,7 @@ test('another outline alone is no other design', () => {
   assert.equal(mixedBonus([scout, moved]), 1); assert.ok(mixedBonus([scout, READY_SHIPS[1].design]) > 1);
 });
 test('scrapping returns what was paid, also when prices changed since', () => {
-  const m: Means = { bank: stock({ metal: 9999, crystal: 999, isotopes: 999, plasma: 999, antimatter: 999 }), found: ['metal', 'crystal', 'isotopes', 'plasma', 'antimatter'], classes: ['scout', 'frigate', 'cruiser'] };
+  const m: Means = { bank: stock({ metal: 9999, crystal: 999, isotopes: 999, plasma: 999 }), found: ['metal', 'crystal', 'isotopes', 'plasma'], classes: ['scout', 'frigate', 'cruiser'] };
   // Paid at old prices: 7 metal more than one costs today.
   const price = buildPrice(scout), old = plus(price, { metal: 7 });
   let p: Plan = { design: scout, mods: {}, build: { design: scout, mods: {}, copies: 1, paid: old } };

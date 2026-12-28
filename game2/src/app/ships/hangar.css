@@ -2,7 +2,9 @@
 .hangar {
   .room { display: grid; grid-template: minmax(0, 1fr) / minmax(300px, 440px) minmax(0, 1fr) minmax(250px, 310px); gap: var(--gap); align-items: start; }
   .window { position: relative; max-height: 100%; }
-  .ships { height: 100%; }
+  .ships, .about { height: 100%; }
+  /* Without a ship there is nothing to choose from, only something to begin with. */
+  .ways .main { order: 1; } .ships:has(.ways .main) .tabs { display: none; }
   .list { flex: 1; }
   .list > .note { margin-bottom: 8px; }
   .list .row { min-height: 72px; }
@@ -17,9 +19,9 @@
   @media (hover: hover) { .space:hover { color: var(--hot); } .space:hover i { --c: var(--hot); } }
   /* Lines keep their height and the window scrolls, instead of being squeezed. */
   .about .scroll { display: grid; grid-auto-rows: max-content; gap: 14px; }
+  .advice { display: grid; gap: 8px; justify-items: start; }
   .deeds { display: grid; gap: 8px; }
-  .deeds.first { flex: none; margin-top: 12px; }
-  .deeds.first .button { justify-content: center; text-align: center; }
+  .feet { display: grid; }
   .deeds small { display: block; font-size: .8em; color: inherit; }
   .deeds > small { font-size: var(--small); color: var(--soft); }
   .deeds .button, .ways .button { justify-content: flex-start; text-align: left; }
@@ -43,7 +45,7 @@
     .list .plated { width: 62px; height: 46px; }
     .ways { grid-template-columns: 1.35fr 1fr; gap: 6px; margin-top: 6px; }
     .ways .button { justify-content: center; text-align: center; padding-inline: 6px; }
-    .about { padding-bottom: 8px; }
+    .about { height: auto; padding-bottom: 8px; }
     .about > h2 { margin-bottom: 8px; }
     .about .scroll { gap: 8px; }
     .bars { grid-template-columns: 1fr 1fr; gap: 2px 14px; }
@@ -51,8 +53,8 @@
     .deeds .button { justify-content: center; text-align: center; padding-inline: 8px; }
     .deeds small { grid-column: 1 / -1; order: 1; }
     .deeds .button:first-child:nth-last-child(n + 3) { grid-column: 1 / -1; }
-    .dock .acts { flex-wrap: wrap; }
-    @media (max-height: 700px) { .list { flex: none; } .list .row { min-height: 84px; } .list .plated { height: 38px; } .ways .button { font-size: .86em; padding-inline: 2px; } .room { grid-template-rows: auto minmax(13dvh, 1fr) minmax(0, auto); } .about > h2 { margin-bottom: 4px; } .about .scroll { gap: 4px; } .deeds.first { margin-top: 6px; } }
+    .feet { display: flex; } .feet > :first-child:nth-last-child(n + 3) { flex-basis: 100%; }
+    @media (max-height: 700px) { .list { flex: none; } .list .row { min-height: 84px; } .list .plated { height: 38px; } .ways .button { font-size: .86em; padding-inline: 2px; } .room { grid-template-rows: auto minmax(13dvh, 1fr) minmax(0, auto); } .about > h2 { margin-bottom: 4px; } .about .scroll { gap: 4px; } .feet { padding-top: 6px; } }
   }
   /* A phone held sideways: three narrow columns, of which the outer two scroll as a whole. */
   @media (max-height: 480px) {
@@ -67,5 +69,6 @@
     .about .scroll > :is(.note, .hot) { order: -1; }
     .list .row { min-height: 50px; } .list .plated { width: 48px; height: 40px; }
     .about .scroll { gap: 8px; }
+    .feet { gap: 4px; padding-top: 6px; }
   }
 }

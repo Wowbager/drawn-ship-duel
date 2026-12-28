@@ -37,7 +37,7 @@ test('extra and odd fields don’t get in', () => {
 
 test('ships of the first demo still load', () => {
   const dir = new URL('./fixtures/', import.meta.url);
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) { const raw = read(new URL(f, dir)), d = parseDesign(raw); assert.equal(d.blocks.length, raw.blocks.length, f); assert.ok(shipStats(d).mass > 0); }
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) { const raw = read(new URL(f, dir)), d = parseDesign(raw); assert.equal(d.blocks.reduce((n, b) => n + b.w * b.h, 0), raw.blocks.reduce((n: number, b: any) => n + (b.type === 'antimatter' ? 5 : b.w * b.h), 0), f); assert.ok(shipStats(d).mass > 0); }
   // One was drawn half a square off the grid.
   assert.deepEqual(shipStats(parseDesign(read(new URL('demo-half-square.json', dir)))).mounts.length, shipStats(CLASSIC_SHIPS.find((s) => s.id === 'charger')!.design).mounts.length);
 });

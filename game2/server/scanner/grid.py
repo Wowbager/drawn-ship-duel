@@ -1,4 +1,6 @@
 """Finds the printed squares in a photo and follows them across the page, even when it is bent or tilted."""
+from collections import Counter
+
 import cv2
 import numpy as np
 
@@ -205,23 +207,29 @@ def _trust(nodes, near):
         pairs = [(nodes[l], nodes[r]) for l, r in (((a - 1, b), (a + 1, b)), ((a, b - 1), (a, b + 1))) if l in nodes and r in nodes]
         if any(np.hypot(*(p - (l + r) / 2)) > .13 * np.hypot(*(r - l)) / 2 for l, r in pairs): continue
         good[(a, b)] = p
-    left, best = set(good), []
-    while left:
-        group, todo = [], [left.pop()]
-        while todo:
-            a, b = todo.pop(); group.append((a, b))
-            for i in range(-6, 7):
+    group = {q: q for q in good}
+    def top(q):
+        while group[q] != q: group[q] = q = group[group[q]]
+        return q
+    # Direct neighbours first. What they join needs no closer look, and that is nearly everything.
+    for a, b in good:
+        for q in ((a + 1, b - 1), (a + 1, b), (a + 1, b + 1), (a, b + 1)):
+            if q in good: group[top(q)] = top((a, b))
+    if len({top(q) for q in good}) > 1:
+        for a, b in good:
+            for i in range(0, 7):
                 for j in range(-6, 7):
-                    q = (a + i, b + j)
-                    if q not in left: continue
-                    far = max(abs(i), abs(j))
-                    if far > 1:                           # only drawn lines may hide the crossings in between
-                        r = max(3, int(np.hypot(*(good[q] - good[(a, b)])) / far * .4))
-                        way = [(good[(a, b)] + (good[q] - good[(a, b)]) * k / far).astype(int) for k in range(1, far)]
-                        if min(near[max(0, y - r):y + r, max(0, x - r):x + r].mean() for x, y in way) < .15: continue
-                    left.discard(q); todo.append(q)
-        if len(group) > len(best): best = group
-    return {q: good[q] for q in best}
+                    q, far = (a + i, b + j), max(i, abs(j))
+                    if far < 2 or q not in good or top(q) == top((a, b)): continue
+                    # Only drawn lines may hide the crossings in between.
+                    step = (good[q] - good[(a, b)]) / far
+                    r = max(3, int(np.hypot(*step) * .4))
+                    way = [(good[(a, b)] + step * k).astype(int) for k in range(1, far)]
+                    if min(near[max(0, y - r):y + r, max(0, x - r):x + r].mean() for x, y in way) >= .15: group[top(q)] = top((a, b))
+    size = Counter(top(q) for q in good)
+    if not good: return {}
+    largest = size.most_common(1)[0][0]
+    return {q: good[q] for q in good if top(q) == largest}
 
 
 def _terms(i, j, deg):
@@ -230,15 +238,16 @@ def _terms(i, j, deg):
     return np.stack([pi[a] * pj[b] for a in range(deg + 1) for b in range(deg + 1 - a)], -1)
 
 
-def follow_grid(img, least):
-    """Finds the grid, as {(column, row): (x, y)}. Tries softer versions of the photo when screen pixels hide it, and several spacings when unsure."""
+def follow_grid(img, least, quick=False, most=MOST):
+    """Finds the grid, as {(column, row): (x, y)}. Tries softer versions of the photo when screen pixels hide it, and several spacings when unsure.
+    With `quick`, it gives up when the first look shows no clear grid. Grids of more than `most` squares are not followed."""
     best, dense = None, False
-    for soft, swap in ((0, False), (0, True), (1.6, False), (3, False)):
+    for soft, swap in ((0, False), (0, True), (1.6, False), (3, False))[:1 if quick else 4]:
         _, grid, near = split_ink(cv2.GaussianBlur(img, (0, 0), soft) if soft else img, swap)
         try: options = _period(grid)
         except ScanError: continue
         for steps in options[:4 if soft < 2 else 2]:
-            if img.shape[0] * img.shape[1] / abs(steps[0][0] * steps[1][1] - steps[0][1] * steps[1][0]) > MOST: dense = True; continue
+            if img.shape[0] * img.shape[1] / abs(steps[0][0] * steps[1][1] - steps[0][1] * steps[1][0]) > most: dense = True; continue
             try: lat = _find_lattice(grid, near, steps, least)
             except ScanError: continue
             # A real grid covers much of the photo, and all its crossings line up.
@@ -255,6 +264,7 @@ def follow_grid(img, least):
             if best is None or fit > best[0]: best = (fit, lat)
             if fit > .2: return lat
     if best is None and dense: raise ScanError(TOO_DENSE)
+    if quick: raise ScanError(NO_GRID)
     if best is None or best[0] < (.04 if least >= 40 else .01): raise ScanError(NO_GRID)
     return best[1]
 

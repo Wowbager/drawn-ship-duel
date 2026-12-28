@@ -20,7 +20,7 @@ const plans = remember<HullPlan>(24), arts = remember<HullArt>(48);
 const drawingKey = (d: ShipDesign) => JSON.stringify([d.hull, d.blocks]);
 
 /** Pixels per square when nobody asks for a size: enough for the closest view in battle, less for giants, so that they stay quick to paint. */
-export function usualScale(d: ShipDesign): number {
+function usualScale(d: ShipDesign): number {
   const all = d.hull.flat(), size = (k: 0 | 1) => { const v = all.map((p) => p[k]); return Math.max(...v) - Math.min(...v) + 2 * MARGIN; };
   return Math.min(18, Math.max(8, Math.floor(Math.sqrt(600_000 / (size(0) * size(1))))));
 }

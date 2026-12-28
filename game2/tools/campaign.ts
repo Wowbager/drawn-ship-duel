@@ -16,7 +16,7 @@ import { FILLS, finished } from './fills.ts';
 import { live, type Life, type Story } from './player.ts';
 
 type Job = { life: Life } | { fight: Fight };
-const PLAYERS = 16, AGAIN = [1, 2, 3, 4], WEAPONS = ['missile', 'missileVolley', 'lightRocket', 'heavyRocket', 'pulseCannon', 'neutronLarge', 'laserCannon', 'protonSmall', 'protonLong', 'quantum', 'antimatterTorpedo', 'shotgun'] as const;
+const PLAYERS = 16, AGAIN = [1, 2, 3, 4], WEAPONS = ['missile', 'missileVolley', 'lightRocket', 'heavyRocket', 'pulseCannon', 'neutronLarge', 'laserCannon', 'protonSmall', 'protonLong', 'quantum', 'shotgunSmall', 'shotgun'] as const;
 const samples = () => CLASSES.map((c) => ({ ...parseDesign(JSON.parse(readFileSync(new URL(`./samples/${c.id}.json`, import.meta.url), 'utf8'))), name: `Sample ${c.id}` }));
 const lives = async (list: Life[]) => (await crew<Job, Story>(import.meta.filename, list.map((life) => ({ life })), 1));
 const fights = (list: Fight[]) => crew<Job, number>(import.meta.filename, list.map((f) => ({ fight: f })));

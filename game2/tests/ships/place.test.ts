@@ -4,14 +4,13 @@ import { isDone, type Result } from '../../src/app/screens/editor/blocks.ts';
 import { twinBlock } from '../../src/core/ship/mirror.ts';
 import { landing, place, putOn, takeOut, trade } from '../../src/app/screens/editor/place.ts';
 import { READY_SHIPS } from '../../src/core/content/index.ts';
-import { cellsOf, isEmpty, parseDesign, SYMBOLS, type Block, type ShipDesign } from '../../src/core/ship/design.ts';
+import { isEmpty, parseDesign, SYMBOLS, type Block, type ShipDesign } from '../../src/core/ship/design.ts';
 import { sizeProblem } from '../../src/core/ship/parts.ts';
 
 const B = (symbol: Block['symbol'], x: number, y: number, w = 1, h = 1, side?: Block['side']): Block => ({ symbol, x, y, w, h, ...(side && { side }) });
 const ship = (...blocks: Block[]): ShipDesign => ({ version: 2, name: 'T', hull: [[[0, 0], [10, 0], [10, 12], [0, 12]]], blocks });
 const ok = (r: Result) => { if (!isDone(r)) assert.fail(r.why); return r; };
 const why = (r: Result) => { assert.ok(!isDone(r), 'should be refused'); return r.why; };
-const squares = (d: ShipDesign) => d.blocks.flatMap((b) => cellsOf(b).map(String)).sort();
 const count = (d: ShipDesign, s: Block['symbol']) => d.blocks.filter((b) => b.symbol === s).length;
 
 test('a part fills the field it is put on, empty or not, and keeps its place in the list', () => {
@@ -23,12 +22,13 @@ test('a part fills the field it is put on, empty or not, and keeps its place in 
 test('a field that is too small says what the part needs, and nothing changes shape by itself', () => {
   const d = ship(B('empty', 4, 4), B('empty', 4, 5), B('empty', 5, 4), B('empty', 5, 5));
   assert.equal(why(place(d, 0, 'area')), 'Pulsar needs 2 by 2. This field is 1 by 1.');
-  assert.match(why(place(d, 0, 'rangeExtender')), /needs 2 by 2/); assert.match(why(place(d, 0, 'antimatter')), /3 by 3/);
+  assert.match(why(place(d, 0, 'rangeExtender')), /needs 2 by 2/);
   assert.match(why(place(ship(B('empty', 0, 0, 3, 3)), 0, 'reloader')), /at most/);
 });
 test('both sides change together', () => {
   const d = ship(B('empty', 1, 2, 2, 3), B('empty', 7, 2, 2, 3), B('empty', 4, 6, 2, 2)), guns = ok(place(d, 1, 'shotgun', 10)).design;
   assert.deepEqual(guns.blocks.slice(0, 2), [B('shotgun', 1, 2, 2, 3), B('shotgun', 7, 2, 2, 3)]);
+  assert.equal(ok(place(ship(B('empty', 1, 2, 1, 3)), 0, 'shotgun')).design.blocks[0].symbol, 'shotgun', 'three squares in a row are enough');
   assert.equal(count(ok(place(d, 1, 'shotgun')).design, 'shotgun'), 1, 'one side only without a fold');
   assert.deepEqual(ok(takeOut(guns, 0, 10)).design.blocks, d.blocks);
   assert.equal(count(ok(place(d, 2, 'area', 10)).design, 'area'), 1, 'a field across the middle is its own other side');
@@ -52,12 +52,6 @@ test('moving never makes one part into two, or two into one', () => {
 });
 test('a side gun that crosses the ship turns around', () => {
   const r = ok(trade(ship(B('cannon', 1, 1, 2, 3, 'left'), B('empty', 7, 6, 2, 3)), 0, 1)).design; assert.equal(r.blocks[1].side, 'right');
-});
-test('a shaped part leaves its whole field, or its squares when neighbours stand in the corners', () => {
-  const d = ship(B('antimatter', 2, 2, 3, 3), B('tank', 2, 2), B('empty', 6, 6, 3, 3)), out = ok(takeOut(d, 0)).design;
-  parseDesign(out); assert.equal(count(out, 'empty'), 6); assert.deepEqual(squares(out), squares(d));
-  assert.deepEqual(ok(takeOut(ship(B('antimatter', 2, 2, 3, 3)), 0)).design.blocks, [B('empty', 2, 2, 3, 3)]);
-  assert.match(why(place(d, 0, 'tank')), /no room/, 'a plain part would cover the neighbour in the corner');
 });
 test('on every ready-made ship every part finds its place or a reason, and no field ever changes', () => {
   for (const { design: d } of READY_SHIPS) for (const fold of [null, d.hull.flat().reduce((n, p) => Math.max(n, p[0]), -99) + d.hull.flat().reduce((n, p) => Math.min(n, p[0]), 99)]) for (let i = 0; i < d.blocks.length; i++) for (const symbol of SYMBOLS) {

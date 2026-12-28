@@ -8,7 +8,7 @@ import { armsOf } from '../../../core/ship/arms.ts';
 import { modOf } from '../../../core/ship/modifiers.ts';
 import { boundsOf, fit, keep, toPaper, toScreen, zoomAt, type Camera, type Room } from './camera.ts';
 import type { Desk } from './desk.ts';
-import { cellsPath, fieldSvg, isShapedBox, nameOf, typeClass } from './field.ts';
+import { fieldSvg, nameOf, typeClass } from './field.ts';
 import { directionName } from './parts.ts';
 import type { Issue } from './issues.ts';
 import { insertPoint, lineAt, movePoint, pointAt, snap, type Spot } from './outline.ts';
@@ -16,10 +16,10 @@ import { landing, putOn, takeOut, type Load } from './place.ts';
 
 type Point = { x: number; y: number };
 type Size = readonly [w: number, h: number];
-/** What lies under the pointer. A press on the line becomes a new point. */
 /** An edge or corner of the chosen field: -1, 0 or 1 across and down. */
 type Grip = { sx: number; sy: number };
 const GRIPS: readonly Grip[] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([sx, sy]) => ({ sx, sy }));
+/** What lies under the pointer. A press on the line becomes a new point. */
 type Hit = { grip: Grip; under: Hit } | { block: number } | { spot: Spot } | { line: Spot & { on: Point } } | null;
 /** Something the player holds in the air, from the list or from a field. */
 export type Carry = { move(e: { clientX: number; clientY: number; pointerType?: string }): void; drop(): void; cancel(): void };
@@ -34,7 +34,7 @@ const OFF = 9;
 export function createStage(desk: Desk, below: () => number) {
   const { s } = desk, fields = h('div', { class: 'fields', role: 'group', 'aria-label': 'Fields of the ship', 'aria-describedby': 'yard-keys' }), points = h('div', { class: 'points', role: 'group', 'aria-label': 'Points of the hull', 'aria-describedby': 'yard-keys' }), wire = h('div', { class: 'wires', 'aria-hidden': true }), grips = h('div', { class: 'grips', 'aria-hidden': true }, GRIPS.map(({ sx, sy }) => h('i', { class: sx && sy ? 'corner' : '' })));
   const ghost = h('div', { class: 'ghost', hidden: true, 'aria-hidden': true }), whole = h('button', { type: 'button', class: 'button whole', hidden: true, onclick: () => showAll() }, 'Whole ship');
-  let room: Room = { w: 0, h: 0 }, cam: Camera = { x: 0, y: 0, z: 20 }, zoomed = false, touched = false, frame = 0, low = 0, limbs = false, issues: Issue[] = [];
+  let room: Room = { w: 0, h: 0 }, cam: Camera = { x: 0, y: 0, z: 20 }, zoomed = false, touched = false, frame = 0, low = 0, limbs = false, issues: Issue[] = [], glow: Block[] = [];
   let shown = s.settled, painting = 0, focus = 0, fits: Set<number> | null = null, fitsKey: unknown[] = [], lands: Block[] = [];
 
   const deck = flightDeck(() => {
@@ -82,13 +82,13 @@ export function createStage(desk: Desk, below: () => number) {
       focus = Math.min(focus, d.blocks.length - 1);
       count(fields, d.blocks.length, (i) => h('button', { type: 'button', 'data-field': i, onclick: (e) => { if (!e.detail) press({ block: i }); }, onfocus: () => { focus = i; redraw(); } })).forEach((f, i) => {
         const b = d.blocks[i], at = toScreen(cam, room, b.x, b.y), on = s.block === i, mark = marks.get(b), fires = b.side ? `, fires ${directionName(b)}` : '';
-        set(f, 'class', `field ${typeClass(b)}${isShapedBox(b) ? ' shaped' : ''}${on ? ' on' : ''}${to ? (to.has(i) ? ' target' : ' no') : ''}${mark ? ` mark ${mark}` : ''}${carried && 'from' in carried && carried.from === i ? ' lifted' : ''}`);
+        set(f, 'class', `field ${typeClass(b)}${on ? ' on' : ''}${to ? (to.has(i) ? ' target' : ' no') : ''}${mark ? ` mark ${mark}` : ''}${glow.includes(b) && !to ? ' tipped' : ''}${carried && 'from' in carried && carried.from === i ? ' lifted' : ''}`);
         set(f, 'style', `left:${at.x.toFixed(1)}px;top:${at.y.toFixed(1)}px;width:${(b.w * z).toFixed(1)}px;height:${(b.h * z).toFixed(1)}px`);
         set(f, 'aria-label', `${nameOf(b)}, ${b.w} by ${b.h}${fires}, column ${b.x + 1}, row ${b.y + 1}${to?.has(i) ? '. It fits here' : ''}`);
         set(f, 'aria-pressed', String(on)); set(f, 'tabindex', i === focus ? '0' : '-1');
         const svg = fieldSvg(b); if (f.dataset.of !== svg) { f.dataset.of = svg; f.innerHTML = svg; }
       });
-      const box = (b: Block, look: string) => `<path class="${look}" d="${cellsPath(b, b.x, b.y)}"/>`, line = tab === 'shape' ? `<path class="hull" d="${d.hull.map((o) => `M${o.map((p) => p.join(' ')).join('L')}Z`).join('')}"/>` : '';
+      const box = (b: Block, look: string) => `<path class="${look}" d="${`M${b.x} ${b.y}h${b.w}v${b.h}h${-b.w}z`}"/>`, line = tab === 'shape' ? `<path class="hull" d="${d.hull.map((o) => `M${o.map((p) => p.join(' ')).join('L')}Z`).join('')}"/>` : '';
       wires(`${line}${tab === 'shape' ? armLines(d) : ''}${s.ghosts.map((b) => box(b, 'refused')).join('')}${lands.map((b) => box(b, 'lands')).join('')}`);
     } else if (tab === 'mods') wires(armLines(d));
     if (tab === 'shape') {
@@ -324,7 +324,9 @@ export function createStage(desk: Desk, below: () => number) {
     /** True when there was a drag to give up. */
     cancel(): boolean { const had = !!stopCarry || (!!drag && drag.kind !== 'wait'); stop(); stopCarry?.(); return had; },
     /** Draws again on the next refresh of the screen. */
-    update(list: Issue[]) {
+    /** `point` are the fields the player's eye should go to. */
+    update(list: Issue[], point: Block[] = []) {
+      glow = point;
       issues = list;
       // The ship must not move under a finger that is drawing or pulling. Letting go brings another update.
       if (!zoomed && !drag && !carried && (low !== below() || limbs !== hasLimbs()) && room.h) showAll();

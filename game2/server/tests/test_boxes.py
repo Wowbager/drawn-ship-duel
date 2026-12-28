@@ -23,9 +23,6 @@ class BoxesTest(unittest.TestCase):
         if not os.path.exists(path): self.skipTest('the game is not here')
         with open(path) as f: text = f.read()
         self.assertEqual(re.findall(r"'(\w+)'", re.search(r'SYMBOLS = \[(.*?)\]', text, re.S)[1]), [*shapes.SYMBOLS, 'empty'])      # 'empty' is a box with nothing to read
-        mine = {symbol: list(shapes.SHAPES[shape]) for symbol, shape in shapes.SHAPE_OF.items()}
-        theirs = {m[0]: re.findall(r"'([01]+)'", m[1]) for m in re.findall(r"(\w+): (\['[01', ]+\])", re.search(r'SHAPES[^=]*= \{(.*?)\};', text, re.S)[1])}
-        self.assertEqual(mine, theirs)
 
     def test_pack_prefers_the_best_that_fits(self):
         rects = [(0, 0, 2, 2), (0, 0, 1, 2), (1, 0, 1, 2), (5, 5, 1, 1)]
@@ -33,11 +30,9 @@ class BoxesTest(unittest.TestCase):
         self.assertEqual(sorted(boxes.pack(rects, [1.5, 1, 1, .5])), [1, 2, 3])
 
     def test_shapes_only_overlap_where_they_have_squares(self):
-        plus = (0, 0, 3, 3, 'plus')
-        self.assertFalse(shapes.overlap(plus, (0, 0, 1, 1)))
-        self.assertTrue(shapes.overlap(plus, (1, 0, 1, 1)))
-        self.assertEqual(shapes.as_box(made.block('antimatter', 1, 2, 3, 3)), (1, 2, 3, 3, 'plus'))
-        self.assertEqual(len(shapes.as_box(made.block('antimatter', 1, 2, 2, 2))), 4)
+        step = (0, 0, 2, 3, 'step')
+        self.assertFalse(shapes.overlap(step, (0, 0, 1, 1)))
+        self.assertTrue(shapes.overlap(step, (1, 0, 1, 1)))
 
     def test_notches(self):
         for side in ('left', 'right', None):

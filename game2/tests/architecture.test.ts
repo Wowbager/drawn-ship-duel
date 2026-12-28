@@ -24,11 +24,11 @@ test('the rules never touch the browser or real randomness', () => {
   for (const file of files.filter((f) => layer(f) === 'core')) assert.doesNotMatch(readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\b(document|window|localStorage|Math\.random|Date\.now|performance)\b/, relative(src, file));
 });
 /** The quick battle and the campaign never lean on each other. Home, guide, receive and the editor may use both. */
-const CAMPAIGN = ['core/campaign', 'core/economy', 'app/campaign', 'app/screens/campaign', 'app/screens/ready', 'app/screens/shipyard'];
+const CAMPAIGN = ['core/campaign', 'core/economy', 'app/campaign', 'app/screens/campaign', 'app/screens/ready', 'app/screens/shipyard', 'app/screens/storage'];
 const QUICK = ['app/quick', 'app/screens/quick', 'app/screens/hangar'];
 const within = (file: string, folders: string[]) => folders.some((f) => !relative(resolve(src, f), file).startsWith('..'));
 test('quick battle and campaign stay apart', () => {
-  const apart: [string[], string[]][] = [[QUICK, CAMPAIGN], [['app/campaign', 'app/screens/campaign', 'app/screens/ready', 'app/screens/shipyard'], ['app/quick', 'app/screens/quick', 'app/screens/hangar']]];
+  const apart: [string[], string[]][] = [[QUICK, CAMPAIGN], [['app/campaign', 'app/screens/campaign', 'app/screens/ready', 'app/screens/shipyard', 'app/screens/storage'], ['app/quick', 'app/screens/quick', 'app/screens/hangar']]];
   for (const [from, never] of apart) for (const file of files.filter((f) => within(f, from))) {
     for (const [, path] of readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
       if (path.startsWith('.')) assert.ok(!within(resolve(dirname(file), path), never), `${relative(src, file)} may not import ${path}`);

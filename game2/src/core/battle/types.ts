@@ -7,7 +7,7 @@ import type { Mods } from '../ship/modifiers.ts';
 import type { PartId } from '../ship/parts.ts';
 import type { ShipDesign } from '../ship/design.ts';
 import type { ShipStats } from '../ship/stats.ts';
-import type { CloudSpec, Material, RocketSpec } from '../ship/weapons.ts';
+import type { CloudSpec, Material, ProjectileBody, RocketSpec } from '../ship/weapons.ts';
 
 /** What a hull is made of. Plain: whatever suits its type. The others belong to enemy factions. */
 export type MetalId = 'plain' | 'rust' | 'dusk';
@@ -48,9 +48,10 @@ export interface ShipState extends Vec {
   toWorld(p: Vec): Vec;
   toLocal(x: number, y: number): Vec;
 }
-/** `id` stays the same for as long as the thing exists. */
-export type RocketState = Vec & { id: number; team: TeamId; part: PartId; vx: number; vy: number; heading: number; hp: number; life: number; spec: RocketSpec };
-export type ShellState = Vec & { id: number; team: TeamId; part: PartId; vx: number; vy: number; life: number; damage: number; /** An unopened web. */ web: boolean; /** What it opens into. */ cloud?: CloudSpec };
+/** Everything that flies. `id` stays the same for as long as the thing exists. */
+export type ProjectileState = Vec & { id: number; team: TeamId; part: PartId; /** Decides what it collides with, see weapons/projectiles.ts. */ body: ProjectileBody; vx: number; vy: number; life: number };
+export type RocketState = ProjectileState & { heading: number; hp: number; spec: RocketSpec };
+export type ShellState = ProjectileState & { damage: number; /** An unopened web. */ web: boolean; /** What it opens into. */ cloud?: CloudSpec };
 export type CloudState = Vec & CloudSpec & { id: number; team: TeamId; vx: number; vy: number; left: number };
 
 /** What did the damage: a weapon, or running into another ship. */
@@ -60,9 +61,9 @@ export type HurtBy = Material | 'impact';
 export type BattleEvent =
   | { kind: 'fired'; ship: number; mount: number; x: number; y: number; /** Direction it left in. */ heading: number }
   | { kind: 'beam'; ship: number; mount: number; from: Vec; to: Vec; /** The ship it stopped at, if it was a ship. */ target: number | null; hit: boolean }
-  | { kind: 'blast'; x: number; y: number; radius: number; team: TeamId }
+  | { kind: 'blast'; x: number; y: number; radius: number; team: TeamId; /** A physical one burns, an energy one is a shockwave. */ body: ProjectileBody }
   | { kind: 'opened'; cloud: number; x: number; y: number }
-  | { kind: 'impact'; x: number; y: number; /** Null when it hit a rocket. */ ship: number | null; part: PartId }
+  | { kind: 'impact'; x: number; y: number; /** Null when it hit a projectile. */ ship: number | null; part: PartId }
   | { kind: 'hurt'; ship: number; /** Around the ship's centre, before turning. */ local: Vec; damage: number; material: HurtBy }
   | { kind: 'shieldHit'; ship: number; x: number; y: number; damage: number }
   | { kind: 'crash'; /** Two enemies that just touched. */ ships: [number, number]; x: number; y: number; /** How fast they met. */ speed: number; /** What each of them took, 0 for a harmless bump. */ damage: number }
@@ -74,6 +75,8 @@ export interface BattleState {
   time: number;
   ships: ShipState[]; rockets: RocketState[]; shells: ShellState[]; clouds: CloudState[];
   events: BattleEvent[];
+  /** When the fight last made progress, see goals.ts. */
+  readonly quietSince: number;
   /** The winning team, -1 for a draw, null while the fight goes on. */
   readonly winner: TeamId | -1 | null;
   /** Always call with the same dt (STEP), so that a seed gives the same fight. */

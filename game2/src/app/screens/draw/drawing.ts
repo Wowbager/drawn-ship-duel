@@ -2,16 +2,19 @@
 import './draw.css';
 import { DesignError } from '../../../core/ship/design.ts';
 import { evenSides } from '../../../core/ship/even.ts';
+import type { Up } from '../../frame.ts';
 import type { Place } from '../../store/types.ts';
 import type { Screen, ServerInfo } from '../../types.ts';
 import { dialog, usesTouch } from '../../ui.ts';
-import { ApiError, hullAround, isGone, pagePicture, readCloseup, readPhoto, sendResult, turnPage } from './api.ts';
+import { ApiError, hullAround, isGone, pagePicture, readCloseup, readPhoto, readSquares, sendResult, turnPage } from './api.ts';
 import { checkView } from './check.ts';
 import type { Finished, Flow } from './flow.ts';
 import { frame } from './frame.ts';
 import { sendWaiting, Waiting } from './handoff.ts';
 import type { Host } from './host.ts';
-import { lessonView } from './lesson.ts';
+import { keepList, takeOver } from './chosen.ts';
+import { helpView } from './help.ts';
+import { LEARNED, lessonDone } from './steps.ts';
 import { phoneView } from './phone.ts';
 import { photoView } from './photo.ts';
 import { cutOut, fromText, shrink } from './photos.ts';
@@ -25,7 +28,8 @@ type Kept = { work: Work; at: number; to: string | null; place?: Place };
 
 export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host): Screen {
   let place = host.place;
-  const box = frame((v, p) => host.dock(v, p, flow)), gone = new AbortController();
+  const gone = new AbortController();
+  let aside: Up | null = null, made: Finished | null = null;
   /** Lasts as long as the view on show. */
   let step = new AbortController();
   let view: View | null = null, waiting: Waiting | null = null;
@@ -52,13 +56,13 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     const kept = app.store.recall<Kept | null>('draw:work'), work = kept && Date.now() - kept.at < FRESH ? reopenWork(kept.work) : null;
     return work && (() => { flow.setPlace(kept!.place ?? place); void flow.check(work); });
   };
+  const drew = () => app.store.recall(LEARNED) === true || (['campaign', 'quick'] as const).some((p) => app.store.ships(p).some((s) => s.source === 'drawn'));
   const flow: Flow = {
-    app, server, phone: usesTouch(), scanner: host.scanner, to: host.to, gone: gone.signal,
-    get place() { return place; },
+    app, server, phone: usesTouch(), scanner: host.scanner, to: host.to, given: host.given ?? null, gone: gone.signal,
+    get place() { return place; }, get aside() { return aside; }, asks: host.asks,
     setPlace(p) {
       place = p;
       host.moved?.(p);
-      if (view) box.redock(view, p);
     },
     step: () => AbortSignal.any([step.signal, gone.signal]),
     show(v) {
@@ -66,7 +70,7 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
       step.abort(); step = new AbortController();
       view?.leave?.();
       view = v;
-      box.show(v, place);
+      box.show(v);
       flow.lost(false);
       const start = box.el.querySelector<HTMLElement>('[data-start]');
       if (box.el.isConnected && start) { start.tabIndex = -1; start.focus({ preventScroll: true }); }
@@ -75,15 +79,26 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
 
     start() {
       if (!flow.server) { flow.show(host.without(flow)); return; }
-      flow.show(photoView(flow, { resume: unfinished() }));
+      const resume = unfinished();
+      // Someone who never drew a ship has nothing to show the camera yet. The scanner page is opened with a drawing in hand.
+      if (!host.scanner && !resume && !drew()) { flow.help(); return; }
+      aside = null;
+      flow.show(photoView(flow, { resume }));
     },
     camera() { flow.show(photoView(flow, { now: true, resume: unfinished() })); },
     closeup(w) { flow.show(photoView(flow, { work: w, now: true })); },
-    phoneCode() { flow.show(phoneView(flow, (waiting ??= new Waiting(flow)))); },
-    lesson() { flow.show(lessonView(flow)); },
+    phoneCode(open) { flow.show(phoneView(flow, (waiting ??= new Waiting(flow)), open)); },
+    help(tab = 'steps') {
+      // From one page of the help to the next the way back stays the same.
+      if (view && !view.aside) {
+        const resume = view.step === 'Check' ? unfinished() : null, ship = view.step === 'Ship' ? made : null;
+        aside = resume ? { label: 'Check', go: resume } : ship ? { label: 'New ship', go: () => flow.reveal({ ...ship, again: true }) } : { label: flow.server ? 'Photo' : 'Back', go: () => lessonDone(flow) };
+      }
+      flow.show(helpView(flow, tab));
+    },
 
     async read(photo, closeup) {
-      const { stop, fail, found } = busy(photo, closeup ? 'Adding the close-up.' : 'Reading your drawing.', () => void (closeup ? flow.check(closeup) : flow.start()), closeup ? 'Back' : undefined);
+      const { stop, fail, found } = busy(photo, closeup ? 'Adding the close-up.' : 'Reading your drawing.', () => void (closeup ? flow.check(closeup) : flow.start()), closeup ? 'Check' : undefined);
       try {
         const small = await shrink(photo), how = { stop, lost: flow.lost };
         const scan = closeup ? await readCloseup(closeup, small, how) : await readPhoto(small, how), w = closeup ? carryOver(closeup, startWork(scan), scan.shift) : startWork(scan);
@@ -98,7 +113,7 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
 
     async check(w) {
       const stop = flow.step();
-      try { const p = await load(w); if (!stop.aborted) flow.show(checkView(flow, w, p.img, (now) => void turn(now))); } catch (e) {
+      try { const p = await load(w); if (!stop.aborted) flow.show(checkView(flow, w, p.img, (now) => void again(now, 'turn'), (now, scale) => void again(now, scale))); } catch (e) {
         if (stop.aborted) return;
         // The server forgot the page, but what the player checked is still here.
         if (isGone(e) && blocksOf(w).length) { await flow.finish(w); if (!stop.aborted) flow.start(); return; }
@@ -109,13 +124,14 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
       const stop = flow.step(), built = await build(w, stop);
       if (built && !stop.aborted) flow.reveal(built);
     },
-    reveal(f) { flow.show(host.ready(flow, f)); },
+    reveal(f) { made = f; flow.show(host.ready(flow, f)); },
 
     parcel(v) {
       let f: Finished;
       try {
         const { ship, picture, other } = openParcel(v), blob = picture && fromText(picture.jpeg);
         const s = app.store.addShip({ place, source: 'drawn', design: { ...ship, name: names().includes(ship.name) ? freeName(names()) : ship.name }, ...(blob && { picture: blob, pictureAt: picture.at }) });
+        keepList(app.store, null);
         f = { id: s.id, design: s.design, picture: s.picture, at: s.pictureAt, arrived: true, ...(other && { other: { ...other.ship, name: s.design.name }, even: !other.even }) };
       } catch (e) { app.toast(`A ship arrived, but it can’t be used. ${words(e)}`); return; }
       // Someone who is busy with another drawing here isn't interrupted.
@@ -125,21 +141,24 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     keep(w) { app.store.remember('draw:work', w && ({ work: w, at: Date.now(), to: flow.to, place } satisfies Kept)); },
   };
 
-  async function turn(w: Work) {
+  const box = frame({ title: host.title, ...host.tools(flow) }, () => host.out(flow));
+
+  /** Reads the same page again: turned, or with squares of another size. */
+  async function again(w: Work, how: 'turn' | 1 | 2) {
+    const turning = how === 'turn';
     const before = flow.step();
-    if (corrected(w) && (await dialog({ title: 'Turn the page?', body: 'The ship is read again, so your corrections are lost.', choices: [{ value: 'turn', label: 'Turn it', look: 'main' }, { value: 'no', label: 'Keep it like this' }] })) !== 'turn') return;
+    if (corrected(w) && (await dialog({ title: turning ? 'Turn the page?' : 'Change the size of the squares?', body: 'The ship is read again, so your corrections are lost.', choices: [{ value: 'yes', label: turning ? 'Turn it' : 'Change it', look: 'main' }, { value: 'no', label: 'Keep it like this' }] })) !== 'yes') return;
     const p = await load(w).catch(() => null);
     if (before.aborted) return;
-    if (!p) { app.toast('The page can’t be turned right now. Please try again.'); return; }
-    const { stop, fail, found } = busy(p.blob, 'Turning the page.', () => void flow.check(w), 'Back');
+    if (!p) { app.toast('The page can’t be read again right now. Please try again.'); return; }
+    const { stop, fail, found } = busy(p.blob, turning ? 'Turning the page.' : 'Reading it with the other squares.', () => void flow.check(w), 'Check');
     try {
-      const next = startWork(await turnPage(w, { stop, lost: flow.lost }));
-      const turned = await load(next);
+      const quiet = { stop, lost: flow.lost }, read = startWork(await (turning ? turnPage(w, quiet) : readSquares(w, how, quiet))), next = turning && w.maybe ? { ...read, maybe: true } : read, fresh = await load(next);
       if (stop.aborted) return;
       flow.keep(next);
-      await found(next, turned.img);
+      await found(next, fresh.img);
       if (!stop.aborted) void flow.check(next);
-    } catch (e) { if (!stop.aborted) { flow.lost(false); fail(words(e), () => void turn(w), () => void flow.check(w), 'Keep it as it was'); } }
+    } catch (e) { if (!stop.aborted) { flow.lost(false); fail(words(e), () => void again(w, how), () => void flow.check(w), 'Keep it as it was'); } }
   }
 
   /**
@@ -171,7 +190,7 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     if (stop.aborted) return null;
     try {
       const s = app.store.addShip({ place, source: 'drawn', design, ...(picture && { picture, pictureAt: at }) });
-      flow.keep(null);
+      flow.keep(null); keepList(app.store, null);
       return { id: s.id, design: s.design, picture: s.picture, at: s.pictureAt, guessed: simple, ...(even && { other: { ...drawn, name: s.design.name }, even: true }) };
     } catch (e) { console.error(e); app.toast(words(e)); return null; }
   }
@@ -184,12 +203,14 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     return { title: 'The server is busy', body: `Your drawing is safe here. The server could not follow the outline you drew just now.${instead}`, again: true };
   }
 
-  if (!host.scanner || !server) flow.start();
+  if (host.help) flow.help();
+  else if (!host.scanner || !server) flow.start();
   else {
+    if (host.given) takeOver(app.store, host.given);
     void sendWaiting(flow);
     // Someone who just scanned the code has a drawing in front of them. Someone whose phone closed the page goes on where they were.
     const kept = app.store.recall<Kept | null>('draw:work'), on = kept?.to === host.to ? unfinished() : null;
-    if (on) { flow.start(); on(); } else if (flow.phone) flow.camera(); else flow.start();
+    if (on) { flow.start(); on(); } else if (host.given?.open) flow.help(host.given.open); else if (flow.phone) flow.camera(); else flow.start();
   }
   return { el: box.el, title: host.scanner ? 'Scan a drawing' : 'Draw a ship', leave: () => { gone.abort(); view?.leave?.(); } };
 }

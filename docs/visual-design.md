@@ -85,6 +85,7 @@ Then add it to `FAMILY` in [hull.ts](design/reference/hull.ts), and check that s
 | **Fire** | `#FF7A2A`, hot centre `#FFD9A8` | Cannon, shotgun, rockets, explosions | Sparks `#FFC890`, soot, dull smoke |
 | **Electricity** | `#A9CDF0`, centre near white | Laser, lightning, plasma web | Arcs crawling over plates |
 | **Acid** | `#9BE35A` | Acid rocket and its cloud | Corroded spots |
+| **Plasma** | `#A45CFF`, hot centre `#EEDCFF` | Energy torpedoes | A ring that fades. No soot, nothing burns |
 | **Field** | The owner's colour | Pulsar | Nothing |
 
 Green is only for acid. Do not use it for shots, healing or friendly marks in the battle area.
@@ -111,6 +112,7 @@ Sizes are in world units. One paper square is 0.3.
 | Laser | Straight steady line, bright core 0.04 wide | Metal glows orange, sparks |
 | Lightning | Jagged bolt, core 0.075 wide, two side branches | Arcs over the plates, wide pale light |
 | Rocket | Dark body, band in the owner's colour, dull widening smoke | Small fireball, sparks, soot |
+| Energy torpedo | Bright core in two tumbling hoops, a thin ring in the owner's colour, two threads winding round its way. Never orange, or it looks like a flare | A shockwave: a thin bright front with short arcs on it that runs out and stops at the real edge of the blast, a weaker one behind it. With reduced motion a still ring that fades |
 | Acid rocket | As rocket, with a green tip | Cloud, mostly under the ship. Overlapping clouds merge |
 | Plasma web | Ball of arcs, then an uneven net between glowing knots | Faint until touched, then arcs jump to the hull |
 

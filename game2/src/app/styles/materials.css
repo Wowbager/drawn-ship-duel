@@ -3,4 +3,4 @@
 .materials .short b { color: var(--hot); text-decoration: underline dotted; text-underline-offset: 3px; }
 .material-icon { display: inline-grid; }
 .material-icon svg { width: 24px; height: 24px; }
-.material-icon.metal { color: var(--metal); } .material-icon.crystal { color: var(--crystal); } .material-icon.isotopes { color: var(--isotopes); } .material-icon.plasma { color: var(--plasma); } .material-icon.antimatter { color: var(--antimatter); }
+.material-icon.metal { color: var(--metal); } .material-icon.crystal { color: var(--crystal); } .material-icon.isotopes { color: var(--isotopes); } .material-icon.plasma { color: var(--plasma); }

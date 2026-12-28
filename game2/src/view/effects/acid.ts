@@ -37,7 +37,7 @@ void main() {
 }`;
 const NOISE = 256;
 /** Soft random clouds that repeat without a seam. */
-export function cloudNoise(): Uint8Array {
+function cloudNoise(): Uint8Array {
   const out = new Uint8Array(NOISE * NOISE * 4), smooth = (t: number) => t * t * (3 - 2 * t);
   const layer = (x: number, y: number, n: number, k: number) => {
     const u = (x / NOISE) * n, v = (y / NOISE) * n, i = Math.floor(u), j = Math.floor(v), a = smooth(u - i), b = smooth(v - j), at = (p: number, q: number) => hash(p % n, q % n, k);
@@ -48,7 +48,7 @@ export function cloudNoise(): Uint8Array {
 }
 
 /** Groups of clouds that touch, directly or through others. */
-export function runTogether<T extends { x: number; y: number; radius: number }>(clouds: T[]): T[][] {
+function runTogether<T extends { x: number; y: number; radius: number }>(clouds: T[]): T[][] {
   const left = new Set(clouds), out: T[][] = [];
   for (const first of clouds) {
     if (!left.delete(first)) continue;

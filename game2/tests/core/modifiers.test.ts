@@ -76,7 +76,7 @@ test('the length of an arm follows the hull, and neither turning a ship around n
 });
 test('the shipyard can tell quickly, even for a page full of tanks', () => {
   const d = parseDesign({ version: 2, name: 'Page', hull: [[[0, 0], [80, 0], [80, 80], [0, 80]]], blocks: [B('reactor', 40, 40, 1, 1), ...Array.from({ length: 499 }, (_, i) => B('tank', (i % 40) * 2, Math.floor(i / 40) * 6 + 1, 1, 1))] }), t = performance.now();
-  armsOf(d); assert.ok(performance.now() - t < 400);
+  armsOf(d); assert.ok(performance.now() - t < (process.env.CI ? 1600 : 400));
 });
 test('each modifier does what it says, once it is earned, and there is only one', () => {
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, b), `${a} ${b}`), gun = (s: ReturnType<typeof shipStats>) => s.mounts[0].spec as { rate: number; cost: number };

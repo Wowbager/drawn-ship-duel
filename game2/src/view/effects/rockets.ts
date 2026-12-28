@@ -1,16 +1,13 @@
-/** Rockets and missiles with their smoke, and explosions. */
+/** Rockets and missiles with their smoke, and explosions. Energy torpedoes are in torpedoes.ts. */
 import type { BattleEvent, RocketState } from '../../core/battle/types.ts';
 import { ROCKET } from '../gpu/atlas.ts';
 import { light, solid } from '../gpu/painter.ts';
-import { MATERIALS, SIDES, SMOKE } from '../palette.ts';
+import { MATERIALS, SMOKE } from '../palette.ts';
 import { lookOf } from './looks.ts';
-import { partInfo } from '../../core/ship/parts.ts';
 import type { Effect, Stage } from './stage.ts';
 
 /** Seconds that smoke lasts. */
 const SMOKY = 0.34;
-/** Torpedoes are balls of light, not metal. */
-const isTorpedo = (r: RocketState) => partInfo(r.part).symbol === 'torpedo';
 /** `path` holds x, y and the time for each step, oldest first. */
 type Trail = { path: number[]; length: number; colour: number; flying: boolean };
 
@@ -20,9 +17,10 @@ export class Rockets implements Effect {
   step({ state }: Stage) {
     for (const t of this.trails.values()) t.flying = false;
     for (const r of state.rockets) {
+      if (r.body === 'energy') continue;
       const look = lookOf(r.part);
       let t = this.trails.get(r.id);
-      if (!t) this.trails.set(r.id, (t = { path: [], length: look.length, colour: isTorpedo(r) ? (look.material === 'field' ? SIDES[r.team].field : look.glow) : look.material === 'acid' ? SMOKE.acid : SMOKE.dull, flying: true }));
+      if (!t) this.trails.set(r.id, (t = { path: [], length: look.length, colour: look.material === 'acid' ? SMOKE.acid : SMOKE.dull, flying: true }));
       t.flying = true;
       t.path.push(r.x - Math.sin(r.heading) * look.length, r.y + Math.cos(r.heading) * look.length, state.time);
     }
@@ -43,24 +41,17 @@ export class Rockets implements Effect {
       const at = (k: number) => Math.min(1, age[Math.round(k * (age.length - 1))]), size = t.length / 0.5;
       over.path(atlas.soft, line, (k) => (0.34 + 1.15 * at(k)) * size, (k) => solid(t.colour, 0.58 * (1 - at(k)) ** 1.4));
     }
-    for (const r of state.rockets) this.body(r, stage);
+    for (const r of state.rockets) if (r.body !== 'energy') this.body(r, stage);
   }
   private body(r: RocketState, { over, atlas, moved, calm, state }: Stage) {
     const look = lookOf(r.part), p = moved(r), s = Math.sin(r.heading), c = -Math.cos(r.heading), l = look.length, x = p.x - s * l, y = p.y - c * l, waver = calm ? 1 : 0.92 + 0.08 * Math.sin(state.time * 50 + r.id);
-    if (isTorpedo(r)) {
-      const glow = look.material === 'field' ? SIDES[r.team].field : look.glow, size = l * (0.55 + Math.min(0.5, r.spec.damage / 200));
-      over.spot(atlas.ring, p.x, p.y, size * 1.15, light(SIDES[r.team].field, 0.6));
-      over.spot(atlas.glow, p.x, p.y, size * 2.3 * waver, light(glow, 0.75));
-      over.spot(atlas.glow, p.x, p.y, size * 0.95, light(look.hot, 1));
-      return;
-    }
     over.spot(atlas.glow, x, y, l * 0.95 * waver, light(look.glow, 0.7));
     over.spot(atlas.glow, x - s * l * 0.2, y - c * l * 0.2, l * 0.4, light(look.hot, 0.95));
     over.picture(atlas.rocket[r.team][look.material], x, y, ROCKET.w * l, ROCKET.h * l, r.heading - Math.PI / 2, solid(0xffffff, 1), ROCKET.tail);
   }
 
   on(e: BattleEvent, stage: Stage) {
-    if (e.kind !== 'blast') return;
+    if (e.kind !== 'blast' || e.body === 'energy') return;
     const { sparks, random, ships } = stage, { glow, hot, sparks: bits } = MATERIALS.fire, r = e.radius;
     let away = 0, near = Infinity;
     for (const s of ships) {

@@ -13,8 +13,9 @@ export function parseAddress(hash: string): Route | null {
   switch (name) {
     case '': return { screen: 'home' };
     case 'quick': { const ship = ask.get('ship'); return ship ? { screen: 'quick', ship } : { screen: 'quick' }; }
-    case 'draw': return ask.get('for') === 'quick' ? { screen: 'draw', place: 'quick' } : { screen: 'draw' };
-    case 'intro': case 'campaign': case 'shipyard': case 'hangar': case 'guide': return { screen: name };
+    case 'draw': return { screen: 'draw', ...(ask.get('for') === 'quick' && { place: 'quick' as const }), ...(ask.has('help') && { help: true as const }) };
+    case 'shipyard': return { screen: 'shipyard', ...(ask.has('new') && { fresh: true as const }) };
+    case 'intro': case 'campaign': case 'storage': case 'hangar': case 'guide': return { screen: name };
     default: return null;
   }
 }
@@ -28,7 +29,8 @@ export function addressOf(r: Route): string {
     case 'ready': return `#/ready/${encodeURIComponent(r.mission)}`;
     case 'receive': return `#/ship/${encodeURIComponent(r.code)}`;
     case 'quick': return r.ship ? `#/quick?ship=${encodeURIComponent(r.ship)}` : '#/quick';
-    case 'draw': return r.place === 'quick' ? '#/draw?for=quick' : '#/draw';
+    case 'draw': { const ask = [r.place === 'quick' && 'for=quick', r.help && 'help'].filter(Boolean).join('&'); return ask ? `#/draw?${ask}` : '#/draw'; }
+    case 'shipyard': return r.fresh ? '#/shipyard?new' : '#/shipyard';
     case 'battle': return BATTLE;
     default: return `#/${r.screen}`;
   }

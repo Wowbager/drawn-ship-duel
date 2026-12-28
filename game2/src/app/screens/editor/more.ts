@@ -1,12 +1,10 @@
 /** What is behind "More": the name, sharing, ways back, a test flight and the photo. */
-import { ENEMIES } from '../../../core/content/index.ts';
 import { isOutdated } from '../../../core/economy/yard.ts';
 import { LIMITS, sameDrawing, type ShipDesign } from '../../../core/ship/design.ts';
 import { evenSides } from '../../../core/ship/even.ts';
 import type { Mods } from '../../../core/ship/modifiers.ts';
 import { canFly } from '../../../core/ship/problems.ts';
-import { sparringFor, testFlight } from '../../campaign/test-flight.ts';
-import { facts, verdict } from '../../outcome.ts';
+import { testFlight } from '../../campaign/test-flight.ts';
 import { shareShip } from '../../ships/share.ts';
 import type { SavedShip } from '../../store/types.ts';
 import type { App } from '../../types.ts';
@@ -14,12 +12,10 @@ import { dialog, h, type Child } from '../../ui.ts';
 import { compare } from './facts.ts';
 import type { Session } from './session.ts';
 
-type Act = { app: App; s: Session; ship: SavedShip; /** Modifiers when the shipyard was opened. */ before: Mods; say(text: string): void; back(d: ShipDesign, mods: Mods, text: string): void; shut(): void };
+type Act = { app: App; s: Session; ship: SavedShip; /** Modifiers when the shipyard was opened. */ before: Mods; say(text: string): void; /** Built as it is, so that the test flight has a button of its own in sight. */ ready(): boolean; back(d: ShipDesign, mods: Mods, text: string): void; shut(): void };
 
 export function testShip({ app, s, ship }: Pick<Act, 'app' | 's' | 'ship'>) {
-  const d = s.settled;
-  const fight = testFlight(d, s.mods, (state) => ({ title: verdict(state, ['', '']), body: h('div', { class: 'test-news' }, facts(state), h('p', null, `This was a test flight against ${ENEMIES[sparringFor(d)].design.name}. It brings no materials and costs nothing.`)) }));
-  app.go({ screen: 'battle', battle: { ...fight, back: { screen: 'editor', ship: ship.id } } });
+  app.go({ screen: 'battle', battle: { ...testFlight(s.settled, s.mods), back: { screen: 'editor', ship: ship.id } } });
 }
 async function photo(ship: SavedShip) {
   const url = URL.createObjectURL(ship.picture!);
@@ -34,7 +30,7 @@ export function moreRows(a: Act): Child[] {
   const built = ship.build, even = evenSides(d);
   return [
     h('label', null, 'Name', name),
-    ship.place === 'campaign' && canFly(d) && row('Test flight', () => testShip(a)),
+    ship.place === 'campaign' && canFly(d) && !a.ready() && row('Test flight', () => testShip(a)),
     row('All numbers', () => void numbers(a)),
     row('Share this ship', () => void shareShip(a.app, s.settled)),
     built && isOutdated({ design: d, mods: s.mods, build: built }) && row('Go back to the built version', () => a.back(built.design, built.mods, 'Back to what was built.')),

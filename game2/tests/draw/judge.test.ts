@@ -19,6 +19,14 @@ test('says what is wrong with the view', () => {
   assert.match(hint(page(200, 60), 1, false).text, /cut off/);
   assert.match(hint(good, good.sharp * 3, false).text, /still/);
 });
+test('a desk beside the page is not taken for pen', () => {
+  // The page ends just right of the ship, and the desk goes on to the edge of the picture.
+  for (const desk of [[165, 115, 70], [215, 185, 140], [35, 35, 35], [120, 120, 120], [50, 95, 150], [235, 235, 235]] as [number, number, number][]) {
+    const v = picture((x, y) => (x > 124 ? desk : ship(x, y) ? [50, 70, 160] : [200, 194, 180]));
+    assert.ok(!v.cut, `desk ${desk}`); assert.ok(v.ink > 0.01 && v.ink < 0.2, `desk ${desk}: ${v.ink}`);
+  }
+});
+test('something else at the edge does not cut the ship off', () => assert.ok(!picture((x, y) => (ship(x, y) || (y < 12 && x > 140 && x % 8 < 2) ? [50, 70, 160] : [200, 194, 180])).cut));
 test('with zoom on, less of it is the first way out', () => assert.match(hint(page(200, 60), 1, false, true).text, /Zoom out/));
 test('black pens and yellow lamps are fine too', () => {
   const black = page(200, 0, [0.15, 0.15, 0.15]);

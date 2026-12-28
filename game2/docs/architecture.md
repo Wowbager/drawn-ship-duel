@@ -46,7 +46,7 @@ Modes (campaign, quick battle, test flight, intro) hand the battle screen a `Bat
 
 | Part | Campaign | Quick battle | Both |
 |---|---|---|---|
-| Screens in `src/app/screens/` | `campaign` (star map), `ready` (who flies), `shipyard` (the hangar) | `quick`, `hangar` | `home`, `intro`, `editor`, `draw`, `receive`, `guide`, `battle` |
+| Screens in `src/app/screens/` | `campaign` (star map), `ready` (who flies), `shipyard` (the hangar), `storage` | `quick`, `hangar` | `home`, `intro`, `editor`, `draw`, `receive`, `guide`, `battle` |
 | Logic without a page | `src/app/campaign/` | `src/app/quick/` | `src/app/ships/`, `pieces.ts` (windows, bars, buttons), `flight.ts` (living ships), `materials.ts` |
 
 The first two columns never import each other, and quick battle never imports `core/campaign` or `core/economy`; `tests/architecture.test.ts` checks it. Every saved ship has a `place`, `campaign` or `quick`. Moving means copying: `store.copyShip`.
@@ -67,7 +67,8 @@ A saved campaign ship holds a plan (`design`, `mods`) and what was built from it
 
 `tools/samples/` has one ship per class that uses all its points, for tests and comparisons. What computer pilots showed at equal points:
 
-- Rockets and missiles are held back by being shot down. Pulse cannons and pulsars do that well; shotguns, neutron cannons and lightning do not.
+- What projectiles do to each other is one rule in `core/battle/weapons/projectiles.ts`. Every projectile weapon says in its spec whether its `body` is `physical` (rockets, missiles) or `energy` (shells, webs on their way, torpedoes). Two enemy projectiles collide unless both are energy. Beams, bubbles, clouds and explosions ask `vulnerable`, which is only true for physical ones. A new weapon needs no rule of its own.
+- Rockets and missiles are held back by being shot down, and by each other.
 - One small booster helps a scout. In larger ships boosters only pay when the ship has energy fields to feed them.
 - One weapon of two fields is enough for a scout. One of a single field is not.
 
@@ -85,14 +86,17 @@ The server only knows symbols and squares, never weapons or rules. Errors are `{
 | `POST /api/scans` (form field `photo`) | `Scan` |
 | `POST /api/scans/{id}/closeup?v=` (form field `photo`) | `Scan`, with `shift`: how far everything moved because the page grew at the left and the top |
 | `POST /api/scans/{id}/turn?v=` | `Scan`, a quarter turn clockwise |
+| `POST /api/scans/{id}/squares?v=` `{scale: 1 or 2}` | `Scan`, read again with one or with 2 by 2 printed squares as a square of the ship |
 | `GET /api/scans/{id}/page.jpg?v=` | The straightened page |
 | `POST /api/scans/{id}/box?v=` `{x, y, taken: Box[]}` | `Found`, the box around a tapped point |
 | `POST /api/scans/{id}/boxes?v=` `{boxes: Box[], taken: Box+symbol[]}` | `{boxes: Found[]}`: one or two boxes read again, after the player split or joined them |
 | `PUT /api/scans/{id}/result?v=` `{blocks, hull}` | What the player made of the scan. Kept to find mistakes of the scanner, see `server/README.md` |
 | `POST /api/scans/{id}/hull?v=` `{blocks: Box+symbol[]}` | `{hull}` in page squares, after corrections |
-| `POST /api/handoffs` | `{id, url, qr}`: a computer waiting for a ship from a phone. `url` opens the scanner page, `scan.html#{id}` |
+| `POST /api/handoffs` | `{id, url, qr}`: a computer waiting for a ship from a phone. `url` opens the scanner page, `scan.html#{id}`. The game adds what the player owns, the help page to open and the chosen list after the id, separated by dots, and draws the code itself (`draw/means.ts`). Nothing after the # reaches the server |
 | `PUT /api/handoffs/{id}` `{ship, picture?, other?}` | The phone delivers; the ship is passed on unread. Up to 8 wait until the computer collects them one by one |
 | `GET /api/handoffs/{id}` | `{ship: null}` until it arrives |
+
+`scale` is how many printed squares lie along one square of the ship. Everything else, `columns` and `rows` too, is in squares of the ship, so only the scanner has to know. `maybe` means that the drawing would make sense with the other size as well: the player is asked.
 
 A doubt is a place that could be one box or two. `now` are the boxes in `blocks`, `or` is the other way to read them; the player is asked.
 
@@ -101,7 +105,7 @@ A doubt is a place that could be one box or two. `now` are the boxes in `blocks`
 One photo at a time is read for each address. 429 and 503 carry `Retry-After`; up to five seconds means "stand in line", and the browser does so by itself.
 
 ```ts
-type Scan = { id: string; version: string; columns: number; rows: number; blocks: Found[]; unread: Box[]; blank?: Box[]; blurry: Box[]; small: boolean; sureLimit: number; doubts?: { now: Box[]; or: Found[] }[]; shift?: { x: number; y: number } };
+type Scan = { id: string; version: string; columns: number; rows: number; blocks: Found[]; unread: Box[]; blank?: Box[]; blurry: Box[]; small: boolean; sureLimit: number; scale?: 1 | 2; maybe?: boolean; doubts?: { now: Box[]; or: Found[] }[]; shift?: { x: number; y: number } };
 type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean; sure: number; guesses: SymbolId[] };
 ```
 
@@ -111,7 +115,7 @@ type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean;
 
 **A sound:** a recipe in `src/sound/recipes.ts` and what sets it off in `heard.ts`. A test makes sure that every weapon can be heard.
 
-**A symbol:** its lines in `src/paper/symbols.ts`, words in `src/app/symbol-words.ts` and the guide, strokes in `server/scanner/pens.py`; then train the scanner again and make `server/tests/drawings/sheet.png` anew. Links store symbols by number, so new ones go at the end of the list in `share/code.ts`.
+**A symbol:** its name in `SYMBOLS` in `core/ship/design.ts`, its lines in `src/paper/symbols.ts`, words in `src/app/symbol-words.ts` and the guide, strokes in `server/scanner/pens.py`; then train the scanner again, check that it isn't taken for any other, and make `server/tests/drawings/sheet.png` anew. Links store symbols by number, so new ones go at the end of the list in `share/code.ts`.
 
 **A mission:** an entry in `core/campaign/missions.ts`; then run `npm run balance:campaign`.
 
@@ -119,9 +123,9 @@ type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean;
 
 **The scanner page:** `scan.html` with `src/app/scanner/main.ts` is what a phone opens with the code on the computer. It only has the drawing guide and the scanner, keeps its things in a database of its own, and forgets a ship once the computer has it. It shares the steps in `src/app/screens/draw/drawing.ts` with the game; `host.ts` there lists what differs. `tests/architecture.test.ts` makes sure that nothing it loads can start the game. The single-file build leaves it out.
 
-**The camera:** a photo is always a picture of the preview (`draw/camera.ts`). Don't go back to `ImageCapture.takePhoto`: on phones it may switch to another lens and focus anew, so what was sharp on the screen came out blurry. The scanner reads the drawings in `server/tests/photos` as well at 1000 pixels as at full size.
+**Help and tips:** the rules have no DOM and are tested in `tests/core/ideas.test.ts` and `tests/ships/help.test.ts`. `core/economy/ideas.ts` fills the cheat sheets with parts the player can pay for, says what can be drawn at which size, and compares a drawing with a list. In `draw/`, `help.ts` leads to its four pages (`steps.ts`, `parts.ts`, `lists.ts`, `lesson.ts` for the rules), `chosen.ts` remembers the list, and `means.ts` knows what the player owns. The ships of the lesson are in `core/content/first-ships.ts`; they must scan without questions about gaps. `editor/tips.ts` finds the one change that helps most and returns it as a finished design; `editor/lesson.ts` is the first visit; `editor/coach.ts` puts both on the bench. `app/campaign/next.ts` is the hangar's advice. What was learned is remembered in the store as `learned.draw`, `learned.check` and `learned.yard`, and `tips` is false once they are switched off.
 
-**A symbol:** `SYMBOLS` in `design.ts`, strokes in `src/paper/`, made-up drawings in `server/scanner/symbols.py`, retrain, and check it against all others.
+**The camera:** a photo is always a picture of the preview (`draw/camera.ts`). Don't go back to `ImageCapture.takePhoto`: on phones it may switch to another lens and focus anew, so what was sharp on the screen came out blurry. The scanner reads the drawings in `server/tests/photos` as well at 1000 pixels as at full size.
 
 **A system:** an entry in `PARTS`. Its `group` decides the hull surface.
 
@@ -129,7 +133,7 @@ type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean;
 
 **A goal** (capture, unload): a new kind of `Goal`, its rule in `core/battle/goals.ts`, its picture in `src/view/`.
 
-**A screen:** a `Route`, a function in `src/app/screens/`, a line in the router.
+**A screen:** a `Route`, a function in `src/app/screens/`, an address in `address.ts`, and a line in `navigation.ts` and `help.ts`. [navigation.md](navigation.md) has the rules.
 
 ## Code style
 

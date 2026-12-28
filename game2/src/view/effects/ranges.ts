@@ -38,7 +38,7 @@ type Rings = { mesh: Mesh<Geometry, Shader>; group: UniformGroup; circles: Float
 type Circle = { x: number; y: number; r: number; n: number };
 
 /** More ranges than the shader can draw: those that nearly coincide become one that counts for several. */
-export function thinOut(list: Circle[], most: number): Circle[] {
+function thinOut(list: Circle[], most: number): Circle[] {
   for (let near = 0.3; list.length > most; near *= 1.6) {
     const kept: Circle[] = [];
     for (const c of list) {

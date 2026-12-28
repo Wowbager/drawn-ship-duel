@@ -8,7 +8,7 @@ export type SectorId = 'rim' | 'belt' | 'core';
 export const SECTORS: Record<SectorId, { name: string; about: string; classId: ClassId }> = {
   rim: { name: 'The Rim', about: 'Small ships and scrap metal. Learn to fly here.', classId: 'scout' },
   belt: { name: 'The Belt', about: 'Frigates patrol the old mines.', classId: 'frigate' },
-  core: { name: 'The Core', about: 'Cruisers, and the rarest materials.', classId: 'cruiser' },
+  core: { name: 'The Core', about: 'Cruisers, and the most to win.', classId: 'cruiser' },
 };
 export type Mission = {
   id: string; name: string; sector: SectorId; faction: 'order' | 'guard' | 'both'; about: string;
@@ -48,7 +48,7 @@ const ALL: readonly Mission[] = [
     about: 'The gap is only wide enough for one of your ships.',
     enemies: ['nib', 'nib'], patrol: ['dot'], skill: 'easy', reward: { metal: 16, crystal: 4 }, command: 0, limit: { ships: 1 } },
   { id: 'speck', name: 'Speck Swarm', sector: 'rim', faction: 'order', after: ['spark'], x: 60, y: 78,
-    about: 'Small missiles that follow you. Pulse cannons can shoot them down.',
+    about: 'Small missiles that follow you. Keep firing at them: every shot that hits one destroys it.',
     enemies: ['speck', 'speck', 'speck', 'speck'], patrol: ['spark'], skill: 'easy', reward: { metal: 14, isotopes: 4 }, command: 0 },
   { id: 'line', name: 'The Thin Line', sector: 'rim', faction: 'guard', after: ['alone', 'speck'], x: 76, y: 50,
     about: 'A patrol that guards the way out of the Rim. The Paper Planes with the yellow stripes have strong engines, so don’t try to outrun them.',
@@ -91,19 +91,19 @@ const ALL: readonly Mission[] = [
     enemies: ['stencil', 'stencil', 'bracket', 'setSquare'], patrol: ['pencil'], skill: 'hard', reward: { metal: 50, crystal: 9, isotopes: 6 }, command: 1, limit: { classes: ['scout', 'frigate'], points: 12 } },
   { id: 'deep', name: 'Deep Pulse', sector: 'core', faction: 'order', after: ['tsquare', 'wolves'], x: 42, y: 50,
     about: 'A cruiser wrapped in pulsar bubbles, with acid in between. Strike when the bubbles are down.',
-    enemies: ['trammel', 'dot', 'dot'], patrol: ['speck'], skill: 'hard', reward: { metal: 62, crystal: 11, plasma: 5, antimatter: 1 }, command: 2, limit: { ships: 6 } },
+    enemies: ['trammel', 'dot', 'dot'], patrol: ['speck'], skill: 'hard', reward: { metal: 62, crystal: 11, plasma: 7 }, command: 2, limit: { ships: 6 } },
   { id: 'duel', name: 'Single File', sector: 'core', faction: 'both', after: ['deep'], x: 58, y: 23,
     about: 'One ship each. Send your best. A Fountain Pen waits there, with deep tanks in its four arms that keep its lasers burning.',
-    enemies: ['fountainPen'], patrol: ['protractor', 'trammel', 'tSquare'], skill: 'hard', reward: { metal: 62, crystal: 11, isotopes: 6, antimatter: 2 }, command: 1, limit: { ships: 1 } },
+    enemies: ['fountainPen'], patrol: ['protractor', 'trammel', 'tSquare'], skill: 'hard', reward: { metal: 62, crystal: 11, isotopes: 10, plasma: 3 }, command: 1, limit: { ships: 1 } },
   { id: 'rulers', name: 'Ruler Works', sector: 'core', faction: 'guard', after: ['deep'], x: 60, y: 78,
     about: 'Where the heavy rockets are made. They fly straight and hit very hard.',
-    enemies: ['longRuler', 'pencil', 'pencil'], patrol: ['tSquare'], skill: 'hard', reward: { metal: 75, isotopes: 11, antimatter: 3 }, command: 2 },
+    enemies: ['longRuler', 'pencil', 'pencil'], patrol: ['tSquare'], skill: 'hard', reward: { metal: 75, isotopes: 20 }, command: 2 },
   { id: 'siege', name: 'The Last Line', sector: 'core', faction: 'both', after: ['duel', 'rulers'], x: 76, y: 50,
     about: 'All that both factions have left, except their flagships. The Inkblot is alive. Its armour grows back, so finish it before you turn to the others.',
-    enemies: ['inkblot', 'divider', 'setSquare', 'spark'], patrol: ['protractor', 'tSquare', 'compass'], skill: 'hard', reward: { metal: 84, crystal: 13, isotopes: 8, plasma: 5, antimatter: 2 }, command: 3, limit: { ships: 6 } },
+    enemies: ['inkblot', 'divider', 'setSquare', 'spark'], patrol: ['protractor', 'tSquare', 'compass'], skill: 'hard', reward: { metal: 84, crystal: 13, isotopes: 12, plasma: 7 }, command: 3, limit: { ships: 6 } },
   { id: 'ruler', name: 'Long Ruler', sector: 'core', faction: 'both', after: ['siege'], x: 92, y: 50,
     about: 'The two flagships together. Win here and the map is yours.',
-    enemies: ['longRuler', 'protractor', 'pencil'], patrol: ['trammel', 'tSquare'], skill: 'normal', reward: { metal: 200, crystal: 25, isotopes: 18, plasma: 12, antimatter: 8 }, command: 0, limit: { ships: 6 } },
+    enemies: ['longRuler', 'protractor', 'pencil'], patrol: ['trammel', 'tSquare'], skill: 'normal', reward: { metal: 200, crystal: 25, isotopes: 30, plasma: 20 }, command: 0, limit: { ships: 6 } },
 ];
 
 /** Filled in by the build (vite.config.ts). `npm run build:demo` makes a campaign that ends with the Rim; quick battle keeps every ship. */

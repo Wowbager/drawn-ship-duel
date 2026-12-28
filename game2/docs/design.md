@@ -29,10 +29,19 @@ Weapons point forward for free. Half or all the way to a side takes power from a
 
 ## Materials
 
-Because fleet points ignore which weapon is fitted, materials hold strong weapons back. The more a weapon wins at equal points, the rarer what it needs: metal, crystal, isotopes, plasma, antimatter. A part is unlocked once every material it needs was found, so symbols open up when they can really be used.
+Because fleet points ignore which weapon is fitted, materials hold strong weapons back. The more a weapon wins at equal points, the more it costs. A part is unlocked once every material it needs was found, so symbols open up when they can really be used.
+
+What a weapon needs besides metal goes by its **symbol, never by its size**. So whoever can use a symbol can already save up for its largest version:
+
+| Material | Weapons |
+|---|---|
+| Only metal | Cannons |
+| Crystal | Lasers |
+| Isotopes | Rockets, missiles, torpedoes, shotguns |
+| Plasma | Area weapons |
 
 - **A ship has to be built before it can fly,** every copy of it too. Drawn and ready-made ships cost the same.
-- **Nothing is ever lost.** Losing a fight costs nothing but the time. Changing a built ship costs or returns the difference. Scrapping gives everything back. So nobody can get stuck.
+- **Nothing is ever lost.** Losing a fight costs nothing but the time, and the enemies destroyed in it still bring scrap: half the metal a win would bring, for the share of the enemy fleet that was destroyed (`SCRAP` in `core/campaign/progress.ts`). Only metal, so rare materials still have to be won. Changing a built ship costs or returns the difference. Scrapping gives everything back. So nobody can get stuck.
 - **Copies are possible but not the point.** "Build another" is there, but quiet. Every different design in a fleet adds 10 percent to what a win brings, up to 30.
 
 ## Empty fields and unused hull
@@ -73,6 +82,8 @@ Pace: first wins alone don't pay for everything. The whole map should take 60 to
 
 ## The way through the game
 
+Where buttons and ways back stand is in [navigation.md](navigation.md).
+
 The start menu only asks what to play. In the campaign the map is home: pick a fight, get ready, fight, and come back to the map. The hangar has the ships, the shipyard changes one of them. Someone who goes to the hangar while getting ready finds a way back to that fight, also from the shipyard. A fight that was won gives way to the next one further on; fights that were passed by wait on the map. Every screen shows only what its step needs, so materials stand in Storage and where something is built.
 
 The rust-coloured button is always the next step. In the hangar a ship is built, then it leads to the fight; the shipyard does the same. Pressing the ship itself opens it in the shipyard, and "Change this ship" does so too. After a double click, nothing may be lost or left behind by accident.
@@ -89,7 +100,25 @@ On a phone held upright the fight stays in the upper two thirds, above the thumb
 
 In the shipyard a drag across free hull draws a field. Pressing a field shows what every part would do at that size, and its edges can be pulled. Parts are also dragged onto fields, from field to field to swap them, and off the ship to take them out. Both sides change together unless the player asks for one side.
 
-After a scan the player can split one box, join two, and turn every weapon, right on the page. Where a place could be one box or two, the scanner asks instead of guessing. Where the server is set to keep scans, what players correct is kept with the photo, so that the scanner can be made better; the game says so before the photo.
+After a scan the player can split one box, join two, and turn every weapon, right on the page. Where a place could be one box or two, the scanner asks instead of guessing. The question shows only the two outlines on the photo, not the symbols that were read in them: those are often wrong too, and then neither answer looks right. When both outlines are wrong, the player draws the box with a finger across the page. The same button is there for every wrong or missing box. Where the server is set to keep scans, what players correct is kept with the photo, so that the scanner can be made better; the game says so before the photo.
+
+## Help for new players
+
+Help comes one thing at a time, where it is needed, and every bit of it can be skipped. Many players don't read it, so what matters is also shown and asked for, not only written.
+
+- **The first flight** shows what to press: the keys light up, or a thumb moves on a phone, and a bar fills while the player does it. A step ends only when it was done. While the energy is to be emptied it doesn't flow back, so short bursts get there as well.
+- **Another ship.** Many think one ship is all they can have. As soon as the fleet has room and there is metal for one, the map, the hangar, the fleet and the end of a fight all have the button "Build another ship" (`app/campaign/room.ts`).
+- **Drawing, step by step.** Whoever has never drawn a ship gets seven short steps before the camera: paper, one kind of box at a time, then the hull. One picture and one or two short sentences each. The player decides where the boxes go, and three very different ships show that. "Show me one to copy" switches to one exact ship and back at any step; it is never the default.
+- **Parts** shows what the player can draw now, large, with how to draw it and how large it may be. What comes later is folded away with the reason. Quick battles show everything. The photo page shows the same parts small.
+- **Lists** give the boxes for a class and a kind of ship, from parts that were found and can be paid for. They never say where the boxes go. Boxes can be ticked off while drawing, and after the scan the game says what is still missing. It only advises.
+- **Small squares.** On paper with 5 mm squares 2 by 2 of them can be one square of the ship. There is no mark to draw. A ship with any odd size or place can't be meant like that, and hardly any ship has only even ones by chance, so then 2 by 2 is assumed and the player is asked, with both grids over their own drawing. "Size of the squares" on the check page changes it at any time.
+- **Printed paper** shows only the symbols that can be drawn, or the boxes of the chosen list. Its squares are 8 mm: at 5 mm the scanner lost most small ships when the whole page was in the photo.
+- **A phone** that scans the code sees the same parts and the same list.
+- **Checking a scan** shows only the likely answers. Once all is read, it names the one most important thing that is missing: a weapon, an engine, a reactor or a tank. Split, join and turn are behind "The box is wrong".
+- **The first visit to the shipyard** is a lesson of five steps above the ship. It waits for the player to do things and skips what they have done already. Help brings it back.
+- **Tips** in the shipyard name one change, say what it brings and what it costs, and have a button that makes it. A tip never asks for more than the player owns. Order: a part that can't be had yet, something the ship can't do without, an empty field, a newly found material.
+- **The hangar** has one piece of advice for the chosen ship: which fight brings what is missing, or that there is room for another ship.
+- Settings can switch tips off.
 
 ## Sound
 

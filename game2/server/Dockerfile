@@ -21,5 +21,5 @@ RUN useradd --system ships && mkdir data && chown ships data
 USER ships
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SHIPS_PLAIN=1 SHIPS_HOST=0.0.0.0
 EXPOSE 8600
-HEALTHCHECK CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8600/api/info', timeout=3)"
+HEALTHCHECK CMD python -c "import os, urllib.request as u; u.urlopen(f'http://127.0.0.1:{os.environ.get(\"SHIPS_PORT\") or 8600}/api/info', timeout=3)"
 CMD ["python", "start.py"]

@@ -5,7 +5,7 @@ import { h } from './ui.ts';
 
 const ICON: Record<MaterialId, string> = {
   metal: 'M4 15 7 8H17L20 15V18H4ZM4 15H20', crystal: 'M12 3 19 10 12 21 5 10ZM5 10H19M12 3 9 10 12 21 15 10Z', isotopes: 'M12 12h.01M12 5a7 7 0 1 0 7 7M12 8.5a3.5 3.5 0 1 1-3.5 3.5M18 5h.01',
-  plasma: 'M13 3 6 13H11L10 21 18 10H12.5Z', antimatter: 'M12 12h.01M4 12a8 3.5 0 1 0 16 0a8 3.5 0 1 0-16 0M12 4a3.5 8 0 1 0 0 16a3.5 8 0 1 0 0-16',
+  plasma: 'M13 3 6 13H11L10 21 18 10H12.5Z',
 };
 export const materialIcon = (m: MaterialId) => h('span', { class: `material-icon ${m}`, 'aria-hidden': true, html: `<svg viewBox="0 0 24 24" stroke-width="2"><path d="${ICON[m]}"/></svg>` });
 /** Such as "13 metal, 3 isotopes". */

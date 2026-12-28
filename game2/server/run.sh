@@ -3,7 +3,10 @@
 set -e
 cd "$(dirname "$0")"
 
-if ! command -v python3 >/dev/null; then echo "Python 3.12 or newer is needed. On Ubuntu: sudo apt install python3 python3-venv"; exit 1; fi
+new_enough() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; }
+if ! new_enough python3; then echo "Python 3.12 or newer is needed. On Ubuntu: sudo apt install python3 python3-venv"; exit 1; fi
+# Made by an older Python, or by one that is gone.
+if [ -d .venv ] && ! new_enough .venv/bin/python; then rm -rf .venv; fi
 if [ ! -x .venv/bin/python ]; then
   echo "Setting up, only this once..."
   python3 -m venv .venv || { rm -rf .venv; echo "Python could not make its own folder. On Ubuntu: sudo apt install python3-venv"; exit 1; }

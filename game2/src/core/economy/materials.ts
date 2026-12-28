@@ -1,6 +1,6 @@
 /**
  * Materials, and what every part costs. Fleet points only count fields, so this is what holds strong weapons back:
- * the more fights a part wins at equal points (`npm run balance:classes`), the rarer the material it needs.
+ * the more fights a part wins at equal points (`npm run balance:classes`), the more it needs, and the rarer the material of its symbol.
  */
 import { isEmpty, type Block, type ShipDesign } from '../ship/design.ts';
 import { polyArea } from '../geometry.ts';
@@ -8,17 +8,16 @@ import { effectsOf, type Mods } from '../ship/modifiers.ts';
 import { fieldsOf, partInfo, partOf, type PartId } from '../ship/parts.ts';
 
 /** Most common first. */
-export const MATERIALS = ['metal', 'crystal', 'isotopes', 'plasma', 'antimatter'] as const;
+export const MATERIALS = ['metal', 'crystal', 'isotopes', 'plasma'] as const;
 export type MaterialId = (typeof MATERIALS)[number];
 export type Stock = Record<MaterialId, number>;
 export const MATERIAL_INFO: Record<MaterialId, { name: string; about: string }> = {
   metal: { name: 'Metal', about: 'For every hull and every part.' },
   crystal: { name: 'Crystal', about: 'For lasers, shields, boosters and large reactors.' },
-  isotopes: { name: 'Isotopes', about: 'For homing missiles, torpedoes and heavy cannons.' },
-  plasma: { name: 'Plasma', about: 'For pulsars, webs, acid, lightning, shield generators and strong torpedoes.' },
-  antimatter: { name: 'Antimatter', about: 'For heavy rockets, antimatter torpedoes and antimatter reactors.' },
+  isotopes: { name: 'Isotopes', about: 'For rockets, homing missiles, torpedoes and shotguns.' },
+  plasma: { name: 'Plasma', about: 'For pulsars, webs, acid, shield generators, reactive armour and large boosters.' },
 };
-export const NOTHING: Stock = Object.freeze({ metal: 0, crystal: 0, isotopes: 0, plasma: 0, antimatter: 0 });
+export const NOTHING: Stock = Object.freeze({ metal: 0, crystal: 0, isotopes: 0, plasma: 0 });
 export const stock = (s: Partial<Stock>): Stock => ({ ...NOTHING, ...s });
 export const plus = (a: Stock, b: Partial<Stock>, times = 1): Stock => Object.fromEntries(MATERIALS.map((m) => [m, a[m] + (b[m] ?? 0) * times])) as Stock;
 /** What is still missing to pay for something; all zero when there is enough. */
@@ -42,36 +41,36 @@ export const PRICES: Record<PartId, PerSquare | Whole> = {
   energyShield: { each: { metal: 2, crystal: 1 } },
   shieldGenerator: { each: { metal: 2, crystal: 0.5, plasma: 0.5 } },
   reactiveArmour: { each: { metal: 4, plasma: 1 } },
-  antimatter: { metal: 20, crystal: 6, antimatter: 3 },
   // One small booster is a bargain, so only the large ones are rare.
   reloader: { each: { metal: 3, crystal: 1 }, large: { plasma: 0.5 } },
   amplifier: { each: { metal: 3, crystal: 1 }, large: { plasma: 0.5 } },
   rangeExtender: { each: { metal: 2.4, crystal: 0.8 } },
   aimingUnit: { each: { metal: 5 } },
 
+  // All weapons of one symbol need the same materials, only more or less of them. Whoever can build the smallest can save up for the largest (a test holds this).
+  // Cannons need nothing but metal, because everybody starts with one.
   pulseSmall: { metal: 4 },
   pulseCannon: { metal: 14 },
   neutronShort: { metal: 16 },
-  lightRocket: { metal: 10, isotopes: 2 },
-  neutronLong: { metal: 18, crystal: 2 },
+  neutronLong: { metal: 24 },
+  neutronLarge: { metal: 50 },
+  lightning: { metal: 6, crystal: 4 },
   laserCannon: { metal: 14, crystal: 4 },
   laserBeam: { metal: 16, crystal: 6 },
-  shotgun: { metal: 26, isotopes: 8 },
-  neutronLarge: { metal: 28, isotopes: 5 },
+  lightRocket: { metal: 10, isotopes: 2 },
+  heavyRocket: { metal: 24, isotopes: 12 },
   missileVolley: { metal: 12, isotopes: 4 },
-  missile: { metal: 14, crystal: 1, isotopes: 6 },
-  lightning: { metal: 5, crystal: 2, plasma: 1 },
+  missile: { metal: 15, isotopes: 7 },
+  shotgun: { metal: 26, isotopes: 8 },
+  protonSmall: { metal: 10, isotopes: 1 },
+  protonTwin: { metal: 18, isotopes: 5 },
+  protonLong: { metal: 21, isotopes: 8 },
+  quantum: { metal: 32, isotopes: 12 },
   smallWeb: { metal: 14, plasma: 2 },
   plasmaWeb: { metal: 18, plasma: 3 },
   acidRocket: { metal: 22, plasma: 4 },
-  pulsar: { metal: 18, crystal: 2, plasma: 4 },
+  pulsar: { metal: 22, plasma: 5 },
   weakPulsar: { metal: 12, plasma: 2 },
-  heavyRocket: { metal: 18, isotopes: 6, antimatter: 2 },
-  protonSmall: { metal: 10, isotopes: 1 },
-  protonTwin: { metal: 18, isotopes: 5 },
-  protonLong: { metal: 20, isotopes: 6, plasma: 1 },
-  quantum: { metal: 26, crystal: 4, plasma: 5 },
-  antimatterTorpedo: { metal: 40, plasma: 8, antimatter: 10 },
 };
 /** Metal for every square of hull. */
 export const HULL_METAL = 0.5;

@@ -1,6 +1,6 @@
 /* The shipyard: where things stand. What is inside the windows is in windows.css. */
 .screen-editor {
-  &.missing { display: grid; place-items: center; padding: 16px; .window { width: min(520px, 100%); } h1 { margin: 8px 0; } .ways { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; } }
+  &.missing .room { display: grid; grid-template: none; place-items: center; .window { width: min(560px, 100%); } }
   .room { display: grid; grid-template: minmax(0, 1fr) / clamp(300px, 29.7vw, 460px) minmax(0, 1fr) clamp(270px, 25.8vw, 390px); padding: var(--safe-top) calc(var(--safe-right) + 20px) 0 calc(var(--safe-left) + 20px); }
   .work, .info { position: relative; z-index: 2; margin: 20px 0 14px; }
   .work { padding-bottom: 0; }
@@ -11,6 +11,9 @@
   .heads .for-small { display: none; }
 
   .bench { position: relative; min-width: 0; min-height: 0; }
+  /* The lesson stands above the ship and covers nothing: what is placed inside the bench keeps to the row below. */
+  .bench.coached { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); > :is(.stage, .line, .tools) { grid-row: 2; } }
+  .coach { z-index: 5; margin: 20px 14px 0; padding: 4px 8px 8px 14px; background: var(--win); border: 1px solid var(--line); border-left: 4px solid var(--hot); &[hidden] { display: none; } > p { font-size: 1.1em; text-wrap: pretty; } }
   .stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .fields, .points, .wires, .grips { position: absolute; inset: 0; pointer-events: none; }
   .wires { z-index: 2; } .points { z-index: 3; } .grips { z-index: 3; }
@@ -24,7 +27,7 @@
   .wires .arm { fill: none; stroke: #d9b8ff; stroke-width: 3px; stroke-linejoin: round; } .wires circle.arm { fill: #7c4cc0; }
   .wires .not { stroke: #b9aecb; stroke-width: 2px; stroke-dasharray: 5 5; } .wires circle.not { fill: #0000; }
   .wires .lands { fill: #ffd9b055; stroke: #ffd9b0; stroke-width: 3px; }
-  .whole { position: absolute; z-index: 4; left: 50%; top: 10px; translate: -50%; min-height: 44px; padding: 2px 14px; }
+  .whole { position: absolute; z-index: 4; left: 50%; top: 76px; translate: -50%; min-height: 44px; padding: 2px 14px; }
 
   .weapon { --c: var(--weapon); } .engine { --c: var(--engine); } .energy { --c: var(--energy-field); } .defence { --c: var(--defence); }
   .field, .ghost { position: absolute; padding: 0; background: none; border: 0; }
@@ -33,20 +36,17 @@
   .field.empty { background: #0a1216dd; border: 2px dashed var(--hot); cursor: pointer; }
   .field svg, .ghost svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; stroke: #e8f1ee; pointer-events: none; }
   .field svg { inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); }
-  /* A part that isn't a plain box paints its own squares. */
-  .field.shaped, .ghost.shaped { background: none; border: 0; svg { inset: 0; width: 100%; height: 100%; } }
-  .cells { fill: color-mix(in srgb, var(--c) 72%, transparent); stroke: var(--win); stroke-width: .03; }
   .arrow { fill: #e8f1ee; stroke: none; }
   .field.on { outline: 3px solid #ffd9b0; outline-offset: -1px; z-index: 2; }
   /* Where the part in hand fits: free places first, and more quietly where it would replace something. */
   .field.target::before { content: ''; position: absolute; inset: 0; border: 1px solid var(--hot); }
   .field.empty.target { border-style: solid; background: #5a3f26; }
+  .field.tipped { background: #5a3f26; border: 2px solid var(--hot); }
   .field.no { opacity: .5; }
   .field.lifted { opacity: .35; }
   .field.mark::after { content: ''; position: absolute; right: -1px; top: -1px; width: clamp(8px, 26%, 16px); aspect-ratio: 1; background: var(--hot); clip-path: polygon(0 0, 100% 0, 100% 100%); }
   .field.mark.error::after { background: var(--bad); }
   .ghost { position: fixed; z-index: 30; left: 0; top: 0; pointer-events: none; background: var(--c); border: 2px solid #ffd9b0; }
-  .ghost .cells { fill: var(--c); }
 
   .point { position: absolute; width: 26px; height: 26px; margin: -13px; padding: 6px; background: none; border: 0; cursor: move; pointer-events: auto; }
   .point::before { content: ''; display: block; width: 14px; height: 14px; background: var(--win); border: 3px solid var(--hot); }
@@ -72,9 +72,14 @@
   .all h2 { display: flex; justify-content: space-between; align-items: center; } .all h2 .others { min-height: 36px; color: inherit; }
   .all > div { display: flex; align-items: center; border-bottom: 1px solid var(--line); } .all .issue { flex: 1; }
 
-  .tools { display: flex; gap: 10px; margin-left: 16px; }
+  .tools { position: absolute; z-index: 5; inset: 20px 14px auto; display: flex; gap: 8px; pointer-events: none; }
+  .bench.coached .tools { top: 10px; }
+  /* While the lesson asks to press Next, that is the main button. */
+  &:has(.coach:not([hidden]) .feet:not([hidden])) .deal .main:not(:disabled) { background: var(--key); border-color: var(--edge) #10191d #10191d var(--edge); color: #c7dcdc; }
+  .tool { min-height: 46px; padding-inline: 12px; pointer-events: auto; } .tool:nth-child(2) { margin-right: auto; }
   .tool .sign { display: none; } .tool .sign svg { display: block; width: 26px; height: 26px; }
-  .deal { display: flex; gap: 10px; }
+  .info .about { min-height: 0; }
+  .deal { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; flex: 1; }
   .main.off { background: #121c20; border-color: var(--line); color: #c08f70; }
   .pop { .row { min-height: 48px; } label { display: block; margin-bottom: 10px; } }
 
@@ -84,17 +89,18 @@
     .info { display: none; }
     .bench { grid-row: 1; } .work { grid-row: 2; margin: 0 0 6px; }
     .heads { margin-bottom: 8px; } .heads button { min-height: 46px; padding: 0 6px; font-size: 1em; } .heads .for-small { display: block; }
+    .coach { margin: 6px 0 0; padding: 0 5px 6px 10px; > p { font-size: 1em; line-height: 1.05; } .feet { padding-top: 4px; } }
     .line { inset: auto 4px 4px; min-height: 48px; } .line .text { min-height: 44px; }
     .chosen b { font-size: 1em; }
-    .tools { margin: 0; position: absolute; z-index: 5; inset: 6px 0 auto; justify-content: flex-start; gap: 6px; pointer-events: none; }
-    .tool { width: 46px; min-height: 46px; padding: 0; pointer-events: auto; } .tool:nth-child(2) { margin-right: auto; }
+    .tools, .bench.coached .tools { inset: 6px 0 auto; gap: 6px; }
+    .tool { width: 46px; padding: 0; } .whole { top: 10px; }
     .tool .sign { display: block; } .tool .word { display: none; }
-    .end { flex: 1; display: grid; } .deal { gap: 7px; }
+    .work .feet { margin-inline: -8px; padding: 6px 0; border-top: 1px solid var(--line); } .deal { flex-wrap: nowrap; }
   }
   @media (max-height: 480px) {
     .room { grid-template: minmax(0, 1fr) / minmax(270px, 42%) minmax(0, 1fr); gap: 6px; }
     .bench { grid-area: 1 / 2; } .work { grid-area: 1 / 1; margin: 6px 0; }
-    .end { flex: none; }
+    .work .feet { padding: 4px 0; }
   }
 }
 .photo-dialog img { display: block; max-width: 100%; max-height: 60dvh; margin: 0 auto; }

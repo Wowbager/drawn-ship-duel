@@ -29,6 +29,7 @@ def _work(pipe):
         except Exception: traceback.print_exc(); answer = False, None
         try: pipe.send(answer)
         except OSError: return
+        del task, args, answer                              # or the last photo would stay here until the next one comes
 
 
 class Worker:

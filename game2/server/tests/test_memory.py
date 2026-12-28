@@ -21,6 +21,23 @@ class MemoryTest(unittest.TestCase):
         with self.assertRaises(Gone): m.get(b)
         self.assertEqual(m.used, 1)
 
+    def test_nothing_outlives_the_longest_time(self):
+        m = Memory(10, 5, 1000, self.clock, longest=25)
+        a = m.add('a', 1, 'me')
+        for t in (8, 16, 24): self.clock.now = t; self.assertEqual(m.get(a), 'a')
+        m.replace(a, 'newer', 2)
+        self.clock.now = 26
+        with self.assertRaises(Gone): m.get(a)
+        self.assertEqual(m.used, 0)
+
+    def test_forgets_without_being_used(self):
+        m, p = Memory(10, 5, 1000, self.clock, longest=15), Pace(6, 3, self.clock)
+        a, b = m.add('a', 1, 'me'), m.add('b', 1, 'me'); p.allows('me')
+        self.clock.now = 9; m.get(a); m.get(b); m.tidy(); p.tidy()
+        self.assertEqual((len(m.items), len(p.seen)), (2, 1))
+        self.clock.now = 31; m.tidy(); p.tidy()
+        self.assertEqual((len(m.items), m.used, len(p.seen)), (0, 0, 0))
+
     def test_one_player_cannot_push_out_another(self):
         m = Memory(100, 3, 1000, self.clock)
         yours = m.add('yours', 1, 'you')

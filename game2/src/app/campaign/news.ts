@@ -1,10 +1,11 @@
 /** What the result of a mission looks like: what was gained and what it opens, or a kind word and a hint. */
 import { command, DEMO, isFinished, isWon, LAST, MISSIONS, missionsWon, mostPoints, mostShips, rewardFor, type Mission, type Progress } from '../../core/campaign/progress.ts';
-import { MATERIAL_INFO, type MaterialId } from '../../core/economy/materials.ts';
+import { isNothing, MATERIAL_INFO, type MaterialId } from '../../core/economy/materials.ts';
 import type { Unlocks } from '../../core/economy/yard.ts';
 import { partInfo } from '../../core/ship/parts.ts';
 import { blockSvg } from '../../paper/index.ts';
 import type { Result } from './mission-fight.ts';
+import { NEW_SHIP, roomInWords, type Room } from './room.ts';
 import { opened, unlocksOf } from './payout.ts';
 import { inWords, materialIcon, stockRow } from '../materials.ts';
 import { facts, verdict } from '../outcome.ts';
@@ -27,10 +28,13 @@ function finds(before: Unlocks, after: Unlocks, added: readonly MaterialId[]): H
 export const aboutMission = (p: Progress, m: Mission) => (isWon(p, m.id) ? 'You won this. A new patrol holds the place now, and after every win another one.' : m.about);
 /** After the end: what was passed by on the way. */
 export const left = (p: Progress) => { const n = MISSIONS.length - missionsWon(p); return `${plural(n, 'fight is', 'fights are')} left, if you want ${n === 1 ? 'it' : 'them'}.`; };
-function victory({ reward, before, state, mission, fleet }: Result, after: Progress): Ending {
+/** Whether the next ship can be built. The most important news of all, so it stands out and its button is the main one. */
+const nextShip = (room: Room | null) => room && h('p', { class: `note${room.short ? '' : ' warning'}` }, roomInWords(room));
+const wayTo = (room: Room | null) => room && !room.short && { first: NEW_SHIP };
+function victory({ reward, before, state, mission, fleet }: Result, after: Progress, room: Room | null): Ending {
   const r = reward!, again = rewardFor(after, mission, fleet).stock, extra = Math.round((r.bonus - 1) * 100);
   return {
-    title: r.finished ? (DEMO ? 'The Rim is yours' : isFinished(after) ? 'The whole map is yours' : 'The map is yours') : verdict(state, ['', '']), next: { label: 'Back to the map', route: { screen: 'campaign' } },
+    title: r.finished ? (DEMO ? 'The Rim is yours' : isFinished(after) ? 'The whole map is yours' : 'The map is yours') : verdict(state, ['', '']), next: { label: 'Back to the map', route: { screen: 'campaign' } }, ...wayTo(room),
     body: h('div', { class: 'news' },
       stockRow(r.stock, { plus: true, label: 'Materials gained' }),
       extra > 0 && h('p', { class: 'soft' }, `Your mixed fleet brought ${extra}% more.`),
@@ -39,18 +43,21 @@ function victory({ reward, before, state, mission, fleet }: Result, after: Progr
       finds(before, unlocksOf(after), r.found),
       r.finished && h('p', null, isFinished(after) ? `You won every mission, from ${MISSIONS[0].name} to ${LAST.name}. New patrols keep coming, so there is always someone to fly against.` : `You made it from ${MISSIONS[0].name} to ${LAST.name}. ${left(after)}`),
       r.finished && DEMO && h('p', { class: 'hot' }, 'This is where the demo ends. In a quick battle you can fly and fight everything that comes later.'),
+      nextShip(room),
       h('p', { class: 'soft' }, `Fighting here again brings ${inWords(again)}.`)),
   };
 }
 
-function defeat({ state, mission, fleet }: Result, p: Progress, used: number): Ending {
-  const most = mostPoints(p, mission), room = most - used;
+function defeat({ state, mission, fleet, scrap, down }: Result, p: Progress, used: number, room: Room | null): Ending {
+  const most = mostPoints(p, mission), left = most - used;
   return {
-    title: verdict(state, ['', '']),
+    title: verdict(state, ['', '']), ...wayTo(room),
     body: h('div', { class: 'news' }, state.winner === -1 && facts(state),
-      h('p', null, 'Nothing is lost. Your ships are ready to go again.'),
+      isNothing(scrap) ? h('p', null, 'Nothing is lost, and your ships are ready to go again. Every enemy you destroy brings scrap metal, even if you lose.')
+        : [stockRow(scrap, { plus: true, label: 'Scrap metal gained' }), h('p', null, `Scrap from ${plural(down, 'ship')} you destroyed. Your own ships are ready to go again.`)],
+      nextShip(room),
       h('p', { class: 'note' }, isWon(p, mission.id) ? 'Every patrol is different. Look at who is waiting before you choose your ships.' : mission.about),
-      h('p', { class: 'soft' }, room > 0 && fleet.length < mostShips(mission) ? `You used ${used} of ${plural(most, 'place')} in your fleet. Another ship would help.` : 'It can also help to change a ship in the hangar, or to win other fights first.')),
+      !room && h('p', { class: 'soft' }, left > 0 && fleet.length < mostShips(mission) ? `You used ${used} of ${plural(most, 'place')} in your fleet. Another ship would help.` : 'It can also help to change a ship in the hangar, or to win other fights first.')),
   };
 }
 /** Won, but the campaign was started over in another window meanwhile and this mission isn't open there. */
@@ -58,4 +65,4 @@ const unpaid = ({ state }: Result): Ending => ({
   title: verdict(state, ['', '']), next: { label: 'Back to the map', route: { screen: 'campaign' } },
   body: h('p', null, 'The campaign was started over while you were fighting, so this win brings nothing.'),
 });
-export const news = (r: Result, after: Progress, used: number): Ending => (r.reward ? victory(r, after) : r.state.winner === 0 ? unpaid(r) : defeat(r, after, used));
+export const news = (r: Result, after: Progress, used: number, room: Room | null): Ending => (r.reward ? victory(r, after, room) : r.state.winner === 0 ? unpaid(r) : defeat(r, after, used, room));

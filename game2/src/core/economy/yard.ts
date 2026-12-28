@@ -2,12 +2,12 @@
  * Building ships. A ship in the shipyard is a plan; what flies is what was built from it, and every copy has to be built.
  * Nothing is ever lost: changing a built ship costs or returns the difference, and scrapping gives everything back.
  */
-import { CLASSES, classOf, classRank, fieldType, type ClassId } from '../ship/classes.ts';
+import { CLASSES, classOf, fieldType, type ClassId } from '../ship/classes.ts';
 import { cellsOf, sameDrawing, type Block, type ShipDesign } from '../ship/design.ts';
 import { modOf, type Mods } from '../ship/modifiers.ts';
 import { fieldsOf, partInfo, partOf } from '../ship/parts.ts';
 import { problems } from '../ship/problems.ts';
-import { buildPrice, covers, isNothing, MATERIAL_INFO, MATERIALS, missing, needsOf, plus, stock, type MaterialId, type Stock } from './materials.ts';
+import { buildPrice, covers, MATERIAL_INFO, MATERIALS, missing, needsOf, plus, stock, type MaterialId, type Stock } from './materials.ts';
 
 /** What was built from a plan. All copies are alike. */
 export type Build = { design: ShipDesign; mods: Mods; copies: number; /** What all copies cost together, so that a later version with other prices still returns what was paid. */ paid?: Stock };
@@ -72,7 +72,5 @@ export function scrap(p: Plan, bank: Stock): Deal | null {
   return { bank: plus(bank, back), build: b.copies > 1 ? { ...b, copies: b.copies - 1, paid: plus(paidFor(b), back, -1) } : null };
 }
 
-/** What `d` has room for in its class: points left, and how many empty fields wait for a part. */
+/** How many empty squares wait for a part. */
 export const emptyFields = (d: ShipDesign) => d.blocks.filter((b) => b.symbol === 'empty').reduce((n, b) => n + cellsOf(b).length, 0);
-export const mayUse = (d: ShipDesign, classes: readonly ClassId[]) => { const c = classOf(d); return !!c && classes.some((id) => classRank(id) >= classRank(c.id)); };
-export { isNothing };

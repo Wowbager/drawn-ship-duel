@@ -5,7 +5,7 @@ The shapes follow docs/design/images/symbols.svg and src/paper. The first player
 import cv2
 import numpy as np
 
-from .shapes import S, SHAPES, SYMBOLS, cells
+from .shapes import S, SHAPES, SYMBOLS, cells, fits
 
 # What the old letters mean now.
 LETTERS = {'M': 'rocket', 'C': 'cannon', 'L': 'laser', 'S': 'area'}
@@ -27,7 +27,10 @@ def strokes(kind, rnd, tall=1):
     grow = lambda pts, k: [(.5 + (x - .5) * k, .5 + (y - .5) * k) for x, y in pts]
     up = lambda x, a, b: j([(x, a), (x + rnd.normal(0, .02), (a + b) / 2), (x, b)], .02)
     if kind == 'reactor': return [j(grow(p, rnd.uniform(.75, 1.15))) for p in SQUARE]
-    if kind == 'armour': return [j(grow(p, rnd.uniform(.7, 1.15))) for p in DIAMOND]
+    if kind == 'armour':
+        # Many let the corners touch the box.
+        if rnd.random() < .22: return [j(grow(p, rnd.uniform(1.15, 1.5)), .03) for p in DIAMOND]
+        return [j(grow(p, rnd.uniform(.7, 1.15))) for p in DIAMOND]
     if kind == 'tank':
         g, a, b = rnd.uniform(.13, .27), rnd.uniform(.12, .32), rnd.uniform(.65, .88)
         return [up(.5 - g, a, b), up(.5 + g, a, b)]
@@ -41,7 +44,7 @@ def strokes(kind, rnd, tall=1):
     if kind == 'engine':
         t, w, b = rnd.uniform(.2, .42), rnd.uniform(.2, .36), rnd.uniform(.6, .88)
         # Many draw it nearly as large as the box, with long straight legs. Seen too rarely, that was read as a reactor.
-        if rnd.random() < .35: t, w, b = rnd.uniform(.1, .26), rnd.uniform(.3, .4), rnd.uniform(.76, .92)
+        if rnd.random() < .45: t, w, b = rnd.uniform(.1, .26), rnd.uniform(.3, .4), rnd.uniform(.76, .92)
         if rnd.random() < .6: return [j([(.5 - w, b), (.5 - w * rnd.uniform(.7, 1), t), (.5 + w * rnd.uniform(.7, 1), t), (.5 + w, b)])]
         a = np.linspace(np.pi, 0, 9)
         return [j([(.5 + w * np.cos(q), b - (b - t) * np.sin(q)) for q in a], .012)]
@@ -95,12 +98,6 @@ def strokes(kind, rnd, tall=1):
             if rnd.random() < .75: out.append(j([(.5 - a * long, .5 - c * long), (.5 + a * long, .5 + c * long)], .015))
             else: out += [j([(.5 + s * a * long, .5 + s * c * long), (.5 + s * a * r * k, .5 + s * c * r * k)], .012) for s, k in ((-1, rnd.uniform(.5, 1)), (1, rnd.uniform(.5, 1)))]
         return [*out, *(dot(.5, .5) if rnd.random() < .12 else [])]
-    if kind == 'antimatter':
-        k = rnd.uniform(.03, .08); out = [ring(.5, .5, k)]
-        for a, b in ((0, -1), (1, 0), (0, 1), (-1, 0)):
-            g = rnd.uniform(.29, .35); out.append(ring(.5 + a * g, .5 + b * g, k * rnd.uniform(.8, 1.2)))
-            out.append(j([(.5 + a * k, .5 + b * k), (.5 + a * (g - k), .5 + b * (g - k))], .01))
-        return out
     if kind == 'amplifier':
         n = 4 if rnd.random() < .75 else 3; t0 = rnd.uniform(-.2, .2); k = rnd.uniform(.17, .34); out = []
         for i in range(n):
@@ -141,8 +138,7 @@ def _dot(x, y, rnd, tall):
     return [list(zip(x + r * np.cos(q), y + r * np.sin(q) / tall))]
 
 
-CORNERS = {'step': [(1, 0), (2, 0), (2, 3), (0, 3), (0, 1), (1, 1)],
-           'plus': [(1, 0), (2, 0), (2, 1), (3, 1), (3, 2), (2, 2), (2, 3), (1, 3), (1, 2), (0, 2), (0, 1), (1, 1)]}
+CORNERS = {'step': [(1, 0), (2, 0), (2, 3), (0, 3), (0, 1), (1, 1)]}
 # Usual size first; the further back, the rarer it is in the made-up drawings.
 SIZES = {
     'reactor': [(3, 3), (4, 4), (2, 2), (1, 1), (2, 3), (3, 2), (4, 3)], 'tank': [(3, 3), (2, 2), (1, 2), (2, 1), (1, 1), (2, 3), (4, 4), (4, 3)],
@@ -155,10 +151,18 @@ SIZES = {
     'cannon': [(2, 3), (1, 2), (1, 4), (1, 3), (2, 2), (1, 1), (3, 2), (3, 3)], 'laser': [(1, 3), (2, 2), (1, 1), (1, 1), (1, 2), (2, 3), (1, 4), (3, 3)],
     'area': [(2, 2), (3, 2), (1, 4), (1, 3), (1, 1), (3, 3), (1, 2)],
     'reactiveArmour': [(2, 2), (3, 3), (1, 1), (4, 4), (2, 3)], 'shieldGenerator': [(2, 2), (3, 3), (1, 1), (2, 3), (3, 2)],
-    'antimatter': [(3, 3, 'plus')], 'rangeExtender': [(2, 2), (3, 3), (2, 3), (2, 3, 'step'), (3, 2), (2, 4)],
-    'shotgun': [(2, 3), (3, 3), (2, 4), (3, 4), (2, 5), (4, 4)], 'torpedo': [(1, 2), (2, 4), (1, 3), (2, 3), (1, 4), (2, 2), (3, 4)],
+    'rangeExtender': [(2, 2), (3, 3), (2, 3), (2, 3, 'step'), (3, 2), (2, 4)],
+    'shotgun': [(1, 3), (2, 3), (3, 3), (1, 4), (2, 4), (3, 4), (2, 5), (4, 4)], 'torpedo': [(1, 2), (2, 4), (1, 3), (2, 3), (1, 4), (2, 2), (3, 4)],
     'aimingUnit': [(1, 1), (2, 2), (1, 2), (3, 3), (2, 1), (2, 3), (3, 2), (3, 1)], 'reloader': [(2, 2), (1, 1), (3, 3)], 'amplifier': [(2, 2), (1, 1), (3, 3)],
 }
+# A part may have any size, so every symbol is also shown in every box the game has for it, small ones most: a first ship has no others.
+# Reactors in narrow boxes were missing once, and nearly every first drawing was misread.
+ANY = {k: [(w, h) for w in range(1, 6) for h in range(1, 6) if max(w, h) <= 4 * min(w, h) and fits(k, w, h)] for k in SYMBOLS}
+OFTEN = {k: np.array([1 / (w * h) for w, h in v]) / sum(1 / (w * h) for w, h in v) for k, v in ANY.items()}
+# In a wide box these are often drawn lying, along the box.
+LYING = ('tank', 'armouredTank')
+# What every ship is made of. Shown more often, because a doubtful symbol is far more likely to be one of these.
+COMMON = ('reactor', 'tank', 'engine', 'armour', 'cannon', 'rocket')
 
 
 def curve(pts, rnd, shake):
@@ -183,12 +187,18 @@ class Sheet:
     def __init__(self, rnd, size=14):
         self.rnd, self.size = rnd, size
         self.img = np.zeros((size * S, size * S), np.uint8)
-        self.pen = max(2, int(round(S * rnd.uniform(.05, .17))))
+        self.pen = max(2, int(round(S * (rnd.uniform(.05, .17) if rnd.random() < .5 else rnd.uniform(.05, .09)))))     # most pens are thin on 8 mm squares
         self.boxes, self.repeated = [], []
         used, sloppy = np.zeros((size, size), bool), rnd.uniform(.01, .1)
         for _ in range(160): self._block(used, sloppy)
         for _ in range(3):  # hull lines
             a = rnd.uniform(0, size, 2); self._draw([tuple(a), tuple(a + rnd.normal(0, 4, 2))])
+        # Most of them start at the corner of a box and run on slanted or along the squares, where they look like the border of a box that isn't there.
+        for _ in range(int(rnd.integers(0, 9))):
+            _, x, y, w, h, *_ = self.boxes[rnd.integers(len(self.boxes))]
+            a = np.array([x + w * rnd.integers(0, 2), y + h * rnd.integers(0, 2)]) + rnd.normal(0, .06, 2); q = rnd.uniform(0, 6.3) if rnd.random() < .7 else rnd.integers(0, 4) * np.pi / 2
+            b = a + rnd.uniform(1, 4) * np.array([np.cos(q), np.sin(q)])
+            for _ in range(2 if rnd.random() < .3 else 1): self._draw([tuple(a + rnd.normal(0, .04, 2)), tuple(b + rnd.normal(0, .08, 2))])
         self.ink = self._pen_look()
 
     def _draw(self, pts, shake=.015):
@@ -206,9 +216,12 @@ class Sheet:
     def _block(self, used, sloppy):
         rnd = self.rnd
         kind, turn = FORMS[rnd.integers(1, len(FORMS) - 1)] if rnd.random() < .93 else 'none', 0
+        if rnd.random() < .15: kind = str(rnd.choice(COMMON))
         if rnd.random() < .07: kind = str(rnd.choice(list(TURNS))); turn = int(rnd.choice(TURNS[kind]))
         opts = SIZES.get(kind, [(1, 1), (2, 2), (3, 3), (1, 3), (2, 1)])
         w, h, *shape = opts[min(int(rnd.exponential(1.8)), len(opts) - 1)]
+        if kind in ANY and rnd.random() < .4: w, h = ANY[kind][rnd.choice(len(ANY[kind]), p=OFTEN[kind])]; shape = []
+        if turn and kind in LYING and w < h: w, h = h, w                # turned the other way it would look like one that lies
         if turn % 2: w, h = h, w
         if kind == 'none' and rnd.random() < .15: shape = [str(rnd.choice(list(SHAPES)))]; w, h = len(SHAPES[shape[0]][0]), len(SHAPES[shape[0]])
         x, y = int(rnd.integers(1, self.size - w)), int(rnd.integers(1, self.size - h))
@@ -248,6 +261,7 @@ class Sheet:
 
     def _symbol(self, kind, turn, box):
         rnd, (x, y, w, h, *shape) = self.rnd, box
+        if kind in LYING and not turn and w > h and rnd.random() < .6: turn = 1
         lean = rnd.normal(0, .1)
         # Weapon symbols are often drawn once in every square instead of once in the box.
         often = {'missile': .75, 'C': .6, 'L': .6, 'S': .6, 'M': .15, 'cannon': .3, 'laser': .3, 'rocket': .4, 'area': .3, 'torpedo': .2}.get(kind, 0)
@@ -266,9 +280,9 @@ class Sheet:
         free = .28
         px = x + w / 2 + rnd.normal(0, .055) * w + rnd.uniform(-free, free) * (w - sw)
         py = y + h / 2 + rnd.normal(0, .055) * h + rnd.uniform(-free, free) * (h - sh)
-        if kind in ('antimatter', 'shieldGenerator') or shape: sw, sh = w, h; px, py = x + w / 2, y + h / 2
+        if kind == 'shieldGenerator' or shape: sw, sh = w, h; px, py = x + w / 2, y + h / 2
         else:
             k = rnd.uniform(.5, 1.08) if min(w, h) > 1 else rnd.uniform(.8, 1.08); sw *= k; sh *= k
-        tilt = rnd.normal(0, .12) if kind not in ('antimatter', 'rangeExtender', 'tank') else rnd.normal(0, .04)
+        tilt = rnd.normal(0, .12) if kind not in ('rangeExtender', 'tank') else rnd.normal(0, .04)
         for st in spin(strokes(kind, rnd, sw / sh if turn % 2 else sh / sw), turn):
             self._draw([(px + (u - .5 - (lean + tilt) * (v - .5)) * sw, py + (v - .5 + tilt * (u - .5)) * sh) for u, v in st], .01)

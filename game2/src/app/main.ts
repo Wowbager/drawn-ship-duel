@@ -1,4 +1,5 @@
 import './styles/base.css';
+import { hangGlass } from './glass/index.ts';
 import { keepFull } from './full-screen.ts';
 import { Router, type Loader } from './router.ts';
 import { findServer } from './server.ts';
@@ -16,7 +17,7 @@ const load: Loader = (name) => {
 
 async function start() {
   const asked = findServer(), store = await openStore(), toast = makeToast();
-  const app: App = { go: (r, how) => void router.go(r, how), back: (r) => router.back(r), store, server: null, asked, toast };
+  const app: App = { go: (r, how) => void router.go(r, how), from: () => router.from(), store, server: null, asked, toast };
   let answered = 0;
   void asked.then((s) => { app.server = s; answered = performance.now(); });
 
@@ -36,6 +37,7 @@ async function start() {
   });
   system.addEventListener('change', motion);
   motion();
+  hangGlass(store);
   keepFull(store);
 
   const router = new Router(document.getElementById('screen')!, app, load, async (r) => {

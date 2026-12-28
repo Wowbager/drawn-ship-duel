@@ -8,6 +8,8 @@ export const MATERIALS: Record<Material, MaterialLook> = {
   fire: { glow: 0xff7a2a, hot: 0xffd9a8, sparks: 0xffc890 },
   electricity: { glow: 0xa9cdf0, hot: 0xf6faff, sparks: 0xffc890 },
   acid: { glow: 0x9be35a, hot: 0xe2f7c8, sparks: 0x9be35a },
+  // Energy torpedoes. Not orange, so that nobody takes one for a flare or a flame.
+  plasma: { glow: 0xa45cff, hot: 0xeedcff, sparks: 0xcfa8ff },
   // A field has no colour of its own: it shows its owner's.
   field: { glow: 0xffffff, hot: 0xffffff, sparks: 0xffffff },
 };

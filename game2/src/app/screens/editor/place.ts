@@ -2,16 +2,10 @@
  * Parts and the fields they stand on. A part always fills its field and never changes the field's size. With a fold both sides change together. Pure, like blocks.ts.
  */
 import { canTurn, pointed } from '../../../core/ship/aiming.ts';
-import { cellsOf, isEmpty, SHAPES, type Block, type ShipDesign, type SymbolId } from '../../../core/ship/design.ts';
+import { isEmpty, type Block, type ShipDesign, type SymbolId } from '../../../core/ship/design.ts';
 import { mirrorBlock, twinBlock, type Fold } from '../../../core/ship/mirror.ts';
 import { middleOf, misfit, overlaps, type Done, type Result } from './blocks.ts';
 
-const field = (x: number, y: number, w = 1, h = 1): Block => ({ symbol: 'empty', x, y, w, h });
-/** The field a part leaves. A shaped one leaves its squares when neighbours stand in its corners. */
-function leftBy(b: Block, others: readonly Block[]): Block[] {
-  const whole = field(b.x, b.y, b.w, b.h);
-  return SHAPES[b.symbol] && overlaps([whole, ...others]) ? cellsOf(b).map(([x, y]) => field(x, y)) : [whole];
-}
 const tooSmall = (b: Block) => `${misfit(b)} This field is ${b.w} by ${b.h}.`;
 /** The part on another symbol's field, still pointing the same way if it can. */
 const instead = (b: Block, symbol: SymbolId): Block => { const { weak: _, ...rest } = b, n = { ...rest, symbol }; return canTurn(n) ? n : pointed(n, 'forward'); };
@@ -26,9 +20,8 @@ export function place(d: ShipDesign, i: number, symbol: SymbolId, fold: Fold = n
 
 /** The part goes, its field stays. */
 export function takeOut(d: ShipDesign, i: number, fold: Fold = null): Done {
-  const gone = new Set([i, twinBlock(d, i, fold) ?? i]), more: Block[] = [];
-  const blocks = d.blocks.map((b, k) => { if (!gone.has(k) || isEmpty(b)) return b; const [first, ...rest] = leftBy(b, d.blocks.filter((_, n) => n !== k)); more.push(...rest); return first; });
-  return { design: { ...d, blocks: [...blocks, ...more] }, at: i };
+  const gone = new Set([i, twinBlock(d, i, fold) ?? i]);
+  return { design: { ...d, blocks: d.blocks.map((b, k): Block => (gone.has(k) && !isEmpty(b) ? { symbol: 'empty', x: b.x, y: b.y, w: b.w, h: b.h } : b)) }, at: i };
 }
 
 /** Moves a part to another field. What stood there takes its old one. The fields stay as they are, so both parts may become stronger or weaker. */

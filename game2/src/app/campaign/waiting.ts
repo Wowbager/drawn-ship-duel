@@ -5,5 +5,5 @@ import type { Route } from '../types.ts';
 let mission: Mission | null = null;
 export const waitingFor = () => mission;
 /** Where a player with a ship goes next, in words and as a place. */
-export const wayOn = (p: Progress): { label: string; route: Route } => (mission && isOpen(p, mission) ? { label: `Back to ${mission.name}`, route: { screen: 'ready', mission: mission.id } } : { label: 'Choose a fight', route: { screen: 'campaign' } });
+export const wayOn = (p: Progress): { label: string; route: Route } => (mission && isOpen(p, mission) ? { label: `Back to ${mission.name}`, route: { screen: 'ready', mission: mission.id } } : { label: 'Go to the map', route: { screen: 'campaign' } });
 export const waitFor = (m: Mission | null) => { mission = m; };

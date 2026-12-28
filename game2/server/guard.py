@@ -13,6 +13,7 @@ PHOTO, HANDOFF, OTHER = 15_000_000, 4_000_000, 300_000        # bytes
 SECONDS = 60                                                   # for a whole request to arrive
 UPLOADS = 3                                                    # large ones on their way at once, per caller. More than one, because a phone tries again when the connection drops
 SMALL = 12                                                     # the same for small ones
+DRAINED = 5                                                    # refused requests whose rest is still read, per caller. The others are cut off, or slow ones would use up all connections
 ROOM = 100_000_000                                             # bytes of all requests that are being received or worked on
 
 SLOW_DOWN = 'That was a lot at once. Please wait a minute.'
@@ -39,9 +40,11 @@ def caller(scope):
 class Guard:
     """Refuses requests that come too often, or are too large or too slow, before they fill the memory, and sets a few safe headers."""
 
-    def __init__(self, app, scans_per_minute, room=ROOM):
-        self.app, self.room, self.used, self.now = app, room, 0, Counter()
+    def __init__(self, app, scans_per_minute, room=ROOM, chores=None):
+        """`chores` is a list of what has to be done once in a while; forgetting callers is added to it."""
+        self.app, self.room, self.used, self.now, self.draining = app, room, 0, Counter(), Counter()
         self.photos, self.taps, self.codes = Pace(scans_per_minute, 12), Pace(120, 60), Pace(20, 20)
+        if chores is not None: chores += [p.tidy for p in (self.photos, self.taps, self.codes)]
 
     def _allows(self, path, who):
         return (self.photos if _photo(path) else self.codes if path == '/api/handoffs' else self.taps).allows(who)
@@ -61,8 +64,9 @@ class Guard:
         size = dict(scope['headers']).get(b'content-length', b'0')
         async def refuse(text, code, after=None, unread=True):
             # Browsers only see the answer when they got rid of the body first. It is thrown away, so it costs nothing.
-            if unread:
-                with contextlib.suppress(TimeoutError):
+            if unread and self.draining[who] < DRAINED:
+                self.draining[who] += 1
+                try:
                     async with asyncio.timeout(20):
                         got = 0
                         while got <= most:
@@ -70,6 +74,10 @@ class Guard:
                             if m['type'] == 'http.disconnect': return
                             got += len(m.get('body', b''))
                             if not m.get('more_body'): break
+                except TimeoutError: pass
+                finally:
+                    self.draining[who] -= 1
+                    if not self.draining[who]: del self.draining[who]
             await JSONResponse({'detail': text}, code, {'Connection': 'close', **({'Retry-After': str(after)} if after else {})})(scope, receive, answer)
         if not size.isdigit() or int(size) > most: return await refuse('That is too large to send.', 413, unread=False)
         if self.now[kind] >= (UPLOADS if large else SMALL): return await refuse(SLOW_DOWN, 429, 5)

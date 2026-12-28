@@ -22,7 +22,7 @@
   /* Bars in battle. */
   --shield: #6fb7d6; --armour: #9fb3b6; --energy: #8fb86a;
   /* One for each material. */
-  --metal: #b9c4d6; --crystal: #7fd8ff; --isotopes: #b6e07a; --plasma: #d79bff; --antimatter: #ff8fb1;
+  --metal: #b9c4d6; --crystal: #7fd8ff; --isotopes: #b6e07a; --plasma: #d79bff;
   --bevel: var(--edge) var(--edge-dark) var(--edge-dark) var(--edge);
   --font: 'VT323', 'Courier New', monospace;
   --big: 1.55em; --mid: 1.17em; --small: .86em;
@@ -32,10 +32,17 @@
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--space); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--bar) var(--hole); }
-body { margin: 0; min-height: 100dvh; color: var(--text); font: clamp(21px, 1.1vw + 12px, 26px)/1.05 var(--font); overflow-wrap: break-word; }
+body { margin: 0; min-height: 100dvh; color: var(--text); font: clamp(21px, 1.1vw + 12px, 26px)/1.05 var(--font); overflow-wrap: break-word; -webkit-user-select: none; user-select: none; }
+/* It is a game, not a page: only what somebody may want to copy can be marked. */
+input, textarea, .can-copy { -webkit-user-select: text; user-select: text; }
 /* Space behind every screen, and the worn glass in front of it. */
-body::before { content: ''; position: fixed; z-index: -1; inset: 0; background: url(./img/space.jpg) center / cover; }
-[data-worn] body::after { content: ''; position: fixed; z-index: 40; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0002 2px 4px), radial-gradient(ellipse at center, transparent 78%, #0004), url(./img/glass.webp) right top / cover; opacity: .55; }
+html::before { content: ''; position: fixed; z-index: -1; inset: 0; background: url(./img/space.jpg) center / cover; }
+[data-worn] body::after { content: ''; position: fixed; z-index: 40; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0002 2px 4px), radial-gradient(ellipse at center, transparent 78%, #0004); opacity: .55; }
+/* The scratches the glass came with. They fade as the player's own marks come (glass/). */
+[data-worn] body::before { content: ''; position: fixed; z-index: 40; inset: 0; pointer-events: none; background: url(./img/glass.webp) right top / cover; opacity: calc(.55 * var(--wear, 1)); }
+.glass { position: fixed; z-index: 40; inset: 0; overflow: hidden; pointer-events: none; opacity: .6; }
+.glass canvas { position: absolute; translate: -50% -50%; transition: opacity .6s; }
+html:not([data-worn]) .glass { display: none; }
 button, input, select, textarea { font: inherit; color: inherit; border-radius: 0; }
 button { cursor: pointer; touch-action: manipulation; }
 h1, h2, h3, h4, p, figure, dl, dd, ul, ol, fieldset { margin: 0; }
@@ -58,9 +65,11 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 #screen[aria-busy=true]::before { content: ''; position: fixed; z-index: 60; inset: 0 0 auto; height: 4px; background: var(--hot); transform-origin: left; animation: line 2.5s .35s ease-out both; }
 @keyframes line { from { scale: 0 1; } to { scale: .9 1; } }
 
-/* A screen of the game: a room that fills the window, and the dock below it. Nothing scrolls but the lists inside. */
-.deck { position: relative; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); width: 100%; height: 100dvh; overflow: hidden; }
-.deck > .room { position: relative; min-width: 0; min-height: 0; padding: calc(var(--safe-top) + var(--gap)) calc(var(--safe-right) + var(--gap)) var(--gap) calc(var(--safe-left) + var(--gap)); }
+/* A screen of the game: the bar at the top, a room that fills the window, and the places below it. Nothing scrolls but the lists inside. */
+.deck { position: relative; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); width: 100%; height: 100dvh; overflow: hidden; }
+.deck > .room { grid-row: 2; position: relative; min-width: 0; min-height: 0; padding: calc(var(--safe-top) + var(--gap)) calc(var(--safe-right) + var(--gap)) var(--gap) calc(var(--safe-left) + var(--gap)); }
+/* The bars keep clear of the edges of the phone, so the room between them doesn't have to. */
+.deck > .top ~ .room { --safe-top: 0px; } .deck > .top ~ .room:last-child { margin-bottom: var(--safe-bottom); }
 /* Ships that move about behind the windows. */
 .flight { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* A page to read, which scrolls as a whole. */
@@ -135,21 +144,29 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 .plated { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-width: 0; min-height: 0; }
 .plated canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
 
-/* The bar at the bottom. In the campaign its left end is the same on every screen. */
-.dock { position: relative; z-index: 6; display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 9px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 9px) calc(var(--safe-left) + 16px); background: #10191dee; border-top: 3px solid var(--edge); }
-.dock nav, .dock .acts { display: flex; align-items: center; gap: 10px; }
-.dock .acts { flex: 1; justify-content: flex-end; min-width: 0; }
-.dock .acts .button { padding-inline: 18px; }
-.dock .acts .main { min-width: min(240px, 40vw); font-size: 1.17em; }
-/* Two lines at most, and never higher than the bar. */
-.dock .acts .main small { display: block; font-size: .74em; color: inherit; }
-.dock .acts .word { white-space: nowrap; }
-.dock .acts > .push { margin-right: auto; }
-/* A small window that opens above the button in the dock that called for it. */
-/* Named this closely because screens place the windows in their rooms, and must not move this one. */
-.deck .dock .pop.window { position: absolute; z-index: 7; bottom: calc(100% + 9px); width: min(360px, calc(100vw - 24px)); height: auto; max-height: calc(100dvh - 90px); padding: 0 14px 14px; overflow: auto; }
-.pop li { display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; }
-.pop .unknown { color: var(--faint); }
+/* The bar at the top: one step back and the title on the left, what every screen has on the right. */
+.top { grid-row: 1; position: relative; z-index: 8; display: flex; align-items: center; gap: 14px; min-height: 60px; padding: calc(var(--safe-top) + 5px) calc(var(--safe-right) + 16px) 5px calc(var(--safe-left) + 16px); background: #10191dee; border-bottom: 3px solid var(--edge); }
+.top h1 { flex: 1; min-width: 0; font-size: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .button { min-height: 46px; padding-inline: 12px; gap: 6px; }
+.top .icon svg { display: block; width: 22px; height: 22px; }
+.top .back-to { flex: none; } .top .back-to .button { padding-left: 6px; }
+.top .always { flex: none; display: flex; gap: 8px; } .top .always .icon { display: none; }
+
+/* The bar at the bottom: places and nothing else. */
+.places { grid-row: 3; position: relative; z-index: 6; padding: 7px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 7px) calc(var(--safe-left) + 16px); background: #10191dee; border-top: 3px solid var(--edge); }
+.places nav { display: flex; gap: 10px; }
+.places .button { min-width: 130px; }
+
+/* The buttons of a window stand at its bottom right, the main one last. */
+.feet { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: auto; padding-top: 12px; }
+.feet .main { min-width: min(200px, 100%); font-size: 1.12em; }
+.feet .main small { display: block; font-size: .74em; color: inherit; }
+.feet:empty { display: none; }
+.lesson-head { display: flex; align-items: center; gap: 14px; min-height: 44px; } .lesson-head .button { min-height: 44px; }
+.marks { flex: 1; display: flex; gap: 6px; } .marks i { flex: 1; max-width: 44px; height: 9px; border: 1px solid var(--edge); } .marks .on { background: var(--hot); border-color: var(--hot); }
+
+/* A small window that opens below the button that called for it. */
+.deck > .pop.window { position: absolute; z-index: 7; width: min(360px, calc(100vw - 24px)); height: auto; padding: 0 14px 14px; overflow: auto; }
 
 .dialog { width: min(500px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); padding: 0; border: 3px solid; border-color: var(--bevel); background: var(--win); color: var(--text); overflow: auto; }
 .dialog::backdrop { background: #020405b8; }
@@ -158,12 +175,12 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 .dialog h2 { white-space: normal; }
 .dialog-body { display: grid; gap: 10px; }
 .licences { width: min(760px, calc(100vw - 20px)); }
-.licences pre { max-height: 55dvh; margin: 0; padding: 8px 10px; background: var(--hole); font: inherit; font-size: var(--small); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.licences pre { max-height: 55dvh; margin: 0; padding: 8px 10px; background: var(--hole); font: inherit; font-size: var(--small); white-space: pre-wrap; overflow-wrap: anywhere; }
 .dialog-choices { display: grid; gap: 8px; margin-top: 18px; animation: ready .2s var(--wait, 0s) both; }
 @keyframes ready { from { opacity: .35; } }
 
-/* At the top: what to press next stands at the bottom and on the right. Only a message with a button of its own can be pressed, the others let everything through. */
-.toasts { position: fixed; z-index: 50; left: 50%; top: calc(var(--safe-top) + 8px); translate: -50%; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 20px); pointer-events: none; }
+/* In the empty middle of the bar at the top: what to press next stands at the bottom and on the right. Only a message with a button of its own can be pressed, the others let everything through. */
+.toasts { position: fixed; z-index: 50; left: 50%; top: calc(var(--safe-top) + 6px); translate: -50%; display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 20px); pointer-events: none; }
 .toast { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 14px; background: var(--bar); color: #fff; border: 3px solid; border-color: #8fb0b5 var(--edge-dark) var(--edge-dark) #8fb0b5; animation: rise .2s steps(4); }
 .toast:has(button) { pointer-events: auto; }
 .toast button { min-height: 40px; padding: 4px 10px; border: 0; background: none; color: #ffd9b0; text-decoration: underline; text-underline-offset: 4px; }
@@ -171,19 +188,21 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 
 [data-calm] *, [data-calm] ::before, [data-calm] ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 
-/* Phones held upright: the way on stands above the places to go, so that the lower left corner stays the same. */
-@media (max-width: 760px) {
-  .dock { flex-wrap: wrap; min-height: 0; gap: 7px; padding: 7px calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 7px) calc(var(--safe-left) + 8px); }
-  .dock nav { order: 2; flex: 1 1 100%; gap: 7px; }
-  .dock nav .button { flex: 1; padding-inline: 6px; }
-  .dock .acts { flex: 1 1 100%; gap: 7px; }
-  .dock .acts:empty { display: none; }
-  .dock .acts .button { flex: 1 1 auto; padding-inline: 10px; }
-  .dock .acts .main { flex: 3 1 auto; min-width: 0; }
+/* Phones: the same areas, only smaller. Help and Settings become signs. */
+@media (max-width: 760px), (max-height: 480px) {
+  .top { min-height: 0; gap: 10px; padding: calc(var(--safe-top) + 4px) calc(var(--safe-right) + 8px) 4px calc(var(--safe-left) + 8px); }
+  .top h1 { font-size: 1.15em; }
+  .top .button { min-height: 44px; } .top .always { gap: 6px; } .top .always .button { width: 46px; padding: 0; } .top .always .icon { display: block; } .top .always .word { display: none; }
+  .places { padding: 5px calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 5px) calc(var(--safe-left) + 8px); }
+  .places nav { gap: 7px; } .places .button { flex: 1; min-width: 0; padding-inline: 6px; }
+  .feet { gap: 7px; padding-top: 8px; } .feet .button { flex: 1 1 auto; padding-inline: 10px; } .feet .main { flex: 3 1 auto; min-width: 0; }
+  .toasts { top: calc(var(--safe-top) + 3px); }
 }
 /* Phones held sideways have no height to give away. */
 @media (max-height: 480px) {
   body { font-size: 20px; }
-  .dock { min-height: 56px; padding-block: 4px calc(var(--safe-bottom) + 4px); }
   .button, .row { min-height: 44px; }
+  .top { padding-block: calc(var(--safe-top) + 2px) 2px; border-bottom-width: 2px; }
+  .places { padding-block: 2px calc(var(--safe-bottom) + 2px); border-top-width: 2px; }
+  .top .button, .places .button { min-height: 40px; border-width: 2px; }
 }

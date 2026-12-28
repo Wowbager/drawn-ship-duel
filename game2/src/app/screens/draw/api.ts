@@ -56,6 +56,8 @@ const on = (p: Page, what: string) => `scans/${p.id}/${what}?v=${p.version}`;
 export const readPhoto = async (photo: Blob, how: Quiet): Promise<Scan> => (await ask('scans', { ...LONG, ...how, form: photoForm(photo) })).json();
 export const readCloseup = async (p: Page, photo: Blob, how: Quiet): Promise<Scan> => (await ask(on(p, 'closeup'), { ...LONG, ...how, form: photoForm(photo) })).json();
 export const turnPage = async (p: Page, how: Quiet): Promise<Scan> => (await ask(on(p, 'turn'), { ...LONG, ...how, method: 'POST' })).json();
+/** Reads the page again with one or with 2 by 2 printed squares as a square of the ship. */
+export const readSquares = async (p: Page, scale: 1 | 2, how: Quiet): Promise<Scan> => (await ask(on(p, 'squares'), { ...LONG, ...how, json: { scale } })).json();
 export const pagePicture = async (p: Page, how: Quiet): Promise<Blob> => (await ask(on(p, 'page.jpg'), how)).blob();
 /** The server only knows its own symbols; to it an empty box is just a box. */
 const plain = <B extends { symbol?: string }>(b: B) => { if (b.symbol !== 'empty') return b; const { symbol: _, ...box } = b; return box; };

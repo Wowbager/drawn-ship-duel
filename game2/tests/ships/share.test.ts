@@ -25,6 +25,11 @@ test('codes from the first version still open', async () => {
   assert.deepEqual(await decodeShip('AT-uC0vDpHRoZSDwn5qAAyyQCxIREgAEAwAABgEEAACKBWOWAZQKnwYA'), {"version":2,"name":"Käthe 🚀","hull":[[[0,0],[3.25,-0.5],[4,6],[0,6]]],"blocks":[{"symbol":"shotgun","x":0,"y":0,"w":2,"h":3,"side":"left"},{"symbol":"area","x":2,"y":0,"w":2,"h":2,"weak":true},{"symbol":"rangeExtender","x":0,"y":3,"w":2,"h":3}]});
   assert.deepEqual(await decodeShip('Ah3CwQmAMBAEwL3NJdxHku3MHsSHILaiH1HwY1mWI4SZ5yzjvE3LOtQKEiAjIsxkJkmtSaRZyZ46hwPeEZaPhD19jltvAS79'), {"version":2,"name":"Pencil","hull":[[[2,0],[0,3],[0,14],[4,14],[4,3]]],"blocks":[{"symbol":"missile","x":1,"y":2,"w":1,"h":2},{"symbol":"missile","x":2,"y":2,"w":1,"h":2},{"symbol":"reactor","x":1,"y":4,"w":2,"h":2},{"symbol":"tank","x":0,"y":4,"w":1,"h":2},{"symbol":"tank","x":3,"y":4,"w":1,"h":2},{"symbol":"reactor","x":0,"y":6,"w":2,"h":2},{"symbol":"reactor","x":2,"y":6,"w":2,"h":2},{"symbol":"tank","x":0,"y":8,"w":2,"h":2},{"symbol":"tank","x":2,"y":8,"w":2,"h":2},{"symbol":"engine","x":0,"y":10,"w":2,"h":1},{"symbol":"engine","x":2,"y":10,"w":2,"h":1},{"symbol":"engine","x":0,"y":11,"w":2,"h":2},{"symbol":"engine","x":2,"y":11,"w":2,"h":2}]});
 });
+test('a link to a ship with an antimatter reactor opens with reactors on the same squares', async () => {
+  const d = await decodeShip('AzhyA09sZAMBAhMiAAEAAAAEAAMBBAAAoAYAALAJnwYA');
+  assert.deepEqual(d.blocks, [{ symbol: 'reactor', x: 1, y: 2, w: 1, h: 3 }, { symbol: 'reactor', x: 0, y: 3, w: 1, h: 1 }, { symbol: 'reactor', x: 2, y: 3, w: 1, h: 1 }, { symbol: 'tank', x: 0, y: 2, w: 1, h: 1 }, { symbol: 'torpedo', x: 0, y: 0, w: 1, h: 2 }]);
+  assert.deepEqual(parseDesign(d), d);
+});
 test('works without compression, too', async () => {
   const had = globalThis.CompressionStream;
   // @ts-expect-error an old browser

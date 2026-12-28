@@ -1,7 +1,7 @@
 /** What everything sounds like: dull and mechanical, like an old ship heard through its own hull. */
 import type { Hiss, Mixer, Tone } from './mixer.ts';
 
-export type SoundId = 'cannon' | 'shotgun' | 'web' | 'laser' | 'rocket' | 'torpedo' | 'opened' | 'hit' | 'shield' | 'crash' | 'blast' | 'destroyed' | 'win' | 'lose' | 'draw' | 'press' | 'go';
+export type SoundId = 'cannon' | 'shotgun' | 'web' | 'laser' | 'rocket' | 'torpedo' | 'opened' | 'hit' | 'shield' | 'crash' | 'blast' | 'shockwave' | 'destroyed' | 'win' | 'lose' | 'draw' | 'press' | 'go';
 type Recipe = { parts: (size: number) => (Tone | Hiss)[]; /** Milliseconds before the same sound may start again. Many ships firing at once would drown everything else. */ gap: number };
 
 /** `size` is 1 for the usual one: a larger weapon or explosion is deeper and longer. */
@@ -17,6 +17,8 @@ export const RECIPES: Record<SoundId, Recipe> = {
   shield: { gap: 70, parts: () => [{ type: 'sine', from: 940, to: 620, seconds: 0.14, loud: 0.2 }, { type: 'sine', from: 1420, to: 1200, seconds: 0.1, loud: 0.1 }] },
   crash: { gap: 120, parts: (s) => [{ filter: 'bandpass', from: 700, to: 180, q: 2, seconds: 0.3 * s, loud: 0.6 }, { type: 'square', from: 95, to: 40, seconds: 0.22 * s, loud: 0.16 }] },
   blast: { gap: 60, parts: (s) => [{ filter: 'lowpass', from: 1500 / s, to: 90, seconds: 0.3 + 0.22 * s, loud: 0.6 }, { type: 'sine', from: 120 / s, to: 34, seconds: 0.25 + 0.15 * s, loud: 0.45 }] },
+  // A torpedo goes off: a deep drop, and air that rushes outwards after it.
+  shockwave: { gap: 60, parts: (s) => [{ type: 'sine', from: 260 / s, to: 30, seconds: 0.3 + 0.2 * s, loud: 0.6 }, { filter: 'bandpass', from: 300, to: 1900 / s, q: 1.4, seconds: 0.26 + 0.16 * s, loud: 0.42, attack: 0.05 }] },
   destroyed: { gap: 150, parts: (s) => [{ filter: 'lowpass', from: 2400, to: 60, seconds: 0.9 + 0.5 * s, loud: 0.95 }, { type: 'sine', from: 110, to: 26, seconds: 0.8 + 0.4 * s, loud: 0.8 }, { filter: 'bandpass', from: 900, to: 200, q: 3, seconds: 0.7, loud: 0.3, after: 0.16 }] },
   win: { gap: 0, parts: () => [262, 330, 392, 523].map((f, i): Tone => ({ type: 'triangle', from: f, seconds: i === 3 ? 0.7 : 0.22, loud: 0.26, after: 0.75 + i * 0.13 })) },
   lose: { gap: 0, parts: () => [294, 233, 175].map((f, i): Tone => ({ type: 'triangle', from: f, to: f * 0.96, seconds: i === 2 ? 0.9 : 0.3, loud: 0.26, after: 0.75 + i * 0.22 })) },

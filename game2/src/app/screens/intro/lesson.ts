@@ -1,18 +1,20 @@
-/** The first flight, one small thing at a time. Watches what the player does and says what to try next. */
+/** The first flight, one small thing at a time. Watches what the player does and says what to try next. Many don't read, so every step is only a few words, and the screen shows the rest: which key, which bar, how far. */
 import type { BattleState, ShipState } from '../../../core/battle/types.ts';
 
 export const LESSONS = ['turn', 'push', 'fire', 'empty', 'refill', 'fight'] as const;
 export type LessonId = (typeof LESSONS)[number];
 
 const WORDS: Record<Exclude<LessonId, 'fight'>, [keys: string, touch: string]> = {
-  turn: ['This is your ship. Turn it with the left and right arrow keys.', 'This is your ship. Drag your thumb up or down, and it turns that way.'],
-  push: ['Good. Now hold the up arrow to push.', 'Good. Now drag further to push.'],
-  fire: ['You keep gliding, like on ice. Now hold space to fire.', 'You keep gliding, like on ice. Now hold Fire to shoot.'],
-  empty: ['Firing uses energy, the lowest bar on the left. Keep going until it is empty.', 'Firing uses energy, the lowest bar on the left. Keep going until it is empty.'],
-  refill: ['Empty. Let go of space, and wait for it to fill up again.', 'Empty. Let go of Fire, and wait for it to fill up again.'],
+  turn: ['Turn left and right.', 'Drag up or down to turn.'],
+  push: ['Hold to fly forward.', 'Drag further to fly forward.'],
+  fire: ['Hold space to fire.', 'Hold Fire to shoot.'],
+  empty: ['Keep firing until your energy is gone.', 'Keep firing until your energy is gone.'],
+  refill: ['Let go. Your energy comes back.', 'Let go. Your energy comes back.'],
 };
 /** Seconds. */
-const READ = 2.5;
+const READ = 1.5;
+/** What each step takes: radians, squares, shots, and the share of energy that counts as empty and as enough. */
+const TURN = 0.5, FLY = 7, SHOTS = 4, EMPTY = 0.12, FULL = 0.5;
 const share = (s: ShipState) => s.energy / s.stats.energy;
 
 export class Lesson {
@@ -34,12 +36,17 @@ export class Lesson {
     if (me.controls.thrust > 0) this.flown += Math.hypot(me.vx, me.vy) * dt;
     this.shots += state.events.filter((e) => e.kind === 'fired' && e.ship === me.index).length;
     // Every sentence stays long enough to be read, however quick the player is.
-    if (t - this.began < READ) { /* wait */ } else if (this.at === 'turn' && this.turned > 0.5) this.next();
-    else if (this.at === 'push' && this.flown > 7) this.next();
-    else if (this.at === 'fire' && this.shots >= 4) this.next();
-    else if (this.at === 'empty' && share(me) < 0.12) this.next();
-    else if (this.at === 'refill' && share(me) > 0.5) this.next();
+    if (t - this.began < READ) { /* wait */ } else if (this.at === 'turn' && this.turned > TURN) this.next();
+    else if (this.at === 'push' && this.flown > FLY) this.next();
+    else if (this.at === 'fire' && this.shots >= SHOTS) this.next();
+    else if (this.at === 'empty' && share(me) < EMPTY) this.next();
+    else if (this.at === 'refill' && share(me) > FULL) this.next();
     return this.at === 'fight' ? this.coach(me, foe, t) : WORDS[this.at][Number(touch)];
+  }
+  /** How much of this step is done, from 0 to 1. */
+  done(me: ShipState): number {
+    const n = { turn: this.turned / TURN, push: this.flown / FLY, fire: this.shots / SHOTS, empty: (1 - share(me)) / (1 - EMPTY), refill: share(me) / FULL, fight: 0 }[this.at];
+    return Math.max(0, Math.min(1, n));
   }
   private next() { this.began = this.since; this.at = LESSONS[LESSONS.indexOf(this.at) + 1]; }
 
@@ -54,7 +61,7 @@ export class Lesson {
     const say = !foe ? 'Got it.'
       : !this.hint ? 'Someone is coming. Aim your nose at the other ship and fire.'
       : hurt ? (fields ? 'That hurts. Its bubble only reaches a little way, so back off.' : 'That hurts. Keep moving, and don’t fly straight at it.')
-      : share(me) < 0.12 ? 'Out of energy. Fly away until the energy bar has filled up.'
+      : share(me) < 0.12 ? 'Out of energy. Fly away until it is back.'
       : reach && far > reach * 1.2 ? 'Get closer. Your shots don’t reach that far.'
       : fields && foe.bubble.some((b) => b > 0.2) ? 'Its bubble hurts up close. Shoot from outside it.'
       : 'Aim your nose at the other ship and fire.';

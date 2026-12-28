@@ -54,9 +54,9 @@ def pack(page):
     """A page as plain data of about a megabyte. The picture is ready to be sent as it is."""
     save = lambda kind, a, *how: cv2.imencode(kind, a, list(how))[1].tobytes()
     return {'picture': save('.jpg', page.flat, cv2.IMWRITE_JPEG_QUALITY, 90), 'ink': save('.png', np.round(page.ink * 255).astype(np.uint8), cv2.IMWRITE_PNG_COMPRESSION, 1),
-            'inside': save('.png', page.inside, cv2.IMWRITE_PNG_COMPRESSION, 1), 'step': page.step}
+            'inside': save('.png', page.inside, cv2.IMWRITE_PNG_COMPRESSION, 1), 'step': page.step, 'scale': page.scale}
 
 
 def unpack(p):
     load = lambda data, how: cv2.imdecode(np.frombuffer(data, np.uint8), how)
-    return Page(load(p['picture'], cv2.IMREAD_COLOR), load(p['ink'], cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255, load(p['inside'], cv2.IMREAD_GRAYSCALE), p['step'])
+    return Page(load(p['picture'], cv2.IMREAD_COLOR), load(p['ink'], cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255, load(p['inside'], cv2.IMREAD_GRAYSCALE), p['step'], p['scale'])

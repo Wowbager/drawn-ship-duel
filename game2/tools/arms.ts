@@ -6,7 +6,7 @@ import { levels } from '../src/core/ship/modifiers.ts';
 
 /** Directions of the arms on the right side for each level, in degrees: 0 is to the right, 90 the tail. The left side mirrors them; nose and tail are on the middle line. */
 export const FORMS: Record<1 | 2 | 3, number[][]> = { 1: [[0], [45]], 2: [[-35, 90], [30, 90]], 3: [[-45, 45], [-90, 0, 90]] };
-const isTank = (b: Block) => b.symbol === 'tank' || b.symbol === 'armouredTank', isReactor = (b: Block) => b.symbol === 'reactor' || b.symbol === 'antimatter', size = (b: Block) => b.w * b.h;
+const isTank = (b: Block) => b.symbol === 'tank' || b.symbol === 'armouredTank', isReactor = (b: Block) => b.symbol === 'reactor', size = (b: Block) => b.w * b.h;
 
 /** The line around connected squares, clockwise. Holes are left out. */
 function lineAround(cells: Set<string>): Point[] {

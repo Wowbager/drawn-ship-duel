@@ -1,5 +1,5 @@
 /** The shape of every symbol. Each is drawn once, whatever the size of its box, and never squashed until it reads as something else. */
-import { SHAPES, type SymbolId } from '../core/ship/design.ts';
+import type { SymbolId } from '../core/ship/design.ts';
 
 /** One pen stroke in paper squares, from the top-left corner of the box. Curves are drawn through their points, the rest has corners. */
 export type Line = { points: [x: number, y: number][]; curve?: boolean; dot?: boolean };
@@ -48,11 +48,6 @@ export function symbolIn(s: SymbolId, w: number, h: number): Line[] {
     case 'torpedo': { const r = small * 0.27, y = h * 0.13 + r; return [round(cx, y, r), { points: [[cx, y + r], [cx, h - Math.min(h * 0.14, small * 0.2)]] }]; }
 
     case 'reactor': return [box(0.22, 0.78)];
-    case 'antimatter': {
-      // One ring in the middle and one in each arm of the plus. In any other box they sit closer.
-      const r = small * 0.065, d = Math.min(w, h) / 3, arms: Pt[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-      return [round(cx, cy, r), ...arms.flatMap(([i, j]): Line[] => [round(cx + i * d, cy + j * d, r), { points: [[cx + i * r * 1.1, cy + j * r * 1.1], [cx + i * (d - r * 1.1), cy + j * (d - r * 1.1)]] }])];
-    }
     case 'tank': return [wide([[0.32, 0.2], [0.32, 0.8]]), wide([[0.68, 0.2], [0.68, 0.8]])];
     case 'armouredTank': return [wide([[0.18, 0.18], [0.18, 0.82]]), wide([[0.82, 0.18], [0.82, 0.82]]), diamond(0.24)];
     case 'armour': return [diamond(0.35)];
@@ -67,6 +62,3 @@ export function symbolIn(s: SymbolId, w: number, h: number): Line[] {
     case 'rangeExtender': return [wide([[0.24, 0.6], [0.31, 0.78], [0.52, 0.84], [0.71, 0.72], [0.76, 0.5], [0.76, 0.16]], true), wide([[0.62, 0.28], [0.76, 0.14], [0.9, 0.28]])];
   }
 }
-
-/** Whether the block's border follows its squares instead of its box. */
-export const isShaped = (b: { symbol: SymbolId; w: number; h: number }) => { const s = SHAPES[b.symbol]; return !!s && s.length === b.h && s[0].length === b.w; };

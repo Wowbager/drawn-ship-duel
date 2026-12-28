@@ -14,6 +14,6 @@ export async function credits(app: App) {
   if (what !== 'all') return;
   try {
     const { default: text } = await import('virtual:licences');
-    await dialog({ title: 'Licences', class: 'licences', body: h('pre', { class: 'scroll', tabindex: 0 }, text), choices: [{ value: 'close', label: 'Close', look: 'main' }] });
+    await dialog({ title: 'Licences', class: 'licences', body: h('pre', { class: 'scroll can-copy', tabindex: 0 }, text), choices: [{ value: 'close', label: 'Close', look: 'main' }] });
   } catch { app.toast('The licences could not be loaded. Try again in a moment.'); }
 }

@@ -9,6 +9,7 @@ import type { App, BattleRequest, Route, Screen } from '../../types.ts';
 import { dialog, h, isCalm, usesTouch, type Choice } from '../../ui.ts';
 import { BattleSound } from '../../../sound/index.ts';
 import { volume } from '../../pieces.ts';
+import { freshFight, keepGlass, markGlass } from '../../glass/index.ts';
 import { Clock } from './clock.ts';
 import { Hud } from './hud.ts';
 import { Input } from './input.ts';
@@ -20,8 +21,6 @@ const AFTERWARDS = 1.6, WAIT = 900;
 export type Extras = {
   /** While true, the other side does nothing. */
   hold?: () => boolean;
-  /** More for the row of buttons at the top. */
-  buttons?: HTMLElement[];
   /** Shown while paused instead of the usual way out. */
   leaveLabel?: string;
   /** Takes the place of the usual result box. Answer 'again' for another round; anything else means it has left by itself. */
@@ -38,7 +37,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   const pause = h('button', { type: 'button', class: 'button', onclick: () => { pause.blur(); void ask(); } }, 'Pause');
   const tip = h('p', { class: 'tip', role: 'status' });
   const hud = new Hud(request.names);
-  const el = h('main', { class: 'fight', 'aria-label': 'Fight' }, h('h1', { class: 'sr-only' }, `${request.names[0]} against ${request.names[1]}`), stage, field, knob, hud.el, tip, h('div', { class: 'keys' }, pause, extras.buttons), !request.watch && fire);
+  const el = h('main', { class: 'fight', 'aria-label': 'Fight' }, h('h1', { class: 'sr-only' }, `${request.names[0]} against ${request.names[1]}`), stage, field, knob, hud.el, tip, h('div', { class: 'keys' }, pause), !request.watch && fire);
   const left = () => app.store.recall<boolean>('battle.fireLeft') === true;
   el.toggleAttribute('data-fire-left', left());
 
@@ -57,7 +56,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     mine = request.watch ? null : state.ships.find((s) => s.team === 0)?.index ?? null;
     view.setCalm(isCalm());
     view.load(state, mine);
-    clock.reset(); input.clear(); sound.start();
+    clock.reset(); input.clear(); sound.start(); freshFight();
     since = 0; mode = 'fight'; ended = null;
     const fights = app.store.recall<number>('battle.count') ?? 0;
     const keys = request.watch || request.mode === 'intro' || fights >= 3 ? '' : usesTouch() ? 'Drag to steer, drag further to push. Hold Fire to shoot.' : 'Steer with the arrow keys, fire with space.';
@@ -84,8 +83,9 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     state.step(STEP);
     view.collect();
     sound.step(state, mine);
+    markGlass(state, mine);
     // At once, not when the result shows: a won star must be kept even if the player leaves before that.
-    if (state.winner !== null) ended ??= request.ended(state);
+    if (state.winner !== null && !ended) { ended = request.ended(state); keepGlass(app.store); }
     if (mine !== null && !state.ships[mine].alive && state.winner === null) {
       const next = state.ships.find((s) => s.team === 0 && s.alive);
       if (next) { mine = next.index; view.setPilot(mine); say(`That ship is lost. You now fly ${next.entrant.design.name}.`, 5); }
@@ -143,13 +143,14 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     mode = 'over';
     input.clear();
     if (extras.result) { if (await extras.result(state) === 'again' && !gone) restart(); return; }
-    const r = (ended ??= request.ended(state)), choices: Choice<'next' | 'again' | 'map' | 'leave'>[] = [];
-    if (r.next) choices.push({ value: 'next', label: r.next.label, look: 'main' });
-    choices.push({ value: 'again', label: request.watch ? 'Watch again' : 'Fight again', ...(!r.next && { look: 'main' }) });
+    const r = (ended ??= request.ended(state)), choices: Choice<'first' | 'next' | 'again' | 'map' | 'leave'>[] = [];
+    if (r.first) choices.push({ value: 'first', label: r.first.label, look: 'main' });
+    if (r.next) choices.push({ value: 'next', label: r.next.label, ...(!r.first && { look: 'main' }) });
+    choices.push({ value: 'again', label: request.watch ? 'Watch again' : 'Fight again', ...(!r.next && !r.first && { look: 'main' }) });
     if (!r.next) choices.push({ value: 'leave', label: leaveLabel }, ...toMap);
     const answer = await dialog({ title: r.title, body: r.body, choices, closable: false, wait: WAIT, class: 'result' });
     if (gone) return;
-    if (answer === 'again') restart(); else leave(answer === 'next' ? r.next!.route : answer === 'map' ? { screen: 'campaign' } : undefined);
+    if (answer === 'again') restart(); else leave(answer === 'first' ? r.first!.route : answer === 'next' ? r.next!.route : answer === 'map' ? { screen: 'campaign' } : undefined);
   }
   async function broken() {
     mode = 'over';
@@ -187,7 +188,15 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   const watcher = new ResizeObserver(resize);
   watcher.observe(el);
 
-  start();
+  function tidyUp() {
+    gone = true;
+    cancelAnimationFrame(handle);
+    keepGlass(app.store); stop.abort(); input.destroy(); sound.end(); watcher.disconnect(); unwatch(); view.destroy();
+    delete (window as { duel?: unknown }).duel;
+  }
+
+  // Without a first fight there is no screen that could be left later, so nothing may stay behind.
+  try { start(); } catch (e) { tidyUp(); throw e; }
   handle = requestAnimationFrame(frame);
   // For poking at a fight from the browser's console, and for our own checks in the browser.
   Object.assign(window, { duel: { get state() { return state; }, get mode() { return mode; }, get mine() { return mine; } } });
@@ -199,11 +208,6 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
       if (mode === 'asking') { swapping = true; document.querySelector<HTMLDialogElement>('dialog.paused[open]')?.close(); await asked; await Promise.resolve(); }
       return ask(true);
     },
-    leave() {
-      gone = true;
-      cancelAnimationFrame(handle);
-      stop.abort(); input.destroy(); sound.end(); watcher.disconnect(); unwatch(); view.destroy();
-      delete (window as { duel?: unknown }).duel;
-    },
+    leave: tidyUp,
   };
 }

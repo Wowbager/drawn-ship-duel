@@ -1,4 +1,4 @@
-/** How far the player is, and what a won mission brings. Losing costs nothing: the time is what was lost. */
+/** How far the player is, and what a mission brings: materials for a win, a little scrap for a lost one. Losing costs nothing. */
 import type { Entrant, MetalId } from '../battle/types.ts';
 import { seededRandom } from '../geometry.ts';
 import { ENEMIES, type EnemyId } from '../content/index.ts';
@@ -91,4 +91,12 @@ export function win(p: Progress, m: Mission, fleet: readonly ShipDesign[]): { pr
   const reward = rewardFor(p, m, fleet);
   return { reward, progress: { wins: { ...p.wins, [m.id]: (p.wins[m.id] ?? 0) + 1 }, bank: plus(p.bank, reward.stock), found: [...p.found, ...reward.found] } };
 }
+/** A lost fight still brings scrap from the ships that were shot down: this share of the metal a win would bring now, by how much of the enemy fleet is gone.
+ * Only metal, so that new materials, and the parts they open, still have to be won. Always less than winning. */
+export const SCRAP = 0.5;
+export function scrapFor(p: Progress, m: Mission, down: readonly ShipDesign[], all: readonly ShipDesign[]): Stock {
+  const worth = (ds: readonly ShipDesign[]) => ds.reduce((n, d) => n + fleetPoints(d), 0);
+  return stock(down.length ? { metal: Math.max(1, Math.round(rewardFor(p, m, []).stock.metal * SCRAP * (worth(down) / worth(all)))) } : {});
+}
+export const salvage = (p: Progress, scrap: Stock): Progress => ({ ...p, bank: plus(p.bank, scrap) });
 export { DEMO, MISSIONS, SECTORS, type Mission, type SectorId };

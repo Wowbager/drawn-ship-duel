@@ -17,7 +17,7 @@ export function campaign(): HTMLElement[] {
     h('ol', { class: 'steps-of' },
       step('Map', 'Pick a fight. It shows who waits there and what you get for winning.'),
       step('Get ready', `Choose who flies. Your fleet has places: a scout takes 1, a frigate 3, a cruiser 10. Winning fights brings more places. Different ships in one fleet bring up to ${Math.round(MIXED.each * MIXED.most * 100)}% more materials.`),
-      step('Fight', `You fly one ship, the others fly themselves. Losing costs nothing. A fight you have won can be flown again for ${Math.round(REPEAT * 100)}% of the reward.`),
+      step('Fight', `You fly one ship, the others fly themselves. Losing costs nothing, and the enemies you destroyed still bring scrap metal. A fight you have won can be flown again for ${Math.round(REPEAT * 100)}% of the reward.`),
       step('Hangar', 'All your ships are here, built or not. Take a plan, draw a new ship, build it, or take it apart.'),
       step('Shipyard', 'Here you change one ship. Drag across free hull to draw a field, press it, and say what stands on it. The list shows what every part would do at that size. Pull the edges of a field to change it. A weapon can be turned to the side when the ship has an aiming unit. Under Shape you move fields and pull the hull.')),
     h('h3', null, 'Plans and built ships'),

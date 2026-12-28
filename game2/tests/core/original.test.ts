@@ -10,7 +10,6 @@ const block = (symbol: SymbolId, w: number, h: number, more: Partial<Block> = {}
 /** Totals per block, weight in the original's units. */
 const SYSTEMS: [name: string, symbol: SymbolId, w: number, h: number, Partial<PartStats>][] = [
   ['NuclearReactor S', 'reactor', 1, 1, { recharge: 2, mass: 50 }], ['NuclearReactor M', 'reactor', 2, 2, { recharge: 10, mass: 200 }], ['NuclearReactor L', 'reactor', 3, 3, { recharge: 27, mass: 450 }],
-  ['AntiMatterReactor', 'antimatter', 3, 3, { recharge: 30, mass: 500 }],
   ['FuelCell S', 'tank', 1, 1, { energy: 5, mass: 20 }], ['FuelCell M', 'tank', 2, 2, { energy: 24, mass: 80 }], ['FuelCell L', 'tank', 3, 3, { energy: 63, mass: 180 }],
   ['ArmoredFuelCell S', 'armouredTank', 1, 1, { energy: 5, armour: 4, mass: 80 }], ['ArmoredFuelCell M', 'armouredTank', 2, 2, { energy: 24, armour: 20, mass: 320 }], ['ArmoredFuelCell L', 'armouredTank', 3, 3, { energy: 63, armour: 54, mass: 720 }],
   ['TitaniumArmor S', 'armour', 1, 1, { armour: 8, mass: 100 }], ['TitaniumArmor M', 'armour', 2, 2, { armour: 40, mass: 400 }], ['TitaniumArmor L', 'armour', 3, 3, { armour: 108, mass: 900 }],
@@ -54,7 +53,6 @@ const WEAPONS: [name: string, block: Block, Record<string, unknown>][] = [
   ['ProtonTorpedo M2', block('torpedo', 1, 3), { rate: 2, spread: 2, speed: 12, accel: Infinity, range: 20, cost: 7, damage: 10, blast: 3 }],
   ['ProtonTorpedo L1', block('torpedo', 1, 4), { rate: 1, spread: 2, speed: 15, accel: Infinity, range: 30, cost: 5, damage: 15, blast: 5 }],
   ['QuantumTorpedo', block('torpedo', 2, 3), { rate: 0.5, spread: 0, speed: 5, accel: 2.5 / 0.6, turn: 120 / 0.6, range: 30, cost: 10, damage: 40, blast: 5 }],
-  ['AntiMatterTorpedo', block('torpedo', 2, 4), { rate: 0.25, spread: 0, speed: 30, accel: Infinity, hp: Infinity, range: 60, cost: 100, damage: 250, blast: 15 }],
   ['Pulsar M1', block('area', 2, 2, { weak: true }), { radius: 5, damage: 15, cost: 4, growSeconds: 2, lasts: 2 }],
   ['Pulsar M2', block('area', 2, 2), { radius: 7, damage: 25, cost: 8, growSeconds: 2, lasts: 2 }],
 ];

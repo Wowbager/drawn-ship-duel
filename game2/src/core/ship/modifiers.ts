@@ -88,8 +88,7 @@ export const levels = remembered((d): Record<Source, number> => {
   const used = d.blocks.reduce((n, b) => n + cellsOf(b).length, 0);
   return { mixed: level(mixedUp(d), LEVELS.mixed), apart: level(apart(d) ?? 0, LEVELS.apart), arms: level(armsOf(d).count, LEVELS.arms), space: used ? level(unusedHull(d) / used, LEVELS.space) : 0 };
 });
-/** Small shares keep one digit after the point, or the levels of a living hull would all read the same. */
-const percent = (by: number) => (by < 0.02 ? Math.round(by * 1000) / 10 : Math.round(by * 100));
+const percent = (by: number) => Math.round(by * 100);
 /** What a chosen modifier does on this ship, in words, or null when the ship hasn't earned it. */
 export function modText(d: ShipDesign, id: ModId): string | null { const m = MODIFIERS[id], by = levels(d)[m.source] * m.step; return by ? m.about(percent(by)) : null; }
 /** What one level of it does, in words. */

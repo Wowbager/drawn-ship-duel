@@ -8,6 +8,7 @@ import { Ship } from './ship.ts';
 import type { BattleEvent, BattleSetup, BattleState, RocketState, TeamId } from './types.ts';
 import { BEHAVIOURS, useWeapon } from './weapons/index.ts';
 import { smother, type Cloud } from './weapons/clouds.ts';
+import { meet } from './weapons/projectiles.ts';
 import type { Shell } from './weapons/shell.ts';
 
 export class World implements BattleState {
@@ -61,6 +62,7 @@ export class World implements BattleState {
       for (let i = 0; i < s.stats.mounts.length; i++) useWeapon(this, s, i, dt);
       s.recharge(dt);
     }
+    meet(this, dt);
     for (const b of Object.values(BEHAVIOURS)) b.step?.(this, dt);
     smother(this, dt);
     this.collisions.step(this);

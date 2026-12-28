@@ -5,12 +5,17 @@ import cv2
 import numpy as np
 
 from .boxes import box_at, find_boxes, read_boxes, unread_boxes
-from .errors import NO_BLOCKS, NO_GRID, NO_MATCH, ScanError
-from .hull import find_hull, notch, thicken
-from .page import straighten
+from .errors import NO_BLOCKS, NO_GRID, NO_MATCH, NOT_THIS_SIZE, TOO_WIDE, ScanError
+from .hull import filled, find_hull, notch, thicken
+from .page import straighten, ways_to_see
 from .reader import Reader
 from .shapes import NOTCHED, S, as_box
 
+EXPLAINS = .4        # when the boxes explain less of the drawing than this, the squares are looked for once more
+DOUBLE = .77         # the ship has squares of 2 by 2 when they explain at least this much of what single ones do. Ordinary ships stay below .7, double ones above .8
+PLAIN = 1.1          # from here on there is no need to look any closer
+UNSURE = .6, 1.5     # between these, the player can tell better
+MANY = 400           # printed squares
 SURE = 0.8           # below this, the player is asked to check the block
 KEEP = 1.12          # how much better another turn must read before the photo is turned
 BLUR = 0.25          # sharp photos measure 0.33 and up, blurred ones 0.22 and down
@@ -22,22 +27,46 @@ def reader(): return Reader()
 
 
 def scan_photo(img):
-    """Returns (page, result), with everything in squares of the page."""
-    page, found = _upright(straighten(img))
-    result = read_page(page, found)
+    """Returns (page, result), with everything in squares of the ship."""
+    page, found, maybe = _best_page(img)
+    result = {**read_page(page, found), 'maybe': maybe}
     if len(result['blocks']) < 5 and len(result['unread']) > len(result['blocks']): raise ScanError(NO_GRID)
     return page, result
 
 
+def _best_page(img):
+    """The straightened page, the right way up, its boxes, and whether the squares may have another size. When they explain little of the drawing, the squares may have been followed wrongly, so other ways are tried."""
+    best, clear, trouble = None, 0, ScanError(NO_GRID)
+    ways = ways_to_see(img)
+    # Where a fine grid was followed over the whole picture, it is not a ship seen from too near.
+    while clear < (EXPLAINS / 2 if best and best[0].ink.size > MANY * S * S else EXPLAINS):
+        try: page = next(ways, None)
+        except ScanError as e: trouble = e; break
+        if page is None: break
+        # Another look at the same squares: they were right, and there is just little to read.
+        if best and abs(page.step / best[0].step - 1) < .05: break
+        seen = _upright(page); now = _explained(*seen[:2])
+        # The first way is the most exact one, so the others have to be clearly better.
+        if best is None or now > clear * 1.25: best, clear = seen, now
+    if best is None: raise trouble
+    return best
+
+
+def _explained(page, found):
+    """How much of what the drawn lines enclose are boxes that were read, 0 to 1. Real ships have .4 and more, unless their hull is very wide."""
+    return sum(b['w'] * b['h'] * b['sure'] for b in found) * S * S / max(1, int(filled(page.ship.ink, found).sum())) if found else 0
+
+
 def read_page(page, found=None):
-    if found is None: found = find_boxes(page.ink, reader())
+    if found is None: found = find_boxes(page.ship.ink, reader())
     if not found: raise ScanError(NO_BLOCKS)
+    scale, page = page.scale, page.ship
     dark = thicken(page.ink)
     say = lambda b: {**{k: b[k] for k in ('x', 'y', 'w', 'h', 'symbol', 'sure', 'guesses')}, **_side(dark, b, found)}
     blocks = [say(b) for b in found]
     doubts = [{'now': [{k: b[k] for k in 'xywh'} for b in f['rival'][0]], 'or': [say(b) for b in f['rival'][1]]} for f in found if 'rival' in f]
     unread, blank = unread_boxes(page.ink, found, find_hull(page.ink, found))
-    return {'blocks': blocks, 'doubts': doubts, 'blurry': _blurry_areas(page, found), 'unread': unread, 'blank': blank, 'small': page.step < SMALL}
+    return {'blocks': blocks, 'doubts': doubts, 'blurry': _blurry_areas(page, found), 'unread': unread, 'blank': blank, 'scale': scale, 'small': page.step < SMALL}
 
 
 def _side(dark, b, boxes):
@@ -48,6 +77,7 @@ def _side(dark, b, boxes):
 
 def tapped(page, x, y, blocks):
     """The box around a point the player says holds a block."""
+    page = page.ship
     b = box_at(page.ink, reader(), x, y, [as_box(o) for o in blocks])
     symbol = b['guesses'][0] if b['guesses'] else None
     side = notch(thicken(page.ink), b, blocks) if NOTCHED & set(b['guesses']) else None
@@ -56,22 +86,47 @@ def tapped(page, x, y, blocks):
 
 def reread(page, boxes, blocks):
     """What is in boxes whose place the player has given, after cutting one in two or making two into one."""
+    page = page.ship
     dark, all = thicken(page.ink), [*boxes, *blocks]
     return [{**b, **_side(dark, b, all)} for b in read_boxes(page.ink, reader(), [(b['x'], b['y'], b['w'], b['h']) for b in boxes])]
 
 
-def hull_around(page, blocks): return find_hull(page.ink, blocks)
+def hull_around(page, blocks): return find_hull(page.ship.ink, blocks)
+
+
+def rescaled(page, scale):
+    """The player says how many printed squares make one of the ship."""
+    page = page.scaled(scale)
+    try: return page, read_page(page)
+    except ScanError: raise ScanError(NOT_THIS_SIZE) from None
 
 
 def _upright(page):
-    """Phones held flat over a page often save photos sideways. Picks the turn whose symbols read best."""
-    best = None
-    for quarters in range(4):
+    """Phones held flat over a page often save photos sideways. Picks the turn whose symbols read best, and whether one square of the ship is one
+    printed square or 2 by 2. Returns (page, boxes, whether that size is doubtful)."""
+    two, _ = _best_turn(page.scaled(2))
+    share = lambda one: 4 * two[0] / one[0] if one and two else 9 if two else 0
+    # Double squares are quick to read, but single ones on such a page are not. When the first look is clear enough, the other turns are left out.
+    one, dense = _best_turn(page, (two[3],)) if two else (None, None)
+    if share(one) < PLAIN: one, dense = _best_turn(page)
+    if not one and not two:
+        if dense: raise dense
+        return page, [], False
+    # A ship whose boxes all have even sizes and places looks the same either way. Hardly any ship is like that by chance.
+    _, p, found, _ = two if share(one) >= DOUBLE else one
+    return p, found, UNSURE[0] < share(one) < UNSURE[1]
+
+
+def _best_turn(page, turns=range(4)):
+    """((score, page, boxes, quarter turns) or None, why there is none)."""
+    best = why = None
+    for quarters in turns:
         p = page.turned(quarters)
-        found = find_boxes(p.ink, reader())
+        try: found = find_boxes(p.ship.ink, reader())
+        except ScanError as e: why = e; continue
         score = sum(b['w'] * b['h'] * b['sure'] for b in found) * (KEEP if quarters == 0 else 1)
-        if best is None or score > best[0]: best = (score, p, found)
-    return best[1], best[2]
+        if found and (best is None or score > best[0]): best = (score, p, found, quarters)
+    return best, why
 
 
 def _blurry_areas(page, boxes):
@@ -103,10 +158,13 @@ def _blurry_areas(page, boxes):
     return done
 
 
+LARGEST = 6000        # squares of a page with all its close-ups. One photo has at most 4000
+
+
 def add_closeup(page, img):
     """Pastes a close-up over the page: it is sharper than the first photo everywhere. The printed squares give scale and angle; the drawing gives the place.
 
-    Returns (page, how many columns and rows were added at the left and the top)."""
+    Returns (page, how many squares of the ship were added at the left and the top)."""
     close = straighten(img, 16)
     q = 8                                                             # pixels per square while searching
     small = lambda ink: cv2.GaussianBlur(cv2.resize(ink, (ink.shape[1] * q // S, ink.shape[0] * q // S), interpolation=cv2.INTER_AREA), (0, 0), 1.2)
@@ -124,11 +182,15 @@ def add_closeup(page, img):
     on = cv2.erode(c.inside, np.ones((S // 2,) * 2, np.uint8), borderValue=0) > 0
     h, w = on.shape
     # A blurry edge may have been cut off the page, so let the page grow to hold the close-up.
-    left, up = max(0, -dx) * S, max(0, -dy) * S
-    right, down = max(0, dx * S + w - W), max(0, dy * S + h - H)
+    # Always by whole squares of the ship, so that its lines stay where they are.
+    unit = S * page.scale
+    whole = lambda n: -(-n // unit) * unit
+    left, up = whole(max(0, -dx) * S), whole(max(0, -dy) * S)
+    right, down = whole(max(0, dx * S + w - W)), whole(max(0, dy * S + h - H))
+    if (W + left + right) * (H + up + down) > LARGEST * S * S: raise ScanError(TOO_WIDE)
     to = np.s_[dy * S + up:dy * S + up + h, dx * S + left:dx * S + left + w]
     def merge(old, new):
         out = cv2.copyMakeBorder(old, up, down, left, right, cv2.BORDER_CONSTANT)
         out[to][on] = new[on]
         return out
-    return type(page)(merge(page.flat, c.flat), merge(page.ink, c.ink), merge(page.inside, c.inside), page.step), (left // S, up // S)
+    return type(page)(merge(page.flat, c.flat), merge(page.ink, c.ink), merge(page.inside, c.inside), page.step, page.scale), (left // unit, up // unit)

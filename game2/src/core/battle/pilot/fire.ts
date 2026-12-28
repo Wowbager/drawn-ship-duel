@@ -1,6 +1,7 @@
 /** When to fire. Kept apart from flying: whatever a ship is busy with, it fires as soon as that makes sense. */
 import { angleDiff } from '../../geometry.ts';
 import type { ShipState } from '../types.ts';
+import { vulnerable } from '../weapons/projectiles.ts';
 import { barrels, bubbleRadius, distance, hasFields, headingOf, isRocket, meet, reachOf, share, shotSpeed, weight, type Barrel, type Mind } from './senses.ts';
 import { blastOf, stopsRockets, websAgainst, type Web } from './webs.ts';
 
@@ -23,7 +24,7 @@ export function wantsToFire(mind: Mind, foes: ShipState[]): boolean {
 function wouldHit(me: ShipState, m: Barrel, f: ShipState, webs: Web[]): boolean {
   const p = me.toWorld(m), now = distance(p, f), size = f.stats.radius * 0.7;
   if (now > reachOf(m) + size) return false;
-  if (isRocket(m) && stopsRockets(webs, p, f, f.stats.radius, blastOf(m.spec))) return false;
+  if (isRocket(m) && m.spec.body === 'physical' && stopsRockets(webs, p, f, f.stats.radius, blastOf(m.spec))) return false;
   const { x: dx, y: dy } = meet(me, m, f, p);
   // Something that is gone by the time the shot arrives is out of reach.
   if (Math.hypot(dx, dy) > m.spec.range + size) return false;
@@ -31,14 +32,14 @@ function wouldHit(me: ShipState, m: Barrel, f: ShipState, webs: Web[]): boolean 
   return off < (isRocket(m) && m.spec.turn ? 0.8 : m.swing + Math.atan2(f.stats.radius * 0.8, now));
 }
 
-/** Guns and lasers can shoot rockets down, which is worth it as long as there is energy to spare. */
+/** Guns and lasers can shoot physical projectiles down, which is worth it as long as there is energy to spare. */
 function stopsRocket({ me, state, refilling }: Mind): boolean {
   if (refilling || share(me) < 0.5) return false;
   const guns = barrels(me).filter((m) => !m.side && !isRocket(m) && !(m.spec.kind === 'shell' && m.spec.cloud));
   if (!guns.length) return false;
   const m = guns[0], p = me.toWorld(m);
   return state.rockets.some((r) => {
-    if (r.team === me.team) return false;
+    if (!vulnerable(r, me.team)) return false;
     const d = distance(p, r), t = shotSpeed(m) ? d / (shotSpeed(m) + 15) : 0, dx = r.x + (r.vx - me.vx) * t - p.x, dy = r.y + (r.vy - me.vy) * t - p.y;
     return d < Math.min(9, m.spec.range) && Math.abs(angleDiff(me.heading, headingOf(dx, dy))) < 0.12;
   });
@@ -54,14 +55,14 @@ function opensWeb({ me, state }: Mind, foes: ShipState[]): boolean {
   }));
 }
 
-/** Pulses when something is about to hit the ship or be hit. */
+/** Pulses when something is about to hit the ship or be hit. Bubbles only stop physical projectiles. */
 export function pulse(mind: Mind, foes: ShipState[]): boolean {
   const { me, state } = mind;
   if (!hasFields(me) || mind.refilling) return false;
   const inReach = foes.some((f) => distance(me, f) < me.stats.radius + bubbleRadius(me) + f.stats.radius + 1);
   if (barrels(me).length) return inReach;
-  const aimedAt = foes.some((f) => f.stats.mounts.some(isRocket) && distance(me, f) < 27 && share(f) > 0.15
+  const aimedAt = foes.some((f) => f.stats.mounts.some((m) => isRocket(m) && m.spec.body === 'physical') && distance(me, f) < 27 && share(f) > 0.15
     && Math.abs(angleDiff(f.heading, headingOf(me.x - f.x, me.y - f.y))) < 0.25);
-  if (inReach || aimedAt || state.rockets.some((r) => r.team !== me.team && distance(r, me) < 20)) mind.hold = 0.7;
+  if (inReach || aimedAt || state.rockets.some((r) => vulnerable(r, me.team) && distance(r, me) < 20)) mind.hold = 0.7;
   return mind.hold > 0;
 }

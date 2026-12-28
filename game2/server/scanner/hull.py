@@ -41,7 +41,7 @@ def notch(on, b, boxes=()):
     return {-1: 'left', 1: 'right'}.get(best[0])
 
 
-def _filled(ink, boxes):
+def filled(ink, boxes):
     """Everything the drawn lines enclose, with a blank square added around the page."""
     on = (ink > 0.35).astype(np.uint8)
     for b in boxes:
@@ -56,7 +56,7 @@ def _filled(ink, boxes):
 def find_hull(ink, boxes):
     """Outlines around everything drawn that holds a box, in page squares. Doodles beside the ship are dropped."""
     if not boxes: return []
-    fill = _filled(ink, boxes)
+    fill = filled(ink, boxes)
     out = []
     cs, _ = cv2.findContours(fill, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     for c in cs:

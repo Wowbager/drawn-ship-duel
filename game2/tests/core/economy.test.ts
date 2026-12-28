@@ -4,12 +4,12 @@ import { READY_SHIPS } from '../../src/core/content/index.ts';
 import { blockPrice, buildPrice, covers, isNothing, MATERIALS, missing, needsOf, plus, PRICES, stock, type Stock } from '../../src/core/economy/materials.ts';
 import { build, isOutdated, isUnlocked, locked, offerBuild, offerRefit, refit, scrap, whyNotBuild, type Build, type Means, type Plan } from '../../src/core/economy/yard.ts';
 import { seededRandom } from '../../src/core/geometry.ts';
-import { PART_IDS, partInfo } from '../../src/core/ship/parts.ts';
+import { PART_IDS, partInfo, sizeProblem } from '../../src/core/ship/parts.ts';
 import type { Mods } from '../../src/core/ship/modifiers.ts';
 import { finished } from '../../tools/fills.ts';
 import { B, ship } from './helpers.ts';
 
-const rich: Means = { bank: stock({ metal: 5000, crystal: 500, isotopes: 500, plasma: 500, antimatter: 500 }), found: MATERIALS, classes: ['scout', 'frigate', 'cruiser'] };
+const rich: Means = { bank: stock({ metal: 5000, crystal: 500, isotopes: 500, plasma: 500 }), found: MATERIALS, classes: ['scout', 'frigate', 'cruiser'] };
 const wasp = finished('wasp')[0], plan = (design = wasp, b: Build | null = null, mods: Mods = {}): Plan => ({ design, mods, build: b });
 const worth = (b: Build | null) => (b ? plus(stock({}), buildPrice(b.design, b.mods), b.copies) : stock({})), total = (bank: Stock, b: Build | null) => plus(bank, worth(b));
 
@@ -20,10 +20,12 @@ test('every part has a price in whole numbers, and needs metal', () => {
     for (const [w, h] of p.sizes) { const price = blockPrice(B(p.symbol, 0, 0, w, h, { ...(p.weapon?.fan && { side: 'left' as const }), ...(p.enemyOnly && { weak: true as const }) })); assert.ok(price.metal > 0 && MATERIALS.every((m) => Number.isInteger(price[m]) && price[m] >= 0), id); }
   }
 });
-test('the weapons that win most need the rarest materials', () => {
+test('every weapon of a symbol needs the same materials, and a larger one more of them', () => {
   const needs = (symbol: Parameters<typeof B>[0], w: number, h: number) => needsOf(B(symbol, 0, 0, w, h));
-  assert.ok(needs('rocket', 1, 3).includes('antimatter')); assert.ok(needs('missile', 1, 2).includes('isotopes')); assert.ok(needs('laser', 1, 1).includes('plasma'), 'lightning is harder to get');
-  assert.deepEqual(needs('cannon', 1, 2), ['metal']); assert.deepEqual(needs('cannon', 1, 1), ['metal']);
+  const kinds = new Map(PART_IDS.filter((id) => partInfo(id).weapon).map((id) => [partInfo(id).symbol, new Set<string>()]));
+  for (const [symbol, seen] of kinds) for (let w = 1; w < 6; w++) for (let h = 1; h < 6; h++) if (!sizeProblem({ symbol, w, h })) seen.add(needs(symbol, w, h).join());
+  assert.deepEqual(Object.fromEntries([...kinds].map(([s, seen]) => [s, [...seen]])), { cannon: ['metal'], laser: ['metal,crystal'], shotgun: ['metal,isotopes'], rocket: ['metal,isotopes'], missile: ['metal,isotopes'], area: ['metal,plasma'], torpedo: ['metal,isotopes'] });
+  for (const [symbol, small, large] of [['laser', [1, 1], [2, 3]], ['torpedo', [1, 2], [2, 3]], ['rocket', [1, 2], [1, 3]], ['cannon', [1, 2], [2, 3]], ['shotgun', [1, 3], [2, 3]]] as const) assert.ok(covers(blockPrice(B(symbol, 0, 0, large[0], large[1])), blockPrice(B(symbol, 0, 0, small[0], small[1]))), symbol);
   assert.ok(blockPrice(B('missile', 0, 0, 1, 2)).isotopes > blockPrice(B('missile', 0, 0, 2, 1)).isotopes && blockPrice(B('missile', 0, 0, 2, 1)).isotopes > blockPrice(B('rocket', 0, 0, 1, 2)).isotopes);
 });
 test('hull costs metal, empty fields cost nothing', () => {
@@ -34,9 +36,9 @@ test('hull costs metal, empty fields cost nothing', () => {
 
 test('parts unlock once all their materials were found', () => {
   const laser = B('laser', 0, 0, 1, 1);
-  assert.ok(isUnlocked(B('cannon', 0, 0, 1, 2), ['metal'])); assert.ok(!isUnlocked(laser, ['metal', 'crystal'])); assert.ok(isUnlocked(laser, ['metal', 'crystal', 'plasma']));
+  assert.ok(isUnlocked(B('cannon', 0, 0, 1, 2), ['metal'])); assert.ok(!isUnlocked(laser, ['metal'])); assert.ok(isUnlocked(laser, ['metal', 'crystal']));
   const d = ship([4, 5], laser, B('cannon', 1, 0, 1, 2), B('engine', 0, 4, 1, 1)), no = locked(d, ['metal']);
-  assert.deepEqual(no.needs, ['crystal', 'plasma']); assert.deepEqual(no.blocks, [laser]); assert.deepEqual(locked(d, MATERIALS), { blocks: [], needs: [] });
+  assert.deepEqual(no.needs, ['crystal']); assert.deepEqual(no.blocks, [laser]); assert.deepEqual(locked(d, MATERIALS), { blocks: [], needs: [] });
 });
 test('why a plan can’t be built, in order of what matters', () => {
   const ok = { found: MATERIALS, classes: ['scout'] as const }, all = { found: MATERIALS, classes: ['scout', 'frigate', 'cruiser'] as const };
@@ -68,7 +70,7 @@ test('no order of building, changing and scrapping creates or loses materials', 
   const designs = READY_SHIPS.flatMap((s) => [s.design, ...finished(s.id)]), mods: Mods[] = [{}, { id: 'light' }, { id: 'reload' }, { id: 'thrift' }];
   for (let seed = 1; seed <= 20; seed++) {
     const r = seededRandom(seed), pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)];
-    let bank = stock({ metal: 900, crystal: 80, isotopes: 40, plasma: 8, antimatter: 2 }), p = plan(pick(designs), null, pick(mods)), done = 0;
+    let bank = stock({ metal: 900, crystal: 80, isotopes: 40, plasma: 8 }), p = plan(pick(designs), null, pick(mods)), done = 0;
     const all = bank;
     for (let k = 0; k < 60; k++) {
       const v = r(), m = { ...rich, bank };

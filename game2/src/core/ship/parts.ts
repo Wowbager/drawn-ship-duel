@@ -4,7 +4,7 @@
  * To add a part, add an entry here, a rule in `partOf`, and what docs/architecture.md lists.
  * Nothing outside this file may ask "is it a shotgun?" to decide a rule; ask the catalogue for a property instead.
  */
-import { cellsOf, type Block, type SymbolId } from './design.ts';
+import type { Block, SymbolId } from './design.ts';
 import { grown, WEAPONS, type Growth, type Material, type WeaponSpec } from './weapons.ts';
 
 /** What a part is for. It also decides the hull surface above it. */
@@ -59,7 +59,6 @@ const boost = (n: number) => (n === 4 ? 0.5 : 0.1 * n ** 1.161);
 export const PARTS = {
   empty: { name: 'Empty field', about: 'Room for a part of your choice.', symbol: 'empty', group: 'empty', sizes: SQUARES, stats: () => ({}) },
   reactor: { name: 'Reactor', about: 'Makes energy.', symbol: 'reactor', group: 'power', sizes: SQUARES, stats: (n, k) => ({ recharge: n * (2 + 0.5 * k), mass: n * 0.05 }) },
-  antimatter: { name: 'Antimatter reactor', about: 'Makes a lot of energy, but is heavy.', symbol: 'antimatter', group: 'power', sizes: [[3, 3]], least: [3, 3], most: [3, 3], stats: () => ({ recharge: 30, mass: 0.5 }) },
   tank: { name: 'Tank', about: 'Stores energy for firing.', symbol: 'tank', group: 'storage', sizes: SQUARES, stats: (n, k) => ({ energy: n * (5 + k), mass: n * 0.02 }) },
   armouredTank: { name: 'Armoured tank', about: 'Stores energy and takes hits.', symbol: 'armouredTank', group: 'storage', sizes: SQUARES, stats: (n, k) => ({ energy: n * (5 + k), armour: n * (4 + k), mass: n * 0.08 }) },
   armour: { name: 'Armour', about: 'Takes hits. Heavy.', symbol: 'armour', group: 'armour', sizes: SQUARES, stats: (n, k) => ({ armour: n * (8 + 2 * k), mass: n * 0.1 }) },
@@ -79,7 +78,7 @@ export const PARTS = {
   neutronShort: weapon('Neutron cannon', 'Solid shots at medium range.', 'cannon', [1, 3], WEAPONS.neutronShort, 'cannon', 'fire'),
   neutronLong: weapon('Long neutron cannon', 'Hits harder and reaches further.', 'cannon', [1, 4], WEAPONS.neutronLong, 'cannon', 'fire'),
   neutronLarge: weapon('Large neutron cannon', 'The strongest cannon.', 'cannon', [2, 3], WEAPONS.neutronLarge, 'cannon', 'fire'),
-  shotgun: weapon('Shotgun', 'Fires a wide burst of shots. Strong up close.', 'shotgun', [2, 3], WEAPONS.shotgun, 'shotgun', 'fire', { fan: true, least: [2, 3] }),
+  shotgun: weapon('Shotgun', 'Fires a wide burst of shots. Strong up close.', 'shotgun', [2, 3], WEAPONS.shotgun, 'shotgun', 'fire', { fan: true, sizes: [[2, 3], [1, 3]], least: [1, 3] }),
   lightning: weapon('Lightning', 'Short, wild bolts. Costs almost nothing.', 'laser', [1, 1], WEAPONS.lightning, 'beam', 'electricity'),
   laserCannon: weapon('Laser cannon', 'Never misses what it points at.', 'laser', [1, 3], WEAPONS.laserCannon, 'beam', 'electricity', { least: [1, 2] }),
   laserBeam: weapon('Laser beam', 'A steady, strong beam at short range.', 'laser', [2, 2], WEAPONS.laserBeam, 'beam', 'electricity'),
@@ -92,11 +91,10 @@ export const PARTS = {
   plasmaWeb: weapon('Large plasma web', 'Release fire to open a wide web that hurts, slows and stops rockets.', 'area', [1, 4], WEAPONS.plasmaWeb, 'cloud', 'electricity', { least: [1, 4] }),
   pulsar: weapon('Pulsar', 'A bubble that hurts ships and sets rockets off early.', 'area', [2, 2], WEAPONS.pulsar, 'bubble', 'field', { least: [2, 2] }),
   weakPulsar: weapon('Small pulsar', 'A smaller, weaker bubble.', 'area', [2, 2], WEAPONS.weakPulsar, 'bubble', 'field', { enemyOnly: true, least: [2, 2] }),
-  protonSmall: weapon('Small torpedo', 'Slow and steady, with a small explosion.', 'torpedo', [1, 2], WEAPONS.protonSmall, 'torpedo', 'fire', { least: [1, 2] }),
-  protonTwin: weapon('Quick torpedo', 'Two torpedoes a second. Needs a lot of energy.', 'torpedo', [1, 3], WEAPONS.protonTwin, 'torpedo', 'fire', { least: [1, 3] }),
-  protonLong: weapon('Long torpedo', 'Reaches far, with a big explosion.', 'torpedo', [1, 4], WEAPONS.protonLong, 'torpedo', 'fire', { least: [1, 4] }),
-  quantum: weapon('Quantum torpedo', 'Very slow, but it follows enemies and hits hard.', 'torpedo', [2, 3], WEAPONS.quantum, 'torpedo', 'electricity', { least: [2, 3] }),
-  antimatterTorpedo: weapon('Antimatter torpedo', 'One huge explosion. Nothing can shoot it down.', 'torpedo', [2, 4], WEAPONS.antimatterTorpedo, 'torpedo', 'field', { least: [2, 4] }),
+  protonSmall: weapon('Small torpedo', 'A slow ball of energy with a small explosion. Only a missile or rocket can stop it.', 'torpedo', [1, 2], WEAPONS.protonSmall, 'torpedo', 'plasma', { least: [1, 2] }),
+  protonTwin: weapon('Quick torpedo', 'Two torpedoes a second. Needs a lot of energy.', 'torpedo', [1, 3], WEAPONS.protonTwin, 'torpedo', 'plasma', { least: [1, 3] }),
+  protonLong: weapon('Long torpedo', 'Reaches far, with a big explosion.', 'torpedo', [1, 4], WEAPONS.protonLong, 'torpedo', 'plasma', { least: [1, 4] }),
+  quantum: weapon('Quantum torpedo', 'Very slow, but it follows enemies and hits hard.', 'torpedo', [2, 3], WEAPONS.quantum, 'torpedo', 'plasma', { least: [2, 3] }),
 } satisfies Record<string, Part>;
 export type PartId = keyof typeof PARTS;
 export const PART_IDS = Object.keys(PARTS) as PartId[];
@@ -112,7 +110,7 @@ export function partOf(b: Pick<Block, 'symbol' | 'w' | 'h' | 'weak'>): PartId {
     case 'cannon': return h > 2 && w > 1 ? 'neutronLarge' : h > 3 ? 'neutronLong' : h > 2 ? 'neutronShort' : h > 1 ? 'pulseCannon' : 'pulseSmall';
     case 'laser': return w === 1 && h === 1 ? 'lightning' : h > w ? 'laserCannon' : 'laserBeam';
     case 'area': return w > h ? 'acidRocket' : h > w ? (h > 3 ? 'plasmaWeb' : 'smallWeb') : b.weak ? 'weakPulsar' : 'pulsar';
-    case 'torpedo': return w > 1 && h > 3 ? 'antimatterTorpedo' : w > 1 && h > 2 ? 'quantum' : h > 3 ? 'protonLong' : h > 2 ? 'protonTwin' : 'protonSmall';
+    case 'torpedo': return w > 1 && h > 2 ? 'quantum' : h > 3 ? 'protonLong' : h > 2 ? 'protonTwin' : 'protonSmall';
     default: return b.symbol;
   }
 }
@@ -124,7 +122,7 @@ export function sizeProblem(b: Pick<Block, 'symbol' | 'w' | 'h' | 'weak'>): stri
 }
 
 /** Fields a block counts as: the squares it covers. */
-export const fieldsOf = (b: Pick<Block, 'symbol' | 'w' | 'h'>): number => cellsOf({ x: 0, y: 0, ...b }).length;
+export const fieldsOf = (b: Pick<Block, 'w' | 'h'>): number => b.w * b.h;
 
 const NONE: PartStats = { mass: 0, energy: 0, recharge: 0, drain: 0, armour: 0, shield: 0, shieldGrowth: 0, power: 0, turn: 0, rateBoost: 0, damageBoost: 0, rangeBoost: 0, costBoost: 0, aiming: 0 };
 /** What a block adds. On a field of the wrong size it only weighs something. */

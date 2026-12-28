@@ -7,7 +7,7 @@ import { polyArea } from '../geometry.ts';
 
 export const VERSION = 2;
 
-export const SYMBOLS = ['reactor', 'antimatter', 'tank', 'armouredTank', 'armour', 'reactiveArmour', 'energyShield', 'shieldGenerator',
+export const SYMBOLS = ['reactor', 'tank', 'armouredTank', 'armour', 'reactiveArmour', 'energyShield', 'shieldGenerator',
   'engine', 'reloader', 'amplifier', 'rangeExtender', 'cannon', 'laser', 'rocket', 'missile', 'area', 'shotgun', 'torpedo', 'aimingUnit', 'empty'] as const;
 export type SymbolId = (typeof SYMBOLS)[number];
 /** A drawn box without a symbol: room kept for a part that comes later. It weighs nothing, does nothing, costs nothing and counts for no class. */
@@ -35,13 +35,10 @@ export type ShipDesign = {
 
 export const LIMITS = { name: 30, blocks: 500, outlines: 12, points: 600, block: 12, size: 80, /** Squares under all outlines together: one full page. */ area: 6400 } as const;
 
-/** Symbols whose block isn't a plain box, row by row. */
-export const SHAPES: Partial<Record<SymbolId, readonly string[]>> = { antimatter: ['010', '111', '010'] };
-
-/** The paper squares a block covers. A shaped symbol in a box of another size just fills it. */
-export function cellsOf(b: Box & { symbol?: SymbolId }): Point[] {
-  const shape = b.symbol && SHAPES[b.symbol], fits = shape && shape.length === b.h && shape[0].length === b.w, out: Point[] = [];
-  for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) if (!fits || shape[j][i] === '1') out.push([b.x + i, b.y + j]);
+/** The paper squares a block covers. */
+export function cellsOf(b: Box): Point[] {
+  const out: Point[] = [];
+  for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) out.push([b.x + i, b.y + j]);
   return out;
 }
 
@@ -52,15 +49,16 @@ const whole = (v: unknown, lo: number, hi: number): number => (Number.isInteger(
 
 /** The only way data from outside (storage, links, files, the scanner) becomes a ShipDesign. Throws DesignError with words for the player. */
 export function parseDesign(input: unknown): ShipDesign {
-  const d = upgrade(input);
+  const d = withoutRetired(upgrade(input));
   if (!Array.isArray(d.blocks) || !d.blocks.length) return fail('This ship has no blocks.');
   if (d.blocks.length > LIMITS.blocks) return fail('This ship has too many blocks.');
   const used = new Set<string>();
   const blocks = d.blocks.map((v): Block => {
     if (!isObject(v) || !SYMBOLS.includes(v.symbol as SymbolId)) return fail('This ship uses a symbol the game does not know.');
     const b: Block = { symbol: v.symbol as SymbolId, x: whole(v.x, -LIMITS.size, LIMITS.size), y: whole(v.y, -LIMITS.size, LIMITS.size), w: whole(v.w, 1, LIMITS.block), h: whole(v.h, 1, LIMITS.block) };
-    if (v.side === 'left' || v.side === 'right') { b.side = v.side; if (v.slant === true) b.slant = true; }
+    // The weak version points nowhere, and links have no room for both.
     if (v.weak === true) b.weak = true;
+    else if (v.side === 'left' || v.side === 'right') { b.side = v.side; if (v.slant === true) b.slant = true; }
     for (const c of cellsOf(b)) { if (used.has(c.join())) return fail('Two blocks overlap.'); used.add(c.join()); }
     return b;
   });
@@ -79,7 +77,8 @@ export function parseDesign(input: unknown): ShipDesign {
   return freeze({ version: VERSION, name: cleanName(d.name), hull, blocks });
 }
 
-export const cleanName = (v: unknown): string => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.name).trim() || 'My ship';
+/** Cutting a long name must not leave half an emoji at its end. */
+export const cleanName = (v: unknown): string => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').trim().slice(0, LIMITS.name).replace(/[\uD800-\uDBFF]$/, '').trim() || 'My ship';
 
 /** Brings older formats up to date, one version at a time. */
 function upgrade(input: unknown): Record<string, unknown> {
@@ -89,6 +88,17 @@ function upgrade(input: unknown): Record<string, unknown> {
   if (input.version === 1) return fromFirst(input);
   if (input.version !== VERSION) return fail('This is not a ship.');
   return input;
+}
+
+/** The antimatter reactor is gone. It was a plus in a box of 3 by 3, so its five squares become reactors and its neighbours in the corners stay where they are.
+ * Every other ship of the same version reads as before, so this needs no new version. */
+function withoutRetired(d: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(d.blocks) || d.blocks.length > LIMITS.blocks) return d;
+  return { ...d, blocks: (d.blocks as unknown[]).flatMap((b) => {
+    if (!isObject(b) || b.symbol !== 'antimatter') return [b];
+    const { x, y } = b as { x: number; y: number }, part = (dx: number, dy: number, h: number) => ({ symbol: 'reactor', x: x + dx, y: y + dy, w: 1, h });
+    return b.w === 3 && b.h === 3 ? [part(1, 0, 3), part(0, 1, 1), part(2, 1, 1)] : [{ ...b, symbol: 'reactor' }];
+  }) };
 }
 
 /** In version 1 a wide cannon with a notch was a shotgun, a long missile was a heavy rocket, and a range extender was a step that left one corner of its box free. */

@@ -20,7 +20,8 @@
 @keyframes low { 50% { background: #5a2614; } }
 .fight .state { display: block; min-height: 1.05em; margin-top: 3px; color: var(--hot); }
 
-.fight .keys { position: absolute; left: calc(var(--safe-left) + 24px); bottom: calc(var(--safe-bottom) + 22px); display: flex; gap: 10px; }
+/* In the middle at the top, on every screen. */
+.fight .keys { position: absolute; z-index: 1; left: 50%; top: calc(var(--safe-top) + 14px); translate: -50%; }
 .fight .tip { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 22px); translate: -50%; width: max-content; max-width: min(620px, calc(100% - 380px)); padding: 7px 14px; background: var(--win-glass); border: 3px solid; border-color: var(--bevel); text-align: center; text-wrap: balance; pointer-events: none; transition: opacity .4s; }
 .fight .tip[data-gone], .fight .stick:not([hidden]) ~ .tip[data-how] { opacity: 0; }
 .fight .stick { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; border: 3px solid #54717cb0; background: #0a121660; pointer-events: none; display: grid; place-items: center; }
@@ -32,7 +33,6 @@
 /* Fingers steer and shoot at the bottom, so everything else moves up. */
 @media (pointer: coarse) {
   .fight .fire { display: inline-flex; }
-  .fight .keys { left: 50%; bottom: auto; top: calc(var(--safe-top) + 14px); translate: -50%; }
   .fight .keys .button { padding-inline: 12px; }
   .fight .tip { bottom: auto; top: calc(var(--safe-top) + 72px); max-width: min(420px, calc(100% - 520px)); }
 }

@@ -1,7 +1,7 @@
 /** Turns blocks and outlines into exact lines. Only a player's own photo looks drawn by hand. */
-import { cellsOf, type Block, type Point } from '../core/ship/design.ts';
+import type { Block, Point } from '../core/ship/design.ts';
 import { partInfo, partOf } from '../core/ship/parts.ts';
-import { isShaped, symbolIn, type Line } from './symbols.ts';
+import { symbolIn, type Line } from './symbols.ts';
 
 export type Drawn = Pick<Block, 'symbol' | 'w' | 'h' | 'side' | 'slant'>;
 /** SVG path data for one block, from its top-left corner. */
@@ -27,7 +27,6 @@ export function blockPaths(b: Drawn): BlockPaths {
   const { w, h } = b;
   let box = '';
   if (b.symbol === 'empty') for (const dash of dashes(w, h)) box += straight(dash);
-  else if (isShaped(b)) for (const side of border(b)) box += straight(side);
   else box = straight([[0, 0], [w, 0], [w, h], [0, h], [0, 0]]);
   if (hasNotch(b) && b.slant) {
     // Across the upper corner, for halfway between forward and the side.
@@ -50,21 +49,6 @@ function dashes(w: number, h: number): number[][][] {
     // Strokes and gaps take turns, starting and ending with a stroke.
     return Array.from({ length: (n + 1) / 2 }, (_, k) => [at((2 * k) / n), at((2 * k + 1) / n)]);
   });
-}
-
-/** The border of a shaped block as closed runs of corners. */
-function border(b: Drawn): number[][][] {
-  const cells = cellsOf({ ...b, x: 0, y: 0 }), has = new Set(cells.map((c) => c.join())), next = new Map<string, number[]>();
-  // Clockwise edges chain into one loop, because these shapes have no holes.
-  for (const [i, j] of cells) for (const [di, dj, x0, y0, x1, y1] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]])
-    if (!has.has(`${i + di},${j + dj}`)) next.set(`${i + x0},${j + y0}`, [i + x1, j + y1]);
-  const out: number[][][] = [];
-  while (next.size) {
-    const start = next.keys().next().value!, loop = [start.split(',').map(Number)];
-    for (let key = start; next.has(key);) { const to = next.get(key)!; next.delete(key); loop.push(to); key = to.join(); }
-    out.push(loop.filter((c, i) => !i || i === loop.length - 1 || (c[0] - loop[i - 1][0]) * (loop[i + 1][1] - c[1]) !== (c[1] - loop[i - 1][1]) * (loop[i + 1][0] - c[0])));
-  }
-  return out;
 }
 
 export const hullPath = (outline: readonly Point[]): string => straight([...outline, outline[0]]);

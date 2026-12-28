@@ -22,7 +22,7 @@ export function listenToKeys(desk: Desk, stage: Stage, shut: () => boolean): () 
   const { s, run } = desk;
   const keys = (e: KeyboardEvent) => {
     const on = e.target as HTMLElement, ctrl = e.ctrlKey || e.metaKey;
-    if (e.defaultPrevented || e.altKey || document.querySelector('dialog[open], .dock .pop') || on.closest('input, textarea, select')) return;
+    if (e.defaultPrevented || e.altKey || document.querySelector('dialog[open], .deck > .pop') || on.closest('input, textarea, select')) return;
     const k = e.key.toLowerCase(), i = s.block, spot = s.spot, arrow = ARROWS[k], onShip = stage.el.contains(on) || on === document.body, shape = desk.tab() === 'shape';
     if (ctrl && k === 'z') { stage.cancel(); if (e.shiftKey) s.redo(); else s.undo(); }
     else if (ctrl && k === 'y') { stage.cancel(); s.redo(); }

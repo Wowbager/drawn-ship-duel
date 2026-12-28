@@ -3,13 +3,13 @@
  * won ones for materials after losing twice. Uses only the game's own rules, so whatever it can do, a person can do.
  */
 import type { Skill } from '../src/core/battle/types.ts';
-import { enemyFleet, isFinished, isOpen, isWon, MISSIONS, mostPoints, mostShips, newProgress, classesOf, whyNotFly, win, type Mission, type Progress } from '../src/core/campaign/progress.ts';
+import { enemyFleet, isFinished, isOpen, isWon, MISSIONS, mostPoints, mostShips, newProgress, classesOf, salvage, scrapFor, whyNotFly, win, type Mission, type Progress } from '../src/core/campaign/progress.ts';
 import { buildPrice, covers, MATERIALS, missing, plus, stock, type Stock } from '../src/core/economy/materials.ts';
 import { build, scrap, whyNotBuild, type Build } from '../src/core/economy/yard.ts';
 import { seededRandom } from '../src/core/geometry.ts';
 import { CLASSES, classOf, classRank, type ClassId } from '../src/core/ship/classes.ts';
 import { parseDesign, type ShipDesign } from '../src/core/ship/design.ts';
-import { fight } from './crew.ts';
+import { fightOut } from './crew.ts';
 
 /** `ships` are all plans, the ones this player likes best first. Three of each class are used; more after losing often. */
 export type Life = { seed: number; ships: ShipDesign[]; most?: number; skill?: Skill };
@@ -78,8 +78,8 @@ export function live({ seed, ships: raw, most = 250, skill = 'hard' }: Life): St
     prepare(fleet);
     const why = whyNotFly(p, m, fleet);
     if (why || !fleet.length) throw new Error(`${m.id}: ${why}`);
-    const repeat = isWon(p, m.id), before = p.wins, allowed = mostPoints(p, m), won = fight({ teams: [fleet.map((design) => ({ design, metal: 'plain' })), enemyFleet(p, m)], seed: Math.floor(r() * 1e9), skill: [skill, m.skill] }) === 1;
-    if (won) p = win(p, m, fleet).progress;
+    const repeat = isWon(p, m.id), before = p.wins, allowed = mostPoints(p, m), foes = enemyFleet(p, m), end = fightOut({ teams: [fleet.map((design) => ({ design, metal: 'plain' })), foes], seed: Math.floor(r() * 1e9), skill: [skill, m.skill] }), won = end.won === 1;
+    p = won ? win(p, m, fleet).progress : salvage(p, scrapFor(p, m, end.down, foes.map((e) => e.design)));
     shares[m.id] = (shares[m.id] ?? 0.6) * 0.7 + (won ? 0.3 : 0); lost[m.id] = won ? 0 : (lost[m.id] ?? 0) + 1;
     tries.push({ mission: m.id, repeat, won, fight: tries.length + 1, wins: before, fleet: fleet.map((d) => d.name), designs: fleet, points: fleet.reduce((n, d) => n + classOf(d)!.fleet, 0), allowed, bank: p.bank, worth: worth() });
   }

@@ -1,6 +1,8 @@
 .screen-campaign {
   .grid { position: absolute; inset: 0; background: repeating-linear-gradient(#54717c30 0 1px, #0000 1px 160px), repeating-linear-gradient(90deg, #54717c30 0 1px, #0000 1px 160px); }
-  .sectors { position: absolute; z-index: 2; top: calc(var(--safe-top) + var(--gap)); left: calc(var(--safe-left) + var(--gap)); max-width: calc(100% - 440px); }
+  .above { position: absolute; z-index: 2; top: calc(var(--safe-top) + var(--gap)); left: calc(var(--safe-left) + var(--gap)); max-width: calc(100% - 440px); display: grid; gap: 10px; justify-items: start; }
+  .another { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; background: var(--win); }
+  .another[hidden] { display: none; }
   .sectors .tabs { margin-bottom: 6px; }
   .sectors .tabs button { background: var(--win-glass); }
   .sectors .tabs [aria-pressed=true] { background: var(--bar); }
@@ -21,13 +23,16 @@
   .place[aria-pressed=true] b { background: #a9c4c9; color: var(--win); }
   .place:hover b { color: #fff; } .place[aria-pressed=true]:hover b { color: var(--win); }
 
-  .about { position: absolute; z-index: 2; top: calc(var(--safe-top) + var(--gap)); right: calc(var(--safe-right) + var(--gap)); width: 380px; max-height: calc(100% - 2 * var(--gap)); }
+  .about { position: absolute; z-index: 2; top: calc(var(--safe-top) + var(--gap)); right: calc(var(--safe-right) + var(--gap)); bottom: var(--gap); width: 380px; }
   .gap { margin-top: 14px; }
 
   /* The way runs down the page, with the picked fight in a window below it. */
   @media (max-width: 760px) {
     .room { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding-bottom: 8px; }
-    .sectors { order: -1; position: relative; top: 0; left: 0; max-width: none; }
+    .above { order: -1; position: relative; top: 0; left: 0; max-width: none; justify-items: stretch; gap: 6px; }
+    /* The button says it all, and the map needs the room. */
+    .above:has(.another:not([hidden])) .sectors p { display: none; }
+    .another { padding: 0; border: 0; background: none; } .another p { display: none; } .another .button { flex: 1; border-left: 6px solid var(--hot); }
     .sectors .tabs button { flex: 1; }
     .place-of-map { position: relative; inset: 0; min-height: 0; }
     .field { inset: 14px 0 44px; }
@@ -38,10 +43,10 @@
     .place.lower { translate: -50% calc(-100% + 14px); align-content: end; } .place.lower i { order: 1; }
     .lanes g { transform: matrix(0, 1, 1, 0, 0, 0); }
     /* Always the same height, or the map would jump while missions are compared. What they bring stands first. */
-    .about { position: relative; top: 0; right: 0; width: auto; height: 34dvh; max-height: none; }
+    .about { position: relative; top: 0; right: 0; bottom: 0; width: auto; height: 36dvh; }
     .about .scroll { display: flex; flex-direction: column; } .about .hot { order: -1; }
     .gap { margin-top: 8px; }
-    @media (max-height: 700px) { .sectors p { display: none; } .sectors .tabs { margin: 0; } .about { height: 32dvh; } .field { inset: 6px 0 34px; } .place { max-width: 200px; font-size: .84em; } }
+    @media (max-height: 700px) { .sectors p { display: none; } .sectors .tabs { margin: 0; } .about { height: 37dvh; } .field { inset: 6px 0 34px; } .place { max-width: 200px; font-size: .84em; } }
   }
-  @media (max-height: 480px) and (min-width: 761px) { .place-of-map { inset: 66px 370px 26px 30px; } .about { width: 330px; } .sectors p { display: none; } .place { max-width: 86px; font-size: .8em; } }
+  @media (max-height: 480px) and (min-width: 761px) { .place-of-map { inset: 66px 370px 26px 30px; } .about { width: 330px; } .about .scroll { display: flex; flex-direction: column; } .about .hot { order: -1; } .sectors p { display: none; } .place { max-width: 86px; font-size: .8em; } }
 }

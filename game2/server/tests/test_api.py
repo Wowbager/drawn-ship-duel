@@ -106,7 +106,7 @@ class ApiTest(unittest.TestCase):
 
     def test_scan(self):
         s = self.scan
-        self.assertEqual(set(s), {'id', 'version', 'columns', 'rows', 'blocks', 'doubts', 'unread', 'blank', 'blurry', 'small', 'sureLimit'})
+        self.assertEqual(set(s), {'id', 'version', 'columns', 'rows', 'blocks', 'doubts', 'unread', 'blank', 'blurry', 'small', 'sureLimit', 'scale', 'maybe'})
         self.assertGreater(len(s['blocks']), 15)
         for b in s['blocks']:
             self.assertLessEqual(set(b), {'x', 'y', 'w', 'h', 'symbol', 'side', 'sure', 'guesses'})
@@ -114,6 +114,12 @@ class ApiTest(unittest.TestCase):
         status, picture = self.call('GET', self.path('/page.jpg'))
         self.assertEqual(status, 200); self.assertEqual(self.call.headers['cache-control'], 'no-store')
         self.assertEqual(cv2.imdecode(np.frombuffer(picture, np.uint8), 1).shape[:2], (s['rows'] * 32, s['columns'] * 32))
+
+    def test_the_size_of_the_squares(self):
+        for bad in ({}, {'scale': 3}, {'scale': '2'}, {'scale': 0}, []): self.assertEqual(self.call('POST', self.path('/squares'), bad)[0], 400, bad)
+        status, same = self.call('POST', self.path('/squares'), {'scale': 1})
+        self.assertEqual((status, same['scale'], same['columns']), (200, 1, self.scan['columns'])); self.assertNotEqual(same['version'], self.scan['version'])
+        self.assertEqual(self.call('POST', self.path('/squares', 'old'), {'scale': 1})[0], 409)
 
     def test_hull(self):
         blocks = [{k: b[k] for k in ('x', 'y', 'w', 'h', 'symbol')} for b in self.scan['blocks']]
@@ -199,10 +205,18 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.call('PUT', f"/api/handoffs/{self.call('POST', '/api/handoffs')[1]['id']}", {'ship': ship, 'other': {'ship': ship, 'even': False}})[0], 200)
         # Several at once arrive one by one, and none is lost.
         for n in range(3, 11): self.call('PUT', path, {'ship': {'name': str(n)}})
-        self.assertEqual(self.call('GET', path + '?seen=2')[1], {'ship': {'name': '3'}}); self.assertEqual(self.call.headers['x-arrived'], '3')
-        self.assertEqual(self.call('GET', path + '?seen=9')[1], {'ship': {'name': '10'}}); self.assertEqual(self.call('GET', path + '?seen=10')[1]['ship'], None)
         # Whoever was away too long goes on with the oldest that is left.
         self.assertEqual(self.call('GET', path)[1], {'ship': {'name': '3'}}); self.assertEqual(self.call.headers['x-arrived'], '3')
+        self.assertEqual(self.call('GET', path + '?seen=2')[1], {'ship': {'name': '3'}}); self.assertEqual(self.call.headers['x-arrived'], '3')
+        self.assertEqual(self.call('GET', path + '?seen=9')[1], {'ship': {'name': '10'}}); self.assertEqual(self.call('GET', path + '?seen=10')[1]['ship'], None)
+        # What the computer has is not kept any longer, whoever asks.
+        self.assertEqual(self.call('GET', path), (200, {'ship': None, 'arrived': 10}))
+
+    def test_photos_never_touch_the_disk(self):
+        rolled = []; was = tempfile.SpooledTemporaryFile.rollover
+        tempfile.SpooledTemporaryFile.rollover = lambda f: (rolled.append(1), was(f)); self.addCleanup(setattr, tempfile.SpooledTemporaryFile, 'rollover', was)
+        self.assertEqual(self.call.photo('/api/scans', b'x' * 9_000_000)[0], 422)
+        self.assertEqual(rolled, [])
 
 
 class KeepingTest(unittest.TestCase):

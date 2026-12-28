@@ -1,5 +1,5 @@
 /** The drawing while the player checks it: what was read, and every correction. No browser in here. */
-import { cellsOf, LIMITS, parseDesign, SHAPES, SYMBOLS, type Block, type Box, type Point, type ShipDesign, type SymbolId } from '../../../core/ship/design.ts';
+import { cellsOf, LIMITS, parseDesign, SYMBOLS, type Block, type Box, type Point, type ShipDesign, type SymbolId } from '../../../core/ship/design.ts';
 import { canTurn, DIRECTIONS, directionOf, pointed, type Direction } from '../../../core/ship/aiming.ts';
 import { sizeProblem } from '../../../core/ship/parts.ts';
 import type { Doubt, Found, Scan } from './types.ts';
@@ -25,7 +25,15 @@ export function reopenWork(v: unknown): Work | null {
   // Drawings kept from before could hold empty fields.
   const clear = (all: Work) => all.marks.filter((m) => m.symbol === 'empty').reduce((now, m) => remove(now, m.key), all);
   const good = Array.isArray(w.removed) && w.removed.every(box) && w.marks.every((m) => box(m) && whole(m.key) && (m.symbol === null || SYMBOLS.includes(m.symbol)) && Array.isArray(m.guesses)) && (w.doubts === undefined || (Array.isArray(w.doubts) && w.doubts.every((d) => [d?.now, d?.or].every((l) => Array.isArray(l) && l.length > 0 && l.every(box)))));
-  return good ? clear(w) : null;
+  return good && [undefined, 1, 2].includes(w.scale) ? clear(w) : null;
+}
+
+/** Is a square of the ship one printed square, or 2 by 2? Asked first, because everything is read again when the answer is another one. */
+export const askSize = (w: Work, maybe = true): Work => ({ ...w, maybe });
+/** Every line of a grid with this many printed squares to a square of the ship, as places on the page. One grid line runs along the first box. */
+export function gridLines(w: Work, scale: 1 | 2, from: number, to: number, along: 'x' | 'y'): number[] {
+  const step = scale / (w.scale ?? 1), start = Math.min(...w.marks.map((m) => m[along])), first = start + Math.ceil((from - start) / step) * step;
+  return Array.from({ length: Math.max(0, Math.floor((to - first) / step) + 1) }, (_, i) => first + i * step);
 }
 
 /** Nobody knows yet what this is, so the ship can't be finished. */
@@ -39,11 +47,10 @@ export const questions = (w: Work): Mark[] => w.marks.filter((m) => isUnsure(w, 
 /** The player agrees that every blank box is empty. */
 export const emptyBlanks = (w: Work): Work => w.marks.filter(isBlank).reduce((now, m) => remove(now, m.key), w);
 
-const asBlock = (b: Box & { symbol: SymbolId | null; side?: 'left' | 'right' }) => ({ ...b, symbol: b.symbol ?? undefined });
-export const squares = (b: Box & { symbol: SymbolId | null }): Point[] => cellsOf(asBlock(b));
+export const squares = (b: Box): Point[] => cellsOf(b);
 export const markAt = (w: Work, x: number, y: number) => w.marks.find((m) => squares(m).some(([i, j]) => i === Math.floor(x) && j === Math.floor(y)));
 
-function fits(w: Work, b: Box & { symbol: SymbolId | null }, except: number): boolean {
+function fits(w: Work, b: Box, except: number): boolean {
   if (b.x < 0 || b.y < 0 || b.w < 1 || b.h < 1 || b.w > LIMITS.block || b.h > LIMITS.block || b.x + b.w > w.columns || b.y + b.h > w.rows) return false;
   const used = new Set(squares(b).map(String));
   return w.marks.every((m) => m.key === except || !squares(m).some((c) => used.has(String(c))));
@@ -77,9 +84,9 @@ export const halves = (m: Box, c: Cut): [Box, Box] => (c.w === 0 ? [{ x: m.x, y:
 /** The neighbours that make one larger box together with this one. */
 export function joins(w: Work, key: number): { with: Mark; box: Box }[] {
   const m = w.marks.find((o) => o.key === key);
-  if (!m || SHAPES[m.symbol ?? 'empty']) return [];
+  if (!m) return [];
   return w.marks.flatMap((o) => {
-    if (o === m || SHAPES[o.symbol ?? 'empty']) return [];
+    if (o === m) return [];
     const x = Math.min(m.x, o.x), y = Math.min(m.y, o.y), box = { x, y, w: Math.max(m.x + m.w, o.x + o.w) - x, h: Math.max(m.y + m.h, o.y + o.h) - y };
     return box.w * box.h === m.w * m.h + o.w * o.h && box.w <= LIMITS.block && box.h <= LIMITS.block ? [{ with: o, box }] : [];
   });
@@ -101,26 +108,29 @@ export function solve(w: Work, r: Riddle, which: 'now' | 'or'): Work {
   return which === 'or' ? swap(at, r.now.map((m) => m.key), r.or).work : r.now.reduce<Work>((now, m) => change(now, m.key, { moved: true }), at);
 }
 
-/** The player says what a block is. An empty one is no block at all, just hull. Null when a symbol with its own shape has no room here. */
-export function answer(w: Work, key: number, symbol: SymbolId): Work | null {
-  const m = w.marks.find((o) => o.key === key), shape = SHAPES[symbol];
-  if (!m) return null;
-  if (symbol === 'empty') return remove(w, key);
-  let at: Box = m;
-  if (shape && (m.w !== shape[0].length || m.h !== shape.length)) {
-    // The box may be only part of the block, so try every place that touches it and keep the one that covers most of it.
-    const h = shape.length, wide = shape[0].length, before = squares({ ...m, symbol: null });
-    let best: Box | null = null, most = 0;
-    for (let y = m.y - h + 1; y < m.y + m.h; y++) for (let x = m.x - wide + 1; x < m.x + m.w; x++) {
-      const box = { x, y, w: wide, h, symbol };
-      if (!fits(w, box, key)) continue;
-      const covers = squares(box).filter(([i, j]) => before.some(([p, q]) => p === i && q === j)).length;
-      if (covers > most) { most = covers; best = { x, y, w: wide, h }; }
-    }
-    if (!best) return null;
-    at = best;
-  } else if (!fits(w, { ...m, symbol }, key)) return null;
-  const next = { x: at.x, y: at.y, w: at.w, h: at.h, symbol, fixed: true as const };
+/** The player says that neither reading is right, and is about to draw the box. The question doesn't come back. */
+export const dismiss = (w: Work, r: Riddle): Work => ({ ...w, doubts: (w.doubts ?? []).filter((d) => !d.now.every((b, i) => r.now[i] && isAt(b, r.now[i]))) });
+
+/** The box between two points where a finger went down and up, in whole squares. Fingers miss the line by a little on either side. */
+export function boxBetween(w: Work, a: { x: number; y: number }, b: { x: number; y: number }): Box {
+  const side = (p: number, q: number, end: number): [number, number] => {
+    const lo = Math.min(p, q), hi = Math.max(p, q), inside = (v: number) => Math.max(0, Math.min(end - 1, v));
+    let from = inside(Math.floor(lo + 0.3)), to = Math.min(end, Math.ceil(hi - 0.3));
+    if (to <= from) { from = inside(Math.floor((lo + hi) / 2)); to = from + 1; }
+    // Too long: the end where the finger went down stays.
+    return to - from <= LIMITS.block ? [from, to - from] : p <= q ? [from, LIMITS.block] : [to - LIMITS.block, LIMITS.block];
+  };
+  const [x, wide] = side(a.x, b.x, w.columns), [y, high] = side(a.y, b.y, w.rows);
+  return { x, y, w: wide, h: high };
+}
+/** Every box that lies at least partly in a place, and so has to go when the player draws a new one there. */
+export const inPlace = (w: Work, b: Box): number[] => { const place = new Set(squares(b).map(String)); return w.marks.filter((m) => squares(m).some((c) => place.has(String(c)))).map((m) => m.key); };
+
+/** The player says what a block is. An empty one is no block at all, just hull. */
+export function answer(w: Work, key: number, symbol: SymbolId): Work {
+  const m = w.marks.find((o) => o.key === key);
+  if (!m || symbol === 'empty') return remove(w, key);
+  const next = { ...only(m), symbol, fixed: true as const };
   return change(w, key, { ...next, ...(!canTurn(next) && { side: undefined, slant: undefined }) });
 }
 export const remove = (w: Work, key: number): Work => ({ ...w, marks: w.marks.filter((m) => m.key !== key), removed: [...w.removed, ...w.marks.filter((m) => m.key === key).map(only)] });
@@ -135,7 +145,7 @@ export function resize(w: Work, key: number, corner: 'start' | 'end', x: number,
 }
 /** A block the player pointed at. Shrinks to the tapped square if the server's box is taken by now. */
 export function add(w: Work, found: Found, tap: { x: number; y: number }): { work: Work; key: number } | null {
-  const one = { x: Math.floor(tap.x), y: Math.floor(tap.y), w: 1, h: 1 }, box = fits(w, { ...found, symbol: null }, -1) ? found : fits(w, { ...one, symbol: null }, -1) ? { ...found, ...one } : null;
+  const one = { x: Math.floor(tap.x), y: Math.floor(tap.y), w: 1, h: 1 }, box = fits(w, found, -1) ? found : fits(w, one, -1) ? { ...found, ...one } : null;
   if (!box) return null;
   const { symbol: _, ...rest } = box;
   return { key: w.next, work: { ...w, next: w.next + 1, marks: [...w.marks, { ...rest, symbol: null, sure: 0, key: w.next, moved: true }] } };
@@ -241,7 +251,7 @@ export function carryOver(old: Work, fresh: Work, shift = { x: 0, y: 0 }): Work 
   const shared = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   // The same box may be read a little larger or smaller. A quite different one is something the close-up has shown.
   const same = (a: Box, b: Box) => shared(a, b) * 2 >= size(a) + size(b) - shared(a, b), removed = old.removed.map(moved);
-  let w: Work = { ...fresh, removed, marks: fresh.marks.filter((m) => !removed.some((r) => same(r, m))) };
+  let w: Work = { ...fresh, removed, ...(old.maybe && { maybe: true }), marks: fresh.marks.filter((m) => !removed.some((r) => same(r, m))) };
   for (const m of old.marks.filter((o) => o.fixed || o.moved).map(moved)) {
     const mine = new Set(squares(m).map(String)), under = w.marks.filter((o) => !o.fixed && !o.moved && squares(o).some((c) => mine.has(String(c)))), read = under.find((o) => same(o, m));
     // The player only said where it is, so the sharper picture may say what it is.

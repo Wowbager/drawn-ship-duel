@@ -5,8 +5,9 @@ import type { Ship } from '../ship.ts';
 import type { RocketState } from '../types.ts';
 import { aim, pointing, scatter } from './barrel.ts';
 import type { Behaviour } from './index.ts';
+import { vulnerable } from './projectiles.ts';
 
-/** Hits at once, and stops at the first enemy ship or rocket. */
+/** Hits at once, and stops at the first enemy ship or physical projectile. */
 export const beam: Behaviour<BeamSpec> = {
   use(w, s, m, i, dt) {
     s.cooldown[i] -= dt;
@@ -28,7 +29,7 @@ export const beam: Behaviour<BeamSpec> = {
       }
     }
     for (const r of w.rockets) {
-      if (r.team === s.team) continue;
+      if (!vulnerable(r, s.team)) continue;
       const along = (r.x - from.x) * dx + (r.y - from.y) * dy, aside = Math.abs((r.x - from.x) * dy - (r.y - from.y) * dx);
       if (along > 0 && along < reach * spec.range && aside < 0.4 + half) { reach = along / spec.range; rocket = r; ship = null; }
     }

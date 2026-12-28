@@ -1,5 +1,5 @@
 /**
- * Thinking ahead: tries out moves for the next two seconds and takes the one that deals the most damage for what it costs.
+ * Thinking ahead: tries out moves for the next second and a half and takes the one that deals the most damage for what it costs.
  * That is how fast ships get behind slow ones, stay at a distance where they are hard to hit, and how side guns stay on their target.
  * A pilot guesses that enemies keep their speed and turn to face it; it knows what everyone can see, and no more.
  */
@@ -28,7 +28,7 @@ export const PLAN = {
   near: 0.02, clear: 0.9,
   /** How much better a move must look than the usual way of flying, and how much of that is left against an enemy half as fast. */
   trust: 0.2, slow: 0.5,
-  /** Side guns fight at this share of the range that would be usual. */
+  /** Side guns fight at this many times the range that would be usual, but within this share of their own reach. */
   side: 1.3, within: 0.7,
   /** How bad it is to touch a web for the whole time, and to be in the middle of it on top. A web hurts little but holds a ship in place, long after the look ahead ends. */
   web: 1.6, deep: 2,
@@ -37,7 +37,7 @@ export const PLAN = {
 };
 
 /** Weapons that point the same way and work alike, together. */
-type Battery = { angle: number; swing: number; range: number; speed: number; keeps: number; damage: number; spread: number; blast: number; homing: boolean; omni: boolean; /** How far the explosion of a rocket reaches, 0 for other weapons. */ rocket: number };
+type Battery = { angle: number; swing: number; range: number; speed: number; keeps: number; damage: number; spread: number; blast: number; homing: boolean; omni: boolean; /** How far the explosion of a rocket reaches, 0 for energy ones and other weapons, which webs don't stop. */ rocket: number };
 const known = new WeakMap<ShipStats, Battery[]>();
 function batteries(st: ShipStats): Battery[] {
   let all = known.get(st);
@@ -49,7 +49,7 @@ function batteries(st: ShipStats): Battery[] {
     const s = m.spec, omni = s.kind === 'field';
     by.set(key, {
       angle: m.angle, swing: m.swing, damage, omni, range: s.kind === 'field' ? s.radius : reachOf(m as Parameters<typeof reachOf>[0]), speed: s.kind === 'field' || s.kind === 'beam' ? 0 : s.speed,
-      keeps: s.kind === 'field' ? 1 : carried(s), spread: s.kind === 'field' ? 0 : (s.spread * Math.PI) / 180, blast: s.kind === 'rocket' ? s.blast * 0.6 : s.kind === 'shell' && s.cloud ? s.cloud.radius : 0, homing: isRocket(m) && !!m.spec.turn, rocket: s.kind === 'rocket' ? blastOf(s) : 0,
+      keeps: s.kind === 'field' ? 1 : carried(s), spread: s.kind === 'field' ? 0 : (s.spread * Math.PI) / 180, blast: s.kind === 'rocket' ? s.blast * 0.6 : s.kind === 'shell' && s.cloud ? s.cloud.radius : 0, homing: isRocket(m) && !!m.spec.turn, rocket: s.kind === 'rocket' && s.body === 'physical' ? blastOf(s) : 0,
     });
   }
   known.set(st, all = [...by.values()]);
@@ -95,7 +95,7 @@ export function plan(mind: Mind, foe: ShipState, foes: ShipState[], want: number
   const bold = clamp((QUIET_LIMIT - secondsToDraw(state) - 4) / 16, 0, 1);
   // Side guns: wherever they fight, it has to be well within their reach, or the ship would circle out there for good.
   if (!usual) want = Math.max(Math.min(want * (P.side + (0.6 - P.side) * bold), usefulReach(barrels(me).filter((m) => m.side)) * P.within + foe.stats.radius * 0.7), st.radius + foe.stats.radius + 2);
-  // The strongest battery to each side; two at most are worth aiming.
+  // The strongest battery to each side; more than three aren't worth aiming.
   const strongest = [...mine].filter((b) => !b.omni).sort((a, b) => b.damage - a.damage), guns: (Battery | null)[] = [];
   for (const b of strongest) if (guns.length < 3 && !guns.some((g) => g && Math.abs(angleDiff(g.angle, b.angle)) < 0.5)) guns.push(b);
   if (!guns.length) guns.push(null);

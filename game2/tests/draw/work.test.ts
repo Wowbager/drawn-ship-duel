@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Scan } from '../../src/app/screens/draw/types.ts';
 import { LIMITS } from '../../src/core/ship/design.ts';
-import { add, answer, arrowAt, arrowOf, blocksOf, boxHull, canPoint, carryOver, copyAcross, corrected, cutsOf, emptyBlanks, finish, freeName, halves, isUnread, joins, lopsided, markAt, openParcel, point, questions, remove, reopenWork, resize, riddles, solve, startWork, swap, turnOn, wrongSize } from '../../src/app/screens/draw/work.ts';
+import { add, answer, arrowAt, arrowOf, askSize, blocksOf, boxBetween, boxHull, canPoint, carryOver, copyAcross, corrected, cutsOf, dismiss, emptyBlanks, finish, freeName, gridLines, halves, inPlace, isUnread, joins, lopsided, openParcel, point, questions, remove, reopenWork, resize, riddles, solve, startWork, swap, turnOn, wrongSize, type Work } from '../../src/app/screens/draw/work.ts';
 
 const block = (symbol: string, x: number, y: number, w: number, h: number, sure = 1) => ({ symbol, x, y, w, h, sure, guesses: [symbol] }) as Scan['blocks'][number];
 const scan = (blocks: Scan['blocks'], unread: Scan['unread'] = []): Scan => ({ id: 'a', version: '1', columns: 20, rows: 16, blocks, unread, blurry: [], small: false, sureLimit: 0.8 });
@@ -11,9 +11,22 @@ const square = (x0: number, y0: number, x1: number, y1: number): [number, number
 test('asks about unread blocks first, then unsure ones, from the top down', () => {
   const w = startWork(scan([block('tank', 5, 9, 2, 2, 0.5), block('tank', 5, 3, 2, 2, 0.5), block('engine', 9, 3, 2, 2)], [{ x: 1, y: 12, w: 2, h: 2 }]));
   assert.deepEqual(questions(w).map((m) => m.y), [12, 3, 9]);
-  const after = answer(w, questions(w)[0].key, 'reactor')!;
+  const after = answer(w, questions(w)[0].key, 'reactor');
   assert.deepEqual(questions(after).map((m) => m.y), [3, 9]);
   assert.equal(blocksOf(w).length, 3); assert.equal(blocksOf(after).length, 4);
+});
+
+test('whether a square is one or 2 by 2 printed ones is asked until it is answered', () => {
+  const w = startWork({ ...scan([block('tank', 3, 5, 2, 2)]), scale: 2, maybe: true });
+  assert.equal(reopenWork(JSON.parse(JSON.stringify(w)))?.maybe, true);
+  assert.equal(carryOver(w, startWork({ ...scan([block('tank', 3, 5, 2, 2)]), scale: 2 })).maybe, true, 'a close-up is no answer');
+  assert.equal(askSize(w, false).maybe, false);
+  assert.equal(reopenWork({ ...w, scale: 3 }), null);
+});
+test('the grid that is shown runs along the boxes', () => {
+  const two = startWork({ ...scan([block('tank', 3, 5, 2, 2)]), scale: 2 }), one = startWork(scan([block('tank', 3, 5, 2, 2)]));
+  assert.deepEqual(gridLines(two, 2, 2.5, 5.5, 'x'), [3, 4, 5]); assert.deepEqual(gridLines(two, 1, 2.5, 4, 'x'), [2.5, 3, 3.5, 4]);
+  assert.deepEqual(gridLines(one, 1, 4.5, 7.5, 'y'), [5, 6, 7]); assert.deepEqual(gridLines(one, 2, 2, 7.5, 'y'), [3, 5, 7]);
 });
 
 test('blocks never end up on top of each other or off the page', () => {
@@ -25,21 +38,12 @@ test('blocks never end up on top of each other or off the page', () => {
   assert.equal(remove(w, 0).marks.length, 1);
 });
 
-test('antimatter takes its own shape, also when only a part of it was found', () => {
-  const w = startWork(scan([], [{ x: 6, y: 5, w: 1, h: 1 }])), a = answer(w, 0, 'antimatter')!;
-  assert.deepEqual([a.marks[0].w, a.marks[0].h], [3, 3]);
-  assert.equal(markAt(a, a.marks[0].x + 0.5, a.marks[0].y + 0.5), undefined, 'the corners of a plus are free');
-  assert.ok(markAt(a, 6.5, 5.5));
-  const full = startWork(scan([block('tank', 0, 0, 20, 5), block('tank', 0, 6, 20, 10), block('tank', 0, 5, 6, 1)], [{ x: 6, y: 5, w: 1, h: 1 }]));
-  assert.equal(answer(full, 3, 'antimatter'), null);
-});
-
 test('only weapons that can fire sideways keep a notch', () => {
   let w = startWork(scan([{ ...block('cannon', 3, 3, 2, 3), side: 'left' }]));
   assert.ok(canPoint(w.marks[0]));
   assert.equal(blocksOf(w)[0].side, 'left');
   assert.equal(blocksOf(point(w, 0, 'forward'))[0].side, undefined);
-  w = answer(w, 0, 'tank')!;
+  w = answer(w, 0, 'tank');
   assert.equal(blocksOf(w)[0].side, undefined);
 });
 
@@ -76,8 +80,8 @@ test('every correction survives a close-up, also when the page has grown', () =>
   const at = { x: 3, y: 1 };
   let w = startWork(scan([block('tank', 2, 2, 2, 2), block('reactor', 4, 2, 3, 3), block('area', 9, 9, 3, 3), { ...block('cannon', 12, 2, 2, 3), side: 'left' }, block('laser', 8, 2, 1, 2, 0.4)], [{ x: 2, y: 4, w: 2, h: 2 }]));
   assert.ok(!corrected(w));
-  for (const change of [answer(w, 5, 'cannon')!, remove(w, 2), resize(w, 1, 'end', 6, 4), point(w, 3, 'forward'), add(w, { x: 1, y: 9, w: 1, h: 1, symbol: null, sure: 0, guesses: [] }, { x: 1, y: 9 })!.work]) assert.ok(corrected(change));
-  w = resize(point(remove(answer(w, 5, 'cannon')!, 2), 3, 'right'), 1, 'end', 6, 4);
+  for (const change of [answer(w, 5, 'cannon'), remove(w, 2), resize(w, 1, 'end', 6, 4), point(w, 3, 'forward'), add(w, { x: 1, y: 9, w: 1, h: 1, symbol: null, sure: 0, guesses: [] }, { x: 1, y: 9 })!.work]) assert.ok(corrected(change));
+  w = resize(point(remove(answer(w, 5, 'cannon'), 2), 3, 'right'), 1, 'end', 6, 4);
   w = add(resize(w, 4, 'end', 9, 5), { x: 1, y: 9, w: 1, h: 2, symbol: null, sure: 0, guesses: [] }, { x: 1.5, y: 9.5 })!.work;
   // The close-up sees everything the way it was read at first, but knows the laser now, and one block more.
   const fresh = startWork(scan([block('tank', 5, 3, 2, 2), block('reactor', 7, 3, 3, 3), block('area', 12, 10, 3, 3), { ...block('cannon', 15, 3, 2, 3), side: 'left' }, block('laser', 11, 3, 1, 3), block('laser', 5, 5, 2, 2), block('engine', 9, 12, 1, 2)]));
@@ -125,7 +129,7 @@ test('a box with nothing in it is asked about, and is plain hull once it is call
 });
 
 test('any box can be called empty, and is no field then', () => {
-  const w = answer(startWork(scan([block('reactor', 6, 5, 2, 2), { ...block('cannon', 3, 3, 2, 3), side: 'left' }], [{ x: 8, y: 5, w: 2, h: 2 }])), 2, 'empty')!, both = answer(w, 1, 'empty')!;
+  const w = answer(startWork(scan([block('reactor', 6, 5, 2, 2), { ...block('cannon', 3, 3, 2, 3), side: 'left' }], [{ x: 8, y: 5, w: 2, h: 2 }])), 2, 'empty'), both = answer(w, 1, 'empty');
   assert.deepEqual(blocksOf(both).map((b) => b.symbol), ['reactor']); assert.deepEqual(questions(both), []);
   const hull: [number, number][][] = [[[2, 2], [11, 2], [11, 8], [2, 8]]], { design } = finish(both, hull, 'Swan');
   assert.deepEqual(design.blocks.map((b) => b.symbol), ['reactor']);
@@ -170,16 +174,29 @@ test('one box is cut in two along any line inside it, and two become one again',
   assert.deepEqual(two.work.marks.map((x) => x.symbol), ['engine', 'reactor', 'tank']); assert.deepEqual(questions(two.work).map((x) => x.key), [two.keys[1]], 'only the unclear half is asked about');
   assert.ok(corrected(two.work));
   const back = joins(two.work, two.keys[0]); assert.deepEqual(back.map((j) => [j.with.key, j.box]), [[two.keys[1], { x: 4, y: 4, w: 2, h: 3 }]]);
-  assert.deepEqual(joins(startWork(scan([block('tank', 0, 0, 2, 2), block('tank', 2, 0, 1, 3), block('antimatter', 0, 2, 3, 3)])), 0), [], 'only two that make one whole box');
 });
 test('a place that may be one box or two is asked about until the player decides', () => {
   const now = block('tank', 4, 4, 2, 1), or = [block('engine', 4, 4, 1, 1, 0.9), block('engine', 5, 4, 1, 1, 0.9)], w = startWork({ ...scan([now, block('tank', 9, 9, 1, 1)]), doubts: [{ now: [{ x: 4, y: 4, w: 2, h: 1 }], or }] }), [r] = riddles(w);
   assert.equal(riddles(w).length, 1); assert.equal(blocksOf(w).length, 2, 'the likelier one stands meanwhile');
   const two = solve(w, r, 'or'); assert.equal(riddles(two).length, 0); assert.deepEqual(blocksOf(two).map((b) => b.symbol), ['tank', 'engine', 'engine']);
   const one = solve(w, r, 'now'); assert.equal(riddles(one).length, 0); assert.deepEqual(blocksOf(one), blocksOf(w));
-  assert.equal(riddles(answer(w, w.marks[0].key, 'reactor')!).length, 0, 'an answer settles it, too');
+  assert.equal(riddles(answer(w, w.marks[0].key, 'reactor')).length, 0, 'an answer settles it, too');
   assert.equal(riddles(reopenWork(JSON.parse(JSON.stringify(w)))!).length, 1); assert.equal(reopenWork({ ...w, doubts: [{ now: 3 }] }), null);
 });
 test('a symbol in a box that is too small for it is pointed out', () => {
   const w = startWork(scan([block('area', 1, 1, 1, 1), block('area', 4, 1, 2, 2)])); assert.equal(wrongSize(w.marks[0]), 'needs 2 by 2'); assert.equal(wrongSize(w.marks[1]), null);
+});
+test('a box drawn with the finger snaps to whole squares and replaces everything it touches', () => {
+  const page = { columns: 20, rows: 20 } as Work, at = (x: number, y: number) => ({ x, y });
+  // From corner to corner, a little inside or outside, in any direction.
+  for (const e of [-0.25, 0, 0.25]) assert.deepEqual(boxBetween(page, at(4 + e, 6 + e), at(6 - e, 9 - e)), { x: 4, y: 6, w: 2, h: 3 });
+  assert.deepEqual(boxBetween(page, at(6, 9), at(4, 6)), { x: 4, y: 6, w: 2, h: 3 });
+  // From the middle of one square to the middle of another, a tap, and off the page.
+  assert.deepEqual(boxBetween(page, at(4.5, 6.5), at(5.5, 8.5)), { x: 4, y: 6, w: 2, h: 3 });
+  assert.deepEqual(boxBetween(page, at(4.9, 6.1), at(4.9, 6.1)), { x: 4, y: 6, w: 1, h: 1 });
+  assert.deepEqual(boxBetween(page, at(18, 18), at(25, 25)), { x: 18, y: 18, w: 2, h: 2 });
+  const mark = (key: number, x: number, y: number, w: number, h: number) => ({ key, x, y, w, h, symbol: 'tank' as const, sure: 1, guesses: [] });
+  const work = { ...page, marks: [mark(0, 1, 1, 1, 4), mark(1, 2, 1, 1, 1), mark(2, 5, 5, 1, 1)], doubts: [{ now: [{ x: 1, y: 1, w: 1, h: 4 }], or: [{ ...mark(9, 1, 1, 1, 2) }] }], removed: [], next: 3 } as unknown as Work;
+  assert.deepEqual(inPlace(work, { x: 1, y: 3, w: 1, h: 2 }), [0]); assert.deepEqual(inPlace(work, { x: 1, y: 1, w: 2, h: 1 }), [0, 1]);
+  assert.equal(riddles(work).length, 1); assert.equal(riddles(dismiss(work, riddles(work)[0])).length, 0);
 });

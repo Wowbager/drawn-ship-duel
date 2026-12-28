@@ -65,13 +65,13 @@ test('every plan has a few empty fields, and points left to fill them', () => {
   }
 });
 test('a finished plan is better than the plan', () => {
-  for (const { id, design } of READY_SHIPS) { let won = 0; for (let seed = 1; seed <= 10; seed++) if (fight(battle([finished(id)[0]], [design], seed)).winner === 0) won++; assert.ok(won >= 6, `${id}: ${won} of 10`); }
+  for (const { id, design } of READY_SHIPS) { let won = 0; for (let seed = 1; seed <= 20; seed++) if (fight(battle([finished(id)[0]], [design], seed)).winner === 0) won++; assert.ok(won >= 12, `${id}: ${won} of 20`); }
 });
 test('the start is enough for two scouts of plain metal, and larger plans need nothing rare', () => {
   const bank = stock(START.bank), scouts = READY_SHIPS.filter((s) => classOf(s.design)?.id === 'scout'), plain = scouts.filter((s) => MATERIALS.every((m) => m === 'metal' || !buildPrice(s.design)[m]));
   assert.ok(plain.length >= 2);
   for (const s of plain) { assert.equal(whyNotBuild(s.design, { found: ['metal'], classes: ['scout'] }), null); assert.ok(covers(bank, buildPrice(s.design))); }
   assert.ok(plain.some((s) => buildPrice(s.design).metal * 2 <= bank.metal));
-  const rare = READY_SHIPS.filter((s) => { const p = buildPrice(s.design); return p.plasma || p.antimatter; });
+  const rare = READY_SHIPS.filter((s) => buildPrice(s.design).plasma);
   assert.ok(rare.length <= 1, rare.map((s) => s.id).join());
 });

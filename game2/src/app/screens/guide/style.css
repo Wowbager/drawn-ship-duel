@@ -2,7 +2,7 @@
   .room { display: grid; justify-items: center; }
   .window { width: min(1180px, 100%); }
   .window > .scroll { flex: 1; }
-  article { display: grid; gap: 14px; padding: 6px 2px 20px; } article.off, .on-paper { display: none; }
+  article { display: grid; gap: 14px; padding: 6px 2px 20px; } article.off, .on-paper { display: none; } @media screen { article.draw > :not(.on-screen) { display: none; } } .on-screen { display: grid; gap: 12px; justify-items: start; } .both { display: flex; flex-wrap: wrap; gap: 10px; }
   article > * { min-width: 0; }
   article > h3 { margin-top: 14px; color: #e4efec; font-size: 1.35em; line-height: 1; }
   article > p, li p { max-width: 62em; }
@@ -11,7 +11,7 @@
   .dots { display: grid; gap: 6px; } .dots li { position: relative; padding-left: 1.1em; } .dots li::before { content: '·'; position: absolute; left: 0; color: var(--hot); }
   .numbered { counter-reset: n; } .numbered li { counter-increment: n; padding-left: 1.6em; } .numbered li::before { content: counter(n); }
   .pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; } .pictures.two { max-width: 640px; }
-  .shown { display: grid; gap: 4px; align-content: start; padding: 10px 14px 12px; border: 1px solid var(--line); } .shown .plated { height: 170px; margin-bottom: 6px; }
+  .shown { display: grid; gap: 4px; align-content: start; padding: 10px 14px 12px; border: 1px solid var(--line); } .shown .plated { height: 170px; margin-bottom: 6px; } .meeting { display: block; margin-bottom: 6px; } .meeting svg { display: block; width: 100%; height: 90px; }
   .steps-of { display: grid; gap: 9px; } .steps-of li { display: grid; grid-template-columns: 5.6em 1fr; gap: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   .wide { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; line-height: 1; } caption { padding: 4px 0; text-align: left; } :is(th, td) { padding: 7px 6px; font-weight: 400; text-align: center; border-bottom: 1px solid var(--line); } th:first-child { padding-left: 0; text-align: left; } thead th { color: var(--soft); font-size: var(--small); }
@@ -30,7 +30,6 @@
     .pictures, .pictures.two { grid-template-columns: 1fr 1fr; gap: 8px; } .shown { padding: 8px; } .shown .plated { height: 120px; }
     .steps-of li { grid-template-columns: 1fr; gap: 2px; } .example { height: 200px; } .versions li { grid-template-columns: 80px 1fr; }
     :is(th, td) { padding-inline: 3px; font-size: .86em; } thead th { font-size: .74em; }
-    .dock .acts .button { padding-inline: 6px; }
   }
   @media (max-height: 480px) { .room { padding-block: calc(var(--safe-top) + 6px) 6px; } .window > h2 { display: none; } .window { padding-top: 8px; } .shown .plated { height: 110px; } }
 }
@@ -38,11 +37,11 @@
 @media print {
   @page { size: A4; margin: 11mm; }
   html:has(.screen-guide), html:has(.screen-guide) body { background: #fff; font-family: sans-serif; }
-  html:has(.screen-guide) .toasts, html:has(.screen-guide) body::before, html:has(.screen-guide) body::after { display: none; }
+  html:has(.screen-guide) :is(.toasts, .glass), html:has(.screen-guide)::before, html:has(.screen-guide) body::before, html:has(.screen-guide) body::after { display: none; }
   .screen-guide.deck {
     --bright: #000; --text: #000; --soft: #222; --line: #999; --hot: #000; --win: #fff; --weapon: #fff; --engine: #fff; --energy-field: #fff; --defence: #fff;
     display: block; height: auto; overflow: visible; color: #000; font-size: 11.5px; line-height: 1.2;
-    .dock, .window > h2, .tabs, .plated, .note, .print { display: none; }
+    .top, .window > h2, .tabs, .plated, .note, .on-screen { display: none; }
     .room { display: block; padding: 0; } .window { display: block; width: auto; padding: 0; border: 0; background: none; } .scroll { overflow: visible; margin: 0; padding: 0; }
     article:is(.draw, .parts) { display: block; padding: 0; } article:is(.fly, .campaign, .ships) { display: none; } .on-paper { display: block; }
     article > h3 { margin: 3mm 0 1mm; color: #000; font-size: 16px; break-after: avoid; } article > p { break-after: avoid; }

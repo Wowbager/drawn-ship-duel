@@ -1,5 +1,6 @@
-/** The right end of the campaign's dock: what the change costs and the button that builds it, what is in the way, or, once it is built, the way on. */
-import { isNothing, isOutdated, offerBuild, offerRefit, type Plan } from '../../../core/economy/yard.ts';
+/** The buttons of the window about the ship in the campaign: what the change costs and the button that builds it, what is in the way, or, once it is built, the way on. */
+import { isNothing } from '../../../core/economy/materials.ts';
+import { isOutdated, offerBuild, offerRefit, type Plan } from '../../../core/economy/yard.ts';
 import type { ShipDesign } from '../../../core/ship/design.ts';
 import type { Mods } from '../../../core/ship/modifiers.ts';
 import { wayOn } from '../../campaign/waiting.ts';

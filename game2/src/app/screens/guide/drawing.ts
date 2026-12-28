@@ -1,10 +1,9 @@
-/** The chapter on drawing: the rules, every symbol, and field counts that make good ships. */
+/** The chapter on drawing, for paper: the rules, every symbol, and field counts that make good ships. */
 import { READY_SHIPS } from '../../../core/content/index.ts';
 import { CHEAT_SHEETS } from '../../../core/ship/cheatsheets.ts';
 import { CLASSES, FIELD_TYPES } from '../../../core/ship/classes.ts';
 import { shipSvg } from '../../../paper/index.ts';
 import { FIELD_NAMES } from '../../field-names.ts';
-import { button } from '../../pieces.ts';
 import { plated } from '../../ships/ship-card.ts';
 import { h } from '../../ui.ts';
 import { tile } from '../draw/tile.ts';
@@ -19,7 +18,6 @@ export function drawing(): HTMLElement[] {
   return [
     h('div', { class: 'example' }, h('div', { class: 'lines-of', html: shipSvg(example, { label: 'A ship as a drawing: a hull filled with boxes, one symbol in each' }) }), plated(example)),
     h('ol', { class: 'dots numbered' }, RULES.map((r) => h('li', null, r))),
-    h('div', { class: 'print' }, button('Print symbols and parts', () => print())),
     h('h3', null, 'The symbols'),
     h('ul', { class: 'symbols' }, ORDER.map((s) => h('li', null, tile(s), h('div', null, h('b', null, symbolName(s)), h('p', null, DRAW[s]))))),
     h('p', { class: 'note' }, 'Do you have ships from before, with the letters C, L, S and M? They can still be read.'),

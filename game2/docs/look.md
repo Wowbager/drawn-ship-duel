@@ -8,9 +8,13 @@ One rule above all: ships are rough working machines and the screens belong to a
 - Dark windows with a title bar stand in space. Ships fly behind and between them (`src/app/flight.ts`).
 - **Orange means: look here.** At most one filled rust-coloured button per screen, and it is the way on.
 - **Blue and red say whose ship it is** and are never decoration.
-- A worn glass with cracks and scan lines lies over everything. Players can turn it off in Settings.
+- A worn glass with cracks and scan lines lies over everything. Players can turn it off in Settings ("Cracked screen").
+- **The glass remembers the player's own damage** (`src/app/glass/`). Damage to the armour leaves a new mark, at most one every 0.7 seconds, and every new mark fades the older ones and the scratches the glass came with. A mark lies near the edge on the side the damage came from, and its look says what did it: scratches and singe (shells, rockets), a branching burn (lasers, lightning), etched spots that ran down (acid), melted waves (energy torpedoes), arcs (pulsars), broken glass (crashes). They stay thin and pale, because the fight is behind them. The last ones are kept between visits.
+- **Ships never jump on the map** (`src/app/campaign/voyage.ts`). The player's ship flies to the fight that was picked, as fast as its real top speed allows, but the slowest still cross the map in about five seconds. In another sector it flies in from the side it would come from. Nothing waits for it.
+- **The ships on the start menu fire their own weapons** while they are pressed (`src/view/hull/volley.ts`). One without weapons dashes forward.
+- **Text can't be marked**, except what somebody may want to copy: give that the class `can-copy`.
 - Symbols on screen are exact lines. Only a player's own photo looks hand-drawn.
-- The bar at the bottom of the campaign always starts with Map, Hangar, Storage, in the same corner, everywhere but in battle.
+- Which button stands where: see [navigation.md](navigation.md).
 
 ## Ships
 

@@ -11,7 +11,8 @@ MOST = 5000        # possible boxes on a page. The fullest real ship has 1200; j
 CLEAR = .75        # a symbol read this surely needs no help from the other side of the ship
 CLOSE = .8         # when one box and two in its place explain the drawing this equally, the player decides
 # Pairs that look alike when drawn in a hurry: ask the player unless there is no doubt.
-ALIKE = [{'rocket', 'engine'}, {'cannon', 'engine'}]
+ALIKE = [{'rocket', 'engine'}, {'cannon', 'engine'}, {'reactor', 'engine'}, {'armour', 'reactiveArmour'}]
+STOCKY = {'reactor', 'engine', 'tank', 'armour'}     # hardly ever drawn four times as long as wide: that is mostly two boxes with a faint line between them
 
 
 def edges(ink):
@@ -119,7 +120,6 @@ def _choose(found, p, names):
     """Picks the boxes that together explain the drawing best. `names` are the columns of p: none, the symbols, turned."""
     rects, weights, info = [], [], []
     for (r, edge), q in zip(found, p):
-        order = np.argsort(q)[::-1]
         good = (1 - q[0]) * min(1, (edge - 0.4) / 0.5)
         if good < 0.45 or q[1:].max() < 0.3: continue
         rects.append(r); weights.append(len(cells(r)) * (good - 0.4))
@@ -136,6 +136,7 @@ def _said(r, q, edge, names):
     x, y, w, h = r[:4]
     if len(r) > 4 and r[4] == 'step': y, h = y + 1, 2           # the way range extenders used to be drawn
     doubt = .8 if {names[order[0]], names[order[1]]} in ALIKE and q[order[0]] < .97 else 1
+    if likely[0] in STOCKY and max(w, h) >= 4 * min(w, h): doubt *= .8
     if not fits(likely[0], w, h): doubt *= .6                   # there is no such part, so something was read wrong
     return dict(x=x, y=y, w=w, h=h, symbol=likely[0], sure=round(float(q[names.index(likely[0])] * min(1, edge / .85) * doubt), 3), guesses=likely)
 

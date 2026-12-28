@@ -1,8 +1,9 @@
-/** The chapter on fighting: the controls, energy, and who is who. */
+/** The chapter on fighting: the controls, energy, which shots collide, and who is who. */
 import { ENEMIES } from '../../../core/content/index.ts';
 import { plated } from '../../ships/ship-card.ts';
 import { h, usesTouch } from '../../ui.ts';
 import { sample } from './samples.ts';
+import { shots } from './shots.ts';
 
 const list = (...lines: string[]) => h('ul', { class: 'dots' }, lines.map((l) => h('li', null, l)));
 const card = (title: string, ...inside: HTMLElement[]) => h('section', null, h('h4', null, title), inside);
@@ -17,6 +18,7 @@ export function flying(): HTMLElement[] {
       card('Aiming', h('p', null, 'Weapons fire forward, so aim with the whole ship. Side guns look after one side by themselves.')),
       card('Energy', h('p', null, 'Firing empties your tanks. They only fill up again after you stop. So fire, fly off, fill up, come back.')),
       card('Bars', h('p', null, 'Yours are in the upper left corner: shield, armour and energy. The shield is hit first and grows back. When the armour is gone, so is the ship.'))),
+    ...shots(),
     h('h3', null, 'Whose ship is it?'),
     h('ul', { class: 'pictures two' }, shown(plated(sample('wasp'), { side: 0 }), 'Yours', 'Blue lamps, blue engines, blue trails.'), shown(plated(ENEMIES.compass.design, { side: 1, metal: 'dusk' }), 'Enemy', 'Red lamps, red engines, red trails.')),
   ];

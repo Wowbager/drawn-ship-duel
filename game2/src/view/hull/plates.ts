@@ -5,7 +5,7 @@ import { FAMILIES, type Heat } from './heat.ts';
 /** `x` counts from the middle line outwards, `y` from a little above the ship. In paper squares. */
 export type Plate = { x0: number; y0: number; x1: number; y1: number };
 /** Plates start this far above the ship. */
-export const LEAD = 0.6;
+const LEAD = 0.6;
 /** Zones smaller than this many squares, or this share of the hull, join a neighbour. */
 export const LEAST = { squares: 5, share: 0.055 };
 

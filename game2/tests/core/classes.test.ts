@@ -11,7 +11,7 @@ const [scout, frigate, cruiser] = CLASSES;
 
 test('field types are Event Horizon’s own', () => {
   const type = (...a: Parameters<typeof B>) => fieldType(B(...a));
-  for (const s of ['reactor', 'antimatter', 'reloader', 'amplifier', 'rangeExtender', 'shieldGenerator', 'tank'] as const) assert.equal(type(s, 0, 0, 2, 2), 'energy', s);
+  for (const s of ['reactor', 'reloader', 'amplifier', 'rangeExtender', 'shieldGenerator', 'tank'] as const) assert.equal(type(s, 0, 0, 2, 2), 'energy', s);
   for (const s of ['armour', 'reactiveArmour', 'armouredTank', 'energyShield'] as const) assert.equal(type(s, 0, 0, 2, 2), 'defence', s);
   assert.equal(type('engine', 0, 0, 3, 3), 'engine'); assert.equal(type('area', 0, 0, 2, 2), 'weapon');
 });

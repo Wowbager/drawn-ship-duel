@@ -8,7 +8,7 @@ export type Loader = (name: Route['screen']) => Promise<{ create: ScreenOf<Route
 /** Kept with every entry in the browser's history: its place in the row, the address before it, and for a fight where leaving it goes. */
 type Entry = { i: number; prev: string | null; back?: string };
 
-export const GAME = 'Drawn ship duel';
+const GAME = 'Drawn ship duel';
 
 export class Router {
   private host: HTMLElement; private app: App; private load: Loader; private before: (r: Route) => Promise<void>;
@@ -45,7 +45,8 @@ export class Router {
     this.address = to;
     await this.show(route);
   }
-  back(fallback: Route) { if (this.entry.prev !== null) history.back(); else void this.go(fallback, { replace: true }); }
+  /** The screen before this one in the history. A fight has no address, so after one this is null. */
+  from(): Route | null { return this.entry.prev === null ? null : parseAddress(this.entry.prev); }
 
   private known(state: unknown): Entry | null { const s = state as Entry | null; return s && typeof s.i === 'number' ? s : null; }
 
@@ -116,6 +117,8 @@ export class Router {
     this.host.removeAttribute('aria-busy');
     // The ship was put in the fleet. Kept in the address, it would come back on every later visit.
     if (route.screen === 'quick' && route.ship) { this.address = addressOf({ screen: 'quick' }); history.replaceState(this.entry, '', this.address); }
+    // The question about the next ship was asked. It shouldn't come back when the page is reloaded.
+    if (route.screen === 'shipyard' && route.fresh) { this.address = addressOf({ screen: 'shipyard' }); history.replaceState(this.entry, '', this.address); }
     document.title = next.title === GAME ? GAME : `${next.title} · ${GAME}`;
     scrollTo(0, how.scroll ?? 0);
     if (how.first) return;

@@ -17,7 +17,7 @@ import { LIGHTS, SHIELD_HITS, shipShader, type ShipUniforms } from './ship-shade
 
 const CELL = TUNING.cell;
 /** Seconds for the plates to close over the drawing at the start. */
-export const LAUNCH = 1.5;
+const LAUNCH = 1.5;
 /** Pieces a wreck falls into, and seconds until they are gone. */
 const PIECES = 7, WRECK = 6;
 

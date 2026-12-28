@@ -1,7 +1,9 @@
 /** What every step of the drawing screen can use. index.ts makes it. */
 import type { ShipDesign } from '../../../core/ship/design.ts';
+import type { Up } from '../../frame.ts';
 import type { Place } from '../../store/types.ts';
 import type { App, ServerInfo } from '../../types.ts';
+import type { Given, Tab } from './means.ts';
 import type { View } from './types.ts';
 import type { Picture, Work } from './work.ts';
 
@@ -17,6 +19,12 @@ export interface Flow {
   scanner: boolean;
   /** The computer that waits for this phone's ship. */
   to: string | null;
+  /** What the code on the computer told this phone: what the player owns there, and the list they chose. */
+  given: Given | null;
+  /** The player is asked which game the ship is for. */
+  asks: boolean;
+  /** Where the help leads back to: the step it was opened from. Null while the lesson is the first thing a new player sees. */
+  readonly aside: Up | null;
   /** Where a finished ship goes. */
   readonly place: Place;
   /** Also puts it in the address, so that reloading keeps it. */
@@ -33,10 +41,10 @@ export interface Flow {
   start(): void;
   /** The first step with the camera on at once. */
   camera(): void;
-  /** A code for the phone, which then is the camera. */
-  phoneCode(): void;
-  /** How to draw a ship. */
-  lesson(): void;
+  /** A code for the phone, which then is the camera, or first shows a page of the help. */
+  phoneCode(open?: Tab): void;
+  /** Help with drawing: the first ship step by step, or another page. */
+  help(tab?: Tab): void;
   closeup(w: Work): void;
   /** Reads a photo, then opens the check. */
   read(photo: Blob, closeup?: Work): Promise<void>;

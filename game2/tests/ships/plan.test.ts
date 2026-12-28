@@ -12,7 +12,7 @@ import { levels } from '../../src/core/ship/modifiers.ts';
 
 const B = (symbol: Block['symbol'], x: number, y: number, w = 1, h = 1, side?: Block['side']): Block => ({ symbol, x, y, w, h, ...(side && { side }) });
 const ship = (...blocks: Block[]): ShipDesign => ({ version: 2, name: 'T', hull: [[[0, 0], [10, 0], [10, 12], [0, 12]]], blocks });
-const scout = shipClass('scout'), early = { found: ['metal', 'crystal'], classes: ['scout'] } as const, all = { found: ['metal', 'crystal', 'isotopes', 'plasma', 'antimatter'], classes: CLASSES.map((c) => c.id) } as const;
+const scout = shipClass('scout'), early = { found: ['metal', 'crystal'], classes: ['scout'] } as const, all = { found: ['metal', 'crystal', 'isotopes', 'plasma'], classes: CLASSES.map((c) => c.id) } as const;
 
 test('the parts that keep a ship out of a class are found: too large ones first, else the last ones added', () => {
   const many = ship(...Array.from({ length: 10 }, (_, i) => B('armour', i, 0)));

@@ -48,8 +48,8 @@ export function rangeFor(mind: Mind, foe: ShipState, all: Barrel[]): number {
   return Math.max(want, bubble && bubble + 2 < reach + size ? bubble + 2 : 0, st.radius + foe.stats.radius + 2);
 }
 
-/** With weapons in front: comes in at an angle, fires while gliding past, and makes its sharp turns while the tanks fill up. */
-/** `post` is where the group wants this ship, until it comes into range. */
+/** With weapons in front: comes in at an angle, fires while gliding past, and makes its sharp turns while the tanks fill up.
+ *  `post` is where the group wants this ship, until it comes into range. */
 export function strafe(mind: Mind, foe: ShipState, post: Vec | null = null): Controls {
   const { me, refilling } = mind, st = me.stats, top = st.topSpeed, front = barrels(me).filter((m) => !m.side), reach = usefulReach(front), size = foe.stats.radius * 0.7;
   const { dx, dy, dist, closing } = look(me, foe), ux = dx / dist, uy = dy / dist, want = rangeFor(mind, foe, front), bubble = bubbleReach(me, foe);

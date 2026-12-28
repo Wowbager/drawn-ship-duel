@@ -5,6 +5,7 @@
 import './hangar.css';
 import { CLASSES, classOf, type ClassId } from '../../core/ship/classes.ts';
 import { flightDeck } from '../flight.ts';
+import { feet, placeFrame } from '../game-frame.ts';
 import { extent, tabs } from '../pieces.ts';
 import type { Place, SavedShip } from '../store/types.ts';
 import type { App, Screen } from '../types.ts';
@@ -24,15 +25,16 @@ export type Room = {
   kind: (s: SavedShip) => string;
   /** Below the bars: what is to be done, and the rarer buttons. */
   about: (s: SavedShip) => Child[];
-  /** The main buttons, always in sight at the bottom of the window about the ship. */
+  /** The main buttons, always in sight at the bottom of the window about the ship. The way on is the last one. */
   deeds: (s: SavedShip) => Child[];
   /** Ways to get a new ship. */
   ways: Child[];
+  /** The one of them that is the way on while there is no ship. */
+  first: HTMLElement;
   /** For a player without ships. */
   empty: string;
   /** How to get to a class that is still closed. */
   shut?: (c: ClassId) => string | null;
-  dock: (s: SavedShip | undefined) => HTMLElement;
 };
 
 /** A ship whose plan has grown into another class still flies as it was built, so it stands in both. */
@@ -45,13 +47,13 @@ export function hangar(app: App, place: Place, make: (choose: (id: string) => vo
   const { store } = app, memo = remembered(store, place), picture = album(), all = () => [...store.ships(place)].sort((a, b) => b.created - a.created);
   let ships = all(), { ship: chosen, filter } = memo.start();
   const now = () => ships.find((s) => s.id === chosen);
-  const classes = h('div'), list = h('div', { class: 'scroll list' }), ways = h('div', { class: 'ways' }), space = h('button', { type: 'button', class: 'space', onclick: () => { if (chosen) app.go({ screen: 'editor', ship: chosen }); } }, h('i'), h('span', null, 'Change')), foot = h('div'), about = h('section', { class: 'window about', 'aria-live': 'polite' });
+  const classes = h('div'), list = h('div', { class: 'scroll list' }), ways = h('div', { class: 'ways' }), space = h('button', { type: 'button', class: 'space', onclick: () => { if (chosen) app.go({ screen: 'editor', ship: chosen }); } }, h('i'), h('span', null, 'Change')), about = h('section', { class: 'window about', 'aria-live': 'polite' });
 
   const deck = flightDeck((t) => {
     const s = now();
     if (!s) return [];
     const a = deck.el.getBoundingClientRect(), b = space.getBoundingClientRect(), e = extent(s.design), awake = room.flies(s);
-    // Room below for the flames.
+    // A little above the middle, with room below for the trail.
     return [{ key: s.id, design: s.design, coat: { mods: s.mods }, x: b.left - a.left + b.width / 2 + Math.sin(t * 0.5) * 3, y: b.top - a.top + b.height * 0.48 + Math.sin(t * 0.9) * 5, angle: 0, zoom: Math.min(60, (b.width * 0.92) / (e.w + 1), (b.height * 0.74) / (e.h + 1)), push: awake ? 0.4 : 0, alpha: awake ? 1 : 0.45, drift: [0, 110] }];
   });
 
@@ -79,21 +81,20 @@ export function hangar(app: App, place: Place, make: (choose: (id: string) => vo
     keepingFocus(el, () => {
       drawList();
       about.hidden = !s;
-      if (s) about.replaceChildren(h('h2', null, s.design.name), h('div', { class: 'scroll' }, h('p', null, room.kind(s)), bars(s.design, s.mods), gifts(s.design, s.mods, () => app.go({ screen: 'editor', ship: s.id, tab: 'mods' })), room.about(s)), h('div', { class: 'deeds first' }, room.deeds(s)));
+      if (s) about.replaceChildren(h('h2', null, s.design.name), h('div', { class: 'scroll' }, h('p', null, room.kind(s)), bars(s.design, s.mods), gifts(s.design, s.mods, () => app.go({ screen: 'editor', ship: s.id, tab: 'mods' })), room.about(s)), feet(room.deeds(s)));
       space.hidden = !s; if (s) space.setAttribute('aria-label', `Change ${s.design.name} in the shipyard`);
-      foot.replaceChildren(room.dock(s));
+      room.first.classList.toggle('main', !s);
     }, 'edit');
     deck.refresh();
   }
 
-  const el = h('main', { class: 'deck hangar' });
   const room = make(choose, own);
   ways.append(...room.ways.flat().filter((c): c is Node => c instanceof Node));
-  el.append(h('div', { class: 'room' }, deck.el, h('h1', { class: 'sr-only' }, room.title), h('section', { class: 'window ships' }, h('h2', null, 'Your ships'), classes, list, ways), space, about), foot);
+  const el = placeFrame(app, place === 'campaign' ? 'shipyard' : 'hangar', place, { title: room.title, class: 'hangar' }, deck.el, h('section', { class: 'window ships' }, h('h2', null, 'Your ships'), classes, list, ways), space, about);
   // A double click must not press what has just taken the button's place: the next ship's Delete, or the way out of here.
   let pressed: { at: number; what: string | undefined } = { at: 0, what: '' };
   el.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest<HTMLElement>('.about button, .dock button'), what = b?.dataset.k ? `${chosen} ${b.dataset.k}` : b?.textContent ?? '', at = performance.now();
+    const b = (e.target as Element).closest<HTMLElement>('.about button'), what = b?.dataset.k ? `${chosen} ${b.dataset.k}` : b?.textContent ?? '', at = performance.now();
     if (!b || !e.detail) return;
     if (at - pressed.at < 450 && what !== pressed.what) { e.stopPropagation(); e.preventDefault(); return; }
     pressed = { at, what };

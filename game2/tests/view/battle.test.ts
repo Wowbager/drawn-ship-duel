@@ -22,6 +22,9 @@ test('every weapon has a look in the colours of its material', () => {
   assert.ok(lookOf('pulseSmall').width < lookOf('pulseCannon').width);
   assert.ok(lookOf('smallWeb').width < lookOf('plasmaWeb').width);
 });
+test('only torpedoes are plasma, so none of them can be taken for a flare', () => {
+  for (const id of PART_IDS) { const { weapon, symbol } = partInfo(id); if (weapon) assert.equal(weapon.material === 'plasma', symbol === 'torpedo', id); }
+});
 test('watching shows every living ship', () => {
   const c = new Camera(), ships = [at(10, 10, 0), at(100, 60, 1), at(500, 500, 1, 3, false)];
   c.update(ships, null, screen, none, 0, true);

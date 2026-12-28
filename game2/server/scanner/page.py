@@ -4,27 +4,59 @@ from dataclasses import dataclass, replace
 import cv2
 import numpy as np
 
+from .boxes import edges
 from .errors import NO_DRAWING, NO_GRID, ScanError
 from .grid import follow_grid, smooth_map
 from .ink import find_pen
 from .shapes import S
 
+FROM_FAR = (800, 1100)   # pixels along the long side, for photos taken from very near
+FEW = 16                # crossings that are enough then. The smallest ship with half a square around it has some 20
+NEAR = 20               # a photo with fewer squares than this along its long side was taken from very near
+THINNER = 1.3           # how much stronger pen counts once a page was made half as large
 FINE = 8                # every so many pixels the exact place in the photo is worked out; it hardly bends in between
 
 
 @dataclass(frozen=True)
 class Page:
-    """A straightened page, S pixels per paper square."""
+    """A straightened page, S pixels per printed square. Symbols are easier to draw on 2 by 2 printed squares, so a square of the ship may be
+    larger than a printed one. The page always keeps every detail; `ship` is the same page as the reader wants it."""
     flat: np.ndarray    # the picture
     ink: np.ndarray     # how surely each pixel is pen, 0 to 1
     inside: np.ndarray  # 1 where there is squared paper
-    step: float         # pixels per square in the photo
+    step: float         # pixels per printed square in the photo
+    scale: int = 1      # printed squares along one square of the ship, 1 or 2. With 2 the ship's lines are the even ones
 
     @property
-    def columns(self): return self.ink.shape[1] // S
+    def columns(self): return self.ink.shape[1] // (S * self.scale)
 
     @property
-    def rows(self): return self.ink.shape[0] // S
+    def rows(self): return self.ink.shape[0] // (S * self.scale)
+
+    @property
+    def ship(self):
+        """The page with S pixels per square of the ship."""
+        if self.scale == 1: return self
+        half = lambda a, how: cv2.resize(a, (a.shape[1] // 2, a.shape[0] // 2), interpolation=how)
+        # A pen line is only half as wide now, so it needs to be a little stronger to count as much.
+        ink = np.clip(half(self.ink, cv2.INTER_AREA) * THINNER, 0, 1)
+        return Page(half(self.flat, cv2.INTER_AREA), ink, half(self.inside, cv2.INTER_NEAREST), self.step * 2)
+
+    def scaled(self, to):
+        """The same page for a ship drawn with this many printed squares per square. For 2, empty rows and columns are added so that its lines are the even ones."""
+        if to == self.scale: return self
+        if to == 1: return replace(self, scale=1)
+        hor, ver = edges(self.ink)
+        full = lambda e: float(np.clip(e - .6, 0, 1).sum())
+        left, up = int(full(ver[:, 1::2]) > full(ver[:, ::2])), int(full(hor[1::2]) > full(hor[::2]))
+        return replace(self, scale=2).grown(left, up, (self.ink.shape[1] // S + left) % 2, (self.ink.shape[0] // S + up) % 2)
+
+    def grown(self, left, up, right, down):
+        """With this many empty printed squares more at the sides."""
+        if not (left or up or right or down): return self
+        paper = [float(v) for v in np.median(self.flat[::7, ::7].reshape(-1, 3), 0)]
+        more = lambda a, value=0: cv2.copyMakeBorder(a, up * S, down * S, left * S, right * S, cv2.BORDER_CONSTANT, value=value)
+        return replace(self, flat=more(self.flat, paper), ink=more(self.ink), inside=more(self.inside))
 
     def turned(self, quarters):
         """Turned by quarter turns, counterclockwise."""
@@ -41,11 +73,34 @@ def straighten(img, least=40):
     return _straighten(img, least)
 
 
-def _straighten(img, least, enlarge=False):
+def ways_to_see(img):
+    """Straightens a photo in different ways, the likeliest first. The caller reads each page and stops at the first that makes sense.
+
+    A small ship that fills the picture leaves only a few, very large squares. In a smaller copy they are as easy to follow as those of a
+    whole page. Going through everything at full size takes long, so that comes last, and only when nothing was found at full size before."""
+    clear = False
+    try: yield _straighten(img, 40, enlarge=max(img.shape[:2]) < 1500, quick=True); clear = True
+    except ScanError: pass
+    for look in FROM_FAR:
+        try: page = _straighten(img, FEW, look=look)
+        except ScanError as e:
+            # Either there is no drawing, or these were not the real squares. Only the full search can tell.
+            if str(e) == NO_DRAWING: break
+            continue
+        # Squares of a usual size that were hard to follow come out better at full size.
+        if page.step * NEAR > min(1800, max(img.shape[:2])): yield page
+    if not clear: yield straighten(img)
+
+
+def _straighten(img, least, enlarge=False, look=None, quick=False):
+    """`look`: the squares are searched in a copy whose long side is this many pixels. `quick`: only a grid that is plain to see counts."""
     long = max(img.shape[:2])
     scale = min(4, 1800 / long) if long > 1800 or enlarge else 1.0
     if scale != 1: img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC)
-    lat = follow_grid(img, least)
+    if look and look < max(img.shape[:2]):
+        k = look / max(img.shape[:2])
+        lat = {q: (p + .5) / k - .5 for q, p in follow_grid(cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), least, most=2 * NEAR ** 2).items()}
+    else: lat = follow_grid(img, least, quick)
     ij = np.array(list(lat), np.float64)
     at, _, keep = smooth_map(list(lat), list(lat.values()), 5 if len(lat) > 250 else 3 if len(lat) >= 40 else 2)
     ij = ij[keep]

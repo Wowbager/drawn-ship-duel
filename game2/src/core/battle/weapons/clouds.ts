@@ -4,6 +4,7 @@ import type { CloudSpec, Material } from '../../ship/weapons.ts';
 import { hurt } from '../damage.ts';
 import type { CloudState, TeamId } from '../types.ts';
 import type { World } from '../world.ts';
+import { vulnerable } from './projectiles.ts';
 
 export type Cloud = CloudState & { material: Material };
 
@@ -13,7 +14,7 @@ export function openCloud(w: World, spec: CloudSpec, team: TeamId, material: Mat
   w.events.push({ kind: 'opened', cloud: id, x, y });
 }
 
-/** Clouds work on every enemy they touch, for as long as they last. Webs also set off every enemy rocket that flies into them. */
+/** Clouds work on every enemy they touch, for as long as they last. Acid also eats away at physical projectiles, and a web sets them off at its edge. */
 export function smother(w: World, dt: number) {
   w.clouds = w.clouds.filter((c) => {
     for (const s of w.ships) {
@@ -23,7 +24,7 @@ export function smother(w: World, dt: number) {
       s.vx *= keep; s.vy *= keep;
       hurt(w, s, c.damage * dt, c.x, c.y, c.material);
     }
-    if (!c.acid) for (const r of w.rockets) if (r.team !== c.team && Math.hypot(r.x - c.x, r.y - c.y) < c.radius) r.hp = 0;
+    for (const r of w.rockets) if (vulnerable(r, c.team) && Math.hypot(r.x - c.x, r.y - c.y) < c.radius) r.hp = c.acid ? r.hp - c.damage * dt : 0;
     return (c.left -= dt) > 0;
   });
 }

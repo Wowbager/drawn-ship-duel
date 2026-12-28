@@ -1,8 +1,6 @@
 """A drawn box without a symbol is room for later: the player is asked about it, and it must not vanish or become a part."""
 import unittest
 
-import cv2
-
 from scanner.scan import scan_photo
 from tests import made
 from tests.score import compare

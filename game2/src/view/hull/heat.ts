@@ -7,7 +7,7 @@ import { blur, MARGIN } from './raster.ts';
 /** Hull surfaces. Weapons are missing on purpose: they must not show, so the hull above them is plain. */
 export const FAMILIES = ['plain', 'power', 'storage', 'armour', 'shield', 'engines', 'boosters'] as const;
 export type Family = (typeof FAMILIES)[number];
-export const familyOf = (g: Group): Family => (g === 'weapons' || g === 'empty' ? 'plain' : g);
+const familyOf = (g: Group): Family => (g === 'weapons' || g === 'empty' ? 'plain' : g);
 
 /** Samples per paper square. */
 const FINE = 5;

@@ -4,28 +4,26 @@
  */
 import '../styles/base.css';
 import { keepFull } from '../full-screen.ts';
-import { button, dock } from '../pieces.ts';
 import { drawing } from '../screens/draw/drawing.ts';
 import { noComputerView } from '../screens/draw/lesson.ts';
+import { readLink } from '../screens/draw/means.ts';
 import { sentView } from '../screens/draw/sent.ts';
 import { findServer } from '../server.ts';
 import { openStore } from '../store/index.ts';
 import { makeToast } from '../toasts.ts';
-import { h } from '../ui.ts';
 
 async function start() {
   // Ships stay in this memory only until the computer has them.
-  const [server, store] = await Promise.all([findServer(), openStore('drawn-ship-duel-scanner')]), app = { store, toast: makeToast() }, root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const [server, store] = await Promise.all([findServer(), openStore('drawn-ship-duel-scanner')]), app = { store, toast: makeToast() }, root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), given = readLink(location.hash.slice(1));
   const motion = () => { root.toggleAttribute('data-calm', calm.matches); };
   calm.addEventListener('change', motion); motion();
   root.toggleAttribute('data-worn', true);
   keepFull(store);
   const screen = drawing(app, server, {
-    scanner: true, to: location.hash.slice(1) || null, place: 'campaign',
-    dock: (v, _, flow) => {
-      const tab = (name: string, on: boolean, go: () => void) => button(name, go, '', on ? { 'aria-current': 'page' } : {});
-      return dock(h('nav', { 'aria-label': 'Scanner' }, tab('How to draw', !!v.aside, () => flow.lesson()), tab('Scan', !v.aside, () => { if (v.aside) flow.start(); })), v.acts);
-    },
+    scanner: true, to: given.to, given, place: 'campaign',
+    title: 'Scan a drawing', asks: false,
+    // This page is all there is, so the only way back is from the help to the scanner.
+    out: () => null, tools: (flow) => ({ help: () => flow.help() }),
     ready: sentView, without: noComputerView,
   });
   screen.el.classList.add('screen', 'screen-draw');
