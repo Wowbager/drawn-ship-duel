@@ -1,4 +1,5 @@
 """Kept scans, and the report that finds the scanner's mistakes in them."""
+import json
 import os
 import tempfile
 import unittest
@@ -41,6 +42,10 @@ class KeptTest(unittest.TestCase):
         kept.result(name, 'abcd', blocks, [])
         r = report.collect(self.folder, True)
         self.assertEqual([d['kind'] for d in r['wrong']], ['symbol']); self.assertLessEqual(len(r['now']), 3)
+        # What someone checked later counts more than what the player made, and what nobody could read counts for nothing.
+        now = [dict(b) for b in result['blocks']]; now[1]['unclear'] = True; now[1]['symbol'] = 'reloader' if now[1]['symbol'] != 'reloader' else 'tank'
+        with open(os.path.join(self.folder, name, report.CHECKED), 'w') as f: json.dump(dict(version='abcd', blocks=now), f)
+        self.assertEqual(report.collect(self.folder)['wrong'], []); os.remove(os.path.join(self.folder, name, report.CHECKED))
         self.assertIn('data:image/jpeg', report.page(self.folder, r)); self.assertIn('was really', '\n'.join(report.summary(r)))
 
     def test_the_oldest_go_when_the_room_is_used_up(self):

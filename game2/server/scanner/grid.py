@@ -1,4 +1,8 @@
 """Finds the printed squares in a photo and follows them across the page, even when it is bent or tilted."""
+import bisect
+import functools
+import itertools
+import math
 from collections import Counter
 
 import cv2
@@ -8,6 +12,9 @@ from .errors import NO_GRID, NO_PAPER, TOO_DENSE, ScanError
 from .ink import split_ink
 
 MOST = 4000             # squares in a photo; a sheet of A4 has 2500. Following more would take too long
+ALONG = np.r_[np.linspace(-.45, -.08, 12), np.linspace(.08, .45, 12)].astype(np.float32)      # where the two lines through a crossing are looked at, in squares
+CLOSE = sorted(((a, b) for a in range(-4, 5) for b in range(-4, 5)), key=lambda q: (abs(q[0]) + abs(q[1]), q))     # steps to crossings nearby, the nearest first
+FURTHER = [(i, j) for i in range(7) for j in range(-6, 7) if max(i, abs(j)) > 1]
 
 
 def _period(grid):
@@ -51,6 +58,13 @@ def _period(grid):
     return [(np.array(u, np.float32), np.array(v, np.float32)) for u, v in out]
 
 
+@functools.lru_cache(256)
+def _around(n, hop):
+    """The places `_refine` tries, as steps from the first guess, and what each loses for being far from it."""
+    o = np.arange(-(n // hop) * hop, n + 1, hop, dtype=np.float32); x, y = (a.ravel() for a in np.meshgrid(o, o))
+    return x, y, 0.0015 * (x ** 2 + y ** 2) / n
+
+
 def _refine(grid, near, p, u, v, reach, _fine=0):
     """Moves p to the best grid crossing nearby. Returns (point, how sure)."""
     if not 6 < np.hypot(*u) < min(grid.shape) / 3: return np.asarray(p, np.float32), 0.0
@@ -60,19 +74,13 @@ def _refine(grid, near, p, u, v, reach, _fine=0):
         p, _ = _refine(grid, near, p, u, v, reach, hop)
         n, hop = hop + 1, 1
     elif _fine: hop = _fine
-    o = np.arange(-(n // hop) * hop, n + 1, hop, dtype=np.float32)
-    ox, oy = np.meshgrid(o, o)
-    t = np.concatenate([np.linspace(-0.45, -0.08, 12), np.linspace(0.08, 0.45, 12)]).astype(np.float32)
-    px, py = p[0] + ox.ravel(), p[1] + oy.ravel()
-    arms = []
-    for d in (u, v):
-        mx, my = px[:, None] + t * d[0], py[:, None] + t * d[1]
-        val = cv2.remap(grid, mx, my, cv2.INTER_LINEAR, borderValue=0)
-        hid = cv2.remap(near, mx, my, cv2.INTER_NEAREST, borderValue=1)
-        seen = 24.0 - hid.sum(1, dtype=np.float32)
-        arms.append(np.where(seen > 6, val.sum(1) / np.maximum(seen, 1), 0))
+    ox, oy, far = _around(n, hop)
+    px, py = p[0] + ox, p[1] + oy
+    mx, my = ((q[:, None] + np.multiply.outer((u[k], v[k]), ALONG)[:, None]).astype(np.float32).reshape(-1, len(ALONG)) for k, q in enumerate((px, py)))
+    seen = 24.0 - cv2.remap(near, mx, my, cv2.INTER_NEAREST, borderValue=1).sum(1, dtype=np.float32)
+    arms = np.where(seen > 6, cv2.remap(grid, mx, my, cv2.INTER_LINEAR, borderValue=0).sum(1) / np.maximum(seen, 1), 0).reshape(2, -1)
     s = np.minimum(*arms) + 0.2 * (arms[0] + arms[1])
-    s = s - 0.0015 * (ox.ravel() ** 2 + oy.ravel() ** 2) / n
+    s = s - far
     i = int(np.argmax(s))
     return np.array([px[i], py[i]], np.float32), float(min(arms[0][i], arms[1][i]))
 
@@ -135,7 +143,7 @@ def _find_lattice(grid, near, steps, least=40):
         if s > 1.5: nodes[d] = q
     if len(nodes) < 3 or len({k[0] for k in nodes}) < 2 or len({k[1] for k in nodes}) < 2: raise ScanError(NO_GRID)
     # Screen pixels and paper texture also make faint patterns, so a line must be about as dark as the ones found first.
-    depth = {q: _depth(raw, near, p, u, v) for q, p in nodes.items()}
+    depth = sorted(_depth(raw, near, p, u, v) for p in nodes.values())
     tried = {}
     for _ in range(60):
         n = len(nodes)
@@ -147,19 +155,21 @@ def _find_lattice(grid, near, steps, least=40):
             todo = {(a + i, b + j) for a, b in nodes for i in range(-hop, hop + 1) for j in range(-hop, hop + 1)} - set(nodes)
             todo = [q for q in todo if tried.get(q, 0) < 4]
             if not todo: continue
-            known = np.array(list(nodes)); off = dict(zip(map(tuple, known.tolist()), np.array([nodes[tuple(q)] for q in known.tolist()]) - far(known[:, 0], known[:, 1])))
+            known = np.array(list(nodes)); off = dict(zip(nodes, (np.array(list(nodes.values())) - far(known[:, 0], known[:, 1])).tolist()))
             for q, f0, lu, lv in zip(todo, *_steps(far, todo)):
                 # The closest known neighbours know best how the page curves here.
-                close = sorted(((abs(a - q[0]) + abs(b - q[1]), (a, b)) for a in range(q[0] - 4, q[0] + 5) for b in range(q[1] - 4, q[1] + 5) if (a, b) in nodes))[:4]
+                close = list(itertools.islice((c for a, b in CLOSE if (c := (q[0] + a, q[1] + b)) in nodes), 4))
                 if not close: continue
-                guess = f0 + np.mean([off[c] for _, c in close if c in off] or [np.zeros(2)], 0)
+                moves = [off[c] for c in close if c in off]
+                guess = f0 + np.array([sum(m[k] for m in moves) / len(moves) for k in (0, 1)] if moves else [0., 0.])
                 if not (4 < guess[0] < w - 4 and 4 < guess[1] < h - 4): tried[q] = 9; continue
                 p, s = _refine(grid, near, guess.astype(np.float32), lu, lv, 0.16)
                 tried[q] = tried.get(q, 0) + 1
                 if s > 1.8:
                     d = _depth(raw, near, p, lu, lv)
-                    if d < .3 * np.median(list(depth.values())): continue
-                    nodes[q] = p; depth[q] = d; added += 1
+                    middle = (depth[(len(depth) - 1) // 2] + depth[len(depth) // 2]) / 2
+                    if d < .3 * middle: continue
+                    nodes[q] = p; bisect.insort(depth, d); added += 1
             if added: break
         if not added: break
     nodes = _trust(nodes, near)
@@ -191,10 +201,9 @@ def _steps(at, todo):
 
 def _depth(raw, near, p, u, v):
     """How dark the weaker of the two lines through this crossing is."""
-    t = np.r_[np.linspace(-.45, -.08, 12), np.linspace(.08, .45, 12)]
     out = []
     for d in (u, v):
-        x, y = (p[0] + t * d[0]).astype(np.float32)[None], (p[1] + t * d[1]).astype(np.float32)[None]
+        x, y = (p[0] + ALONG * d[0]).astype(np.float32)[None], (p[1] + ALONG * d[1]).astype(np.float32)[None]
         ok = cv2.remap(near, x, y, cv2.INTER_NEAREST, borderValue=1)[0] == 0
         if ok.sum() > 6: out.append(float(cv2.remap(raw, x, y, cv2.INTER_LINEAR, borderValue=0)[0][ok].mean()))
     return min(out) if out else 0.0
@@ -202,11 +211,11 @@ def _depth(raw, near, p, u, v):
 
 def _trust(nodes, near):
     """Keeps the one connected patch of crossings that agree with their neighbours."""
-    good = {}
-    for (a, b), p in nodes.items():
-        pairs = [(nodes[l], nodes[r]) for l, r in (((a - 1, b), (a + 1, b)), ((a, b - 1), (a, b + 1))) if l in nodes and r in nodes]
-        if any(np.hypot(*(p - (l + r) / 2)) > .13 * np.hypot(*(r - l)) / 2 for l, r in pairs): continue
-        good[(a, b)] = p
+    good, at = {}, {q: p.tolist() for q, p in nodes.items()}              # plain numbers are quicker one by one
+    for (a, b), (x, y) in at.items():
+        pairs = [(at[l], at[r]) for l, r in (((a - 1, b), (a + 1, b)), ((a, b - 1), (a, b + 1))) if l in at and r in at]
+        if any(math.hypot(x - (l[0] + r[0]) / 2, y - (l[1] + r[1]) / 2) > .13 * math.hypot(r[0] - l[0], r[1] - l[1]) / 2 for l, r in pairs): continue
+        good[(a, b)] = nodes[(a, b)]
     group = {q: q for q in good}
     def top(q):
         while group[q] != q: group[q] = q = group[group[q]]
@@ -215,17 +224,20 @@ def _trust(nodes, near):
     for a, b in good:
         for q in ((a + 1, b - 1), (a + 1, b), (a + 1, b + 1), (a, b + 1)):
             if q in good: group[top(q)] = top((a, b))
-    if len({top(q) for q in good}) > 1:
-        for a, b in good:
-            for i in range(0, 7):
-                for j in range(-6, 7):
-                    q, far = (a + i, b + j), max(i, abs(j))
-                    if far < 2 or q not in good or top(q) == top((a, b)): continue
-                    # Only drawn lines may hide the crossings in between.
-                    step = (good[q] - good[(a, b)]) / far
-                    r = max(3, int(np.hypot(*step) * .4))
-                    way = [(good[(a, b)] + step * k).astype(int) for k in range(1, far)]
-                    if min(near[max(0, y - r):y + r, max(0, x - r):x + r].mean() for x, y in way) >= .15: group[top(q)] = top((a, b))
+    size = Counter(top(q) for q in good)
+    if len(size) > 1:
+        # Every two that are apart have at least one that is not in the largest group, so only the few of those are gone through.
+        largest = size.most_common(1)[0][0]
+        for a, b in [q for q in good if top(q) != largest]:
+            for (i, j), way in itertools.product(FURTHER, (1, -1)):
+                o = (a + way * i, b + way * j)
+                if o not in good or top(o) == top((a, b)): continue
+                p, q = ((a, b), o) if way == 1 else (o, (a, b)); far = max(i, abs(j))
+                # Only drawn lines may hide the crossings in between.
+                step = (good[q] - good[p]) / far
+                r = max(3, int(np.hypot(*step) * .4))
+                between = [(good[p] + step * k).astype(int) for k in range(1, far)]
+                if min(near[max(0, y - r):y + r, max(0, x - r):x + r].mean() for x, y in between) >= .15: group[top(q)] = top(p)
     size = Counter(top(q) for q in good)
     if not good: return {}
     largest = size.most_common(1)[0][0]

@@ -28,7 +28,7 @@ A ship is stored as what is on the paper: outlines, and boxes with a symbol, a s
 
 So paper, scanner, editor, links and battle can't disagree. Never store a worked-out value in a design.
 
-`src/core/ship/even.ts` makes both sides of a hull the same where the boxes are mirrored. It runs after a scan and from the shipyard's More, on the design alone, so it needs no server. `tests/core/drawn-hulls.json` holds the three real drawings as the scanner reads them.
+`src/core/ship/even.ts` makes both sides of a hull the same where the boxes are mirrored. Corners near a line of the paper go onto it, all others stay where they were drawn. It runs after a scan and from the shipyard's More, on the design alone, so it needs no server. `tests/core/drawn-hulls.json` holds the three real drawings as the scanner reads them.
 
 A mission travels in the address (`#/ready/gate1`), never through memory, so two screens or two tabs can't mean different fights.
 
@@ -96,7 +96,7 @@ The server only knows symbols and squares, never weapons or rules. Errors are `{
 | `PUT /api/handoffs/{id}` `{ship, picture?, other?}` | The phone delivers; the ship is passed on unread. Up to 8 wait until the computer collects them one by one |
 | `GET /api/handoffs/{id}` | `{ship: null}` until it arrives |
 
-`scale` is how many printed squares lie along one square of the ship. Everything else, `columns` and `rows` too, is in squares of the ship, so only the scanner has to know. `maybe` means that the drawing would make sense with the other size as well: the player is asked.
+`scale` is how many printed squares lie along one square of the ship. Everything else, `columns` and `rows` too, is in squares of the ship, so only the scanner has to know. `maybe` means that the drawing would make sense with the other size as well: the player is asked. A box with `drawn` lay between the squares of the ship: `x`, `y`, `w`, `h` are always whole, and `drawn` is the place on the paper, with halves.
 
 A doubt is a place that could be one box or two. `now` are the boxes in `blocks`, `or` is the other way to read them; the player is asked.
 

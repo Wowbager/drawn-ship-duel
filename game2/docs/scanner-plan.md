@@ -1,6 +1,6 @@
 # A better scanner: plan
 
-Written 28 December 2026. Nothing here is built yet. Numbers marked *(estimate)* were not measured.
+Written 28 December 2026. Numbers marked *(estimate)* were not measured. **Built on 29 December:** step 0, and step 3 with a separate network for every box, but as a second look after the old reader. The results are in `server/README.md`. The page network, real training sheets from more people and calibrated questions are still open.
 
 ## The short version
 
@@ -32,10 +32,10 @@ Measured on the 15 kept scans that a player finished: 208 boxes, 13 different dr
 | Idea | Result |
 |---|---|
 | Thinner pen lines in the mask | No help: 15 to 26 wrong instead of 15. Training pages already have lines as thick as real ones |
-| A convolutional network on the same two 40 × 40 views | Made-up boxes: 94.1% instead of 90.0%. **Real boxes: 17 wrong instead of 15**, and more often sure of it |
-| Both together | 13 wrong. Too small a difference to mean anything |
+| A convolutional network on the same two 40 × 40 views | Made-up boxes: 98.5% instead of 90.0%. **Real boxes: 14 wrong instead of 15** |
+| Both together | 12 wrong. Too small a difference to mean anything |
 
-That network came from the GPU test on `edu-ai2` and had done 2 of 10 rounds, so repeat this with the finished one. The gap between made-up and real is still the main finding: **better scores on made-up drawings prove nothing.**
+That network came from the GPU test on `edu-ai2`, fully trained in 10 rounds. The gap between made-up and real is the main finding: **better scores on made-up drawings prove nothing.**
 
 ### Time
 

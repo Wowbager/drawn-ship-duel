@@ -1,4 +1,4 @@
-"""Runs every test file side by side, about a minute in all.
+"""Runs every test file side by side, some four minutes in all.
 
     .venv/bin/python tests/run.py                everything, from the server folder
     .venv/bin/python tests/run.py api memory     only these

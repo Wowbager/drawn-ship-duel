@@ -13,6 +13,8 @@ const SAME = 1.1;
 const CORNER = 0.9;
 /** A point this near to the line between its neighbours is only a tremble. */
 const FLAT = 0.13;
+/** A line this near to one of the paper's lies on it. */
+const SNAP = 0.1;
 /** Fewer mirrored squares than this may be chance. */
 const LEAST = 4;
 
@@ -69,6 +71,8 @@ function nearest(line: Line, p: Point): { far: number; along: number; at: Point 
   }
   return best;
 }
+/** A hull that nearly follows a line of the paper was meant to follow it. Anywhere else it stays where it was drawn, to the hundredth that a ship is saved with. */
+const onto = (v: number): number => (Math.abs(v - Math.round(v)) <= SNAP ? Math.round(v) : Math.round(v * 100) / 100);
 /** Leaves out points that hardly bend the line. The ends stay. */
 function simple(line: Line): Line {
   if (line.length < 3) return line;
@@ -88,7 +92,7 @@ function halfway(a: Line, b: Line): Line | null {
     out.push({ along: i, p: between(p, k >= 0 ? b[k] : nearest(b, p).at, 0.5) });
   });
   b.forEach((q, j) => { if (!used.has(j)) { const n = nearest(a, q); out.push({ along: n.along, p: between(q, n.at, 0.5) }); } });
-  return simple(out.sort((x, y) => x.along - y.along).map((v) => v.p)).map(([x, y]): Point => [Math.round(x * 4) / 4, Math.round(y * 4) / 4]);
+  return simple(out.sort((x, y) => x.along - y.along).map((v) => v.p)).map(([x, y]): Point => [onto(x), onto(y)]);
 }
 
 const long = (line: Line) => line.slice(1).reduce((n, p, i) => n + far(p, line[i]), 0);

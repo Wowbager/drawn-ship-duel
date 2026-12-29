@@ -24,6 +24,8 @@ npm run scans:report -- --again               # also reads every kept page with 
 
 It compares the first reading with the ship the player made of it: wrong symbols, one box read as two, two as one, wrong sizes, boxes not seen, wrong directions. `data/scans/report.html` shows a picture of each. Those the scanner was sure about come first, because nobody was asked about them. A scan counts once its ship was made. Players sometimes change their mind while correcting, so look at the picture before blaming the scanner.
 
+Players who get a scan that is too far off sometimes give up on correcting it. Such a scan can be looked at again: a `checked.json` beside it, with `version`, `blocks` and `hull`, says what is really on the paper and counts more than `result.json`. A box that nobody can tell apart gets `"unclear": true`. `tests/test_real.py` reads and follows every checked scan, and is skipped on computers without any.
+
 `--again` is the way to check a scanner that was changed or trained anew: fewer differences than before means it got better on real drawings.
 
 ## On your own computer
@@ -111,37 +113,59 @@ nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-F
 | `scanner/scan.py` | Photo in, blocks out |
 | `scanner/ink.py`, `grid.py`, `page.py` | Tells pen from print, follows the printed squares, straightens the page |
 | `scanner/boxes.py`, `hull.py` | Finds boxes, outline and notches |
-| `scanner/pens.py`, `train.py`, `reader.py` | Made-up drawings, learning from them, reading symbols |
+| `scanner/pens.py`, `train.py`, `reader.py` | Made-up drawings, learning from them, a first look at every box |
+| `scanner/network.py`, `symbols.onnx` | The second, better look at boxes that may hold something |
+| `training/` | Made-up photos and the training of that network. Needs a graphics card; the server never uses it |
 
 How the squares are found: first at full size. When that shows nothing, or the boxes explain little of the drawing, smaller copies are tried: a small ship that fills the picture has squares too large to follow otherwise. One free square around the ship is enough.
 
 Every page is read twice, with one and with 2 by 2 printed squares as a square of the ship (`_upright` in `scan.py`). Double squares win when they explain at least 0.77 of what single ones do. On 62 pages ordinary ships stayed at 0.70 or less and double ones at 0.83 or more.
 
-After changing a symbol in `pens.py`, train again and run the tests, in this folder:
+How the outline is found (`hull.py`): where a side of a box is the edge of the ship, the outline lies exactly on the squares, however crooked the pen was. Only lines that leave the boxes are followed as they were drawn, as straight lines between their corners. `tests/outlines.py` has eight ships with known outlines, drawn by a shaky made-up hand: boxy ones, ones with sharp lines, on single and on double squares. A box drawn beside the double squares takes its hull along when it is put on whole ones.
+
+How symbols are read: `reader.py` is quick and judges every possible box, all four ways up. The network in `network.py` sees the picture itself, with its colours, and then looks again at the boxes that may hold something. It also decides in close cases which way is up and how large the squares are. Without `symbols.onnx` everything still works, only less well. A line drawn from side to side on the squares cuts a box in two (`_divided` in `boxes.py`).
+
+After changing a symbol in `pens.py`, train both again and run the tests, in this folder:
 
 ```bash
 .venv/bin/python -m scanner.train     # about ten minutes, up to 12 cores
-.venv/bin/python tests/run.py         # about a minute; --full measures everything
+.venv/bin/python tests/run.py         # some four minutes; --full measures everything
+```
+
+The network was trained on a Quadro P5000 in an hour and ten minutes. After a small change to the drawings it was trained half an hour further (`OLD/net.pt`), and `symbols.onnx` is the average of the weights of both, which read better than either. Such a computer needs `torch`, `opencv-python-headless` and `onnx`, and only the folders `scanner` and `training`. Nothing but made-up photos goes there, never kept scans:
+
+```bash
+python3 -m training.photos pages 12000    # twenty minutes on 7 cores
+python3 -m training.net train pages out 1.5
+python3 -m training.net export out        # then copy out/symbols.onnx to scanner/
 ```
 
 ## How well it reads
 
-Blocks read exactly right (symbol, size, place, direction), and in brackets how many were wrong without the player being asked. "Before" is the scanner of the first demo, which only knew the letters. `tests/run.py --full` measures again.
+Blocks read exactly right (symbol, size, place, direction), and in brackets how many were wrong without the player being asked. The first demo only knew the letters. `tests/run.py --full` measures again.
 
-| Drawings | Before | Now |
-|---|---|---|
-| Three real photos, old letters | 96 of 104 (1) | 102 of 104 (0) |
-| The same, dim, blurred, turned, tilted | 1013 of 1144 (23) | 1092 of 1144 (1) |
-| The same, photographed from a screen | 1032 of 1248 (6) | 1086 of 1248 (1) |
-| Real stylus drawings, old letters | 292 of 299 (0) | 279 of 286 (0) |
-| Made-up drawings on a screen, old letters | 1635 of 1662 (14) | 1727 of 1770 (2) |
-| Made-up drawings on a screen, new symbols | 1217 of 1662 | 1744 of 1770 (1) |
-| Made-up drawings on paper, old letters | 1088 of 2056 (112) | 2047 of 2056 (0) |
-| Made-up drawings on paper, new symbols | 714 of 2056 (223) | 2044 of 2056 (0) |
-| The game's own symbols, copied by a shaky made-up hand | 1113 of 2104 (217) | 2002 of 2104 (26) |
-| Made-up drawings on paper with torpedoes, shotguns and aiming units | | 2096 of 2128 (12) |
+| Drawings | First demo | 28 December | Now, with the network |
+|---|---|---|---|
+| Real scans, checked by eye | | 237 of 281 (10) | 276 of 281 (1) |
+| Three real photos, old letters | 96 of 104 (1) | 102 of 104 (0) | 102 of 104 (0) |
+| The same, dim, blurred, turned, tilted | 1013 of 1144 (23) | 1092 of 1144 (1) | 1101 of 1144 (1) |
+| The same, photographed from a screen | 1032 of 1248 (6) | 1086 of 1248 (1) | 1090 of 1248 (1) |
+| Real stylus drawings, old letters | 292 of 299 (0) | 279 of 286 (0) | 280 of 286 (0) |
+| Made-up drawings on a screen, old letters | 1635 of 1662 (14) | 1727 of 1770 (2) | 1738 of 1770 (0) |
+| Made-up drawings on a screen, new symbols | 1217 of 1662 | 1744 of 1770 (1) | 1750 of 1770 (1) |
+| Made-up drawings on paper, old letters | 1088 of 2056 (112) | 2047 of 2056 (0) | 2056 of 2056 (0) |
+| Made-up drawings on paper, new symbols | 714 of 2056 (223) | 2044 of 2056 (0) | 2056 of 2056 (0) |
+| The game's own symbols, copied by a shaky made-up hand | 1113 of 2104 (217) | 2002 of 2104 (26) | 2104 of 2104 (0) |
+| Made-up drawings on paper with torpedoes, shotguns and aiming units | | 2096 of 2128 (12) | 2128 of 2128 (0) |
+| Crooked boxes | | 449 of 450 (0) | 450 of 450 (0) |
+| On double squares | | 504 of 506 (0) | 506 of 506 (0) |
+| On double squares, some boxes beside them | | 504 of 506 (0) | 505 of 506 (0) |
 
-"Before" was measured without the aiming units and torpedoes that some of the made-up drawings have now. On 27 December 2026 the made-up engines got larger, because real ones that nearly filled their box were read as reactors: seven of eight on the first two kept scans, two of them unnoticed. All eight are right now.
+The real scans are few and come from few hands, and the rules for choosing boxes were improved while looking at them, though the network never learned from them. So on new drawings by other people expect somewhat less. On the real scans the player is asked about 48 boxes instead of 92.
+
+A made-up page takes about 5 seconds on a laptop of 2025 and on a server of 2016 without a graphics card. Following the printed squares and the second look take the most. Time it on a computer that does nothing else, and set `OPENBLAS_NUM_THREADS` before numpy is loaded: with a thread for every core the many small sums take up to ten times as long. `Reader` keeps its last answers, so a page that is read again has to be forgotten first (`reader().known.clear()`), or it looks faster than it is.
+
+The first demo was measured without the aiming units and torpedoes that some of the made-up drawings have now. On 27 December 2026 the made-up engines got larger, because real ones that nearly filled their box were read as reactors: seven of eight on the first two kept scans, two of them unnoticed. All eight are right now.
 
 On 28 December 2026 a new player's first drawings were read badly. The made-up drawings had no reactors in boxes of one square by two, and hardly any other part in small boxes, so the scanner had never seen what a first ship is made of. Now every symbol is shown in every size the game has, small ones most, with thinner pens and hull lines that start at the corner of a box. On the 15 kept scans of that time, 26 of 208 boxes differ from what the player made of them instead of 41, seven of them without a question, and the player is asked about 34 boxes instead of 47. Three of the seven are weapons the other way round, which the player may simply have turned. Later that day the antimatter reactor went and shotguns of 1 by 3 came, and the scanner was trained and measured again. The stylus drawing had one antimatter reactor, which is painted over for the test. Twelve of the 26 unnoticed mistakes with a shaky hand are rockets taken for torpedoes.
 

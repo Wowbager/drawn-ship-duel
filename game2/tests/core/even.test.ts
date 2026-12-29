@@ -7,13 +7,20 @@ import { evenBands, evenSides } from '../../src/core/ship/even.ts';
 import { problems } from '../../src/core/ship/problems.ts';
 
 const B = (symbol: Block['symbol'], x: number, y: number, w: number, h: number): Block => ({ symbol, x, y, w, h }), ship = (hull: Point[][], blocks: Block[]) => parseDesign({ version: 1, name: 'Test', hull, blocks });
-const mirrored = (d: ShipDesign, middle: number, rows: (y: number) => boolean = () => true) => { const all = d.hull.flat().filter((p) => rows(p[1])), has = new Set(all.map(String)); return all.every(([x, y]) => has.has(String([2 * middle - x, y]))); };
+const mirrored = (d: ShipDesign, middle: number, rows: (y: number) => boolean = () => true) => { const all = d.hull.flat().filter((p) => rows(p[1])); return all.every(([x, y]) => all.some(([u, v]) => Math.abs(2 * middle - x - u) < 0.006 && Math.abs(v - y) < 0.006)); };
 const PAIRS = [B('tank', 0, 0, 2, 2), B('tank', 4, 0, 2, 2), B('reactor', 2, 0, 2, 2), B('engine', 0, 2, 2, 2), B('engine', 4, 2, 2, 2), B('tank', 2, 2, 2, 2)];
 
 test('a trembling hand is evened out', () => {
   const d = ship([[[0, -0.5], [3, -2], [6.5, 0], [6, 4.25], [3, 4], [-0.5, 4]]], PAIRS), e = evenSides(d)!;
   assert.ok(e); assert.ok(mirrored(e, 3)); assert.deepEqual(e.blocks, d.blocks); assert.equal(e.name, d.name);
   assert.equal(evenSides(e), null, 'and then stays as it is');
+});
+test('a slanted hull stays where it was drawn', () => {
+  // The two shoulders are a tenth of a square apart. Neither may move further than to the middle between them.
+  const d = ship([[[1.87, -1.62], [4.23, -1.7], [6, 0], [6, 4], [0, 4], [0, 0]]], PAIRS), e = evenSides(d)!;
+  assert.ok(e); assert.ok(mirrored(e, 3));
+  for (const [x, y] of d.hull[0]) assert.ok(e.hull[0].some(([u, v]) => Math.hypot(x - u, y - v) <= 0.07), `${x}, ${y} moved`);
+  for (const p of [[6, 0], [6, 4], [0, 4], [0, 0]]) assert.ok(e.hull[0].some(([x, y]) => x === p[0] && y === p[1]), 'corners on the squares stay on them');
 });
 test('a wing on one side only is meant like that', () => {
   const d = ship([[[0, 0], [3, -2], [6, 0], [9, 2], [6, 4], [0, 4]]], PAIRS), e = evenSides(d);

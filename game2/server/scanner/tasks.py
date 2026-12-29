@@ -1,13 +1,15 @@
 """What the server asks of the scanner. These run in a process of their own, so everything in and out is plain data."""
+import os
+
 import cv2
 
 from . import scan
 from .photo import clean, open_photo, pack, unpack
 
-cv2.setNumThreads(4)
+cv2.setNumThreads(max(1, min(8, (os.cpu_count() or 2) // 2)))     # the network needs them; half of the computer stays free
 
 
-def warm_up(): scan.reader()
+def warm_up(): scan.reader(); scan._network()
 
 
 def _answer(page, result):

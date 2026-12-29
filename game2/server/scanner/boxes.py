@@ -12,6 +12,10 @@ CLEAR = .75        # a symbol read this surely needs no help from the other side
 CLOSE = .8         # when one box and two in its place explain the drawing this equally, the player decides
 # Pairs that look alike when drawn in a hurry: ask the player unless there is no doubt.
 ALIKE = [{'rocket', 'engine'}, {'cannon', 'engine'}, {'reactor', 'engine'}, {'armour', 'reactiveArmour'}]
+ACROSS = .93       # how much of a line inside a box has to be there to cut it in two
+NEAR = .16         # and how near to the squares, in squares
+DIVIDED = .6        # what is left of the chance that it is one box
+PLAIN = .93         # no doubt. Of 213 blocks that were asked about because they were less than .97 but more than this, one was wrong
 STOCKY = {'reactor', 'engine', 'tank', 'armour'}     # hardly ever drawn four times as long as wide: that is mostly two boxes with a faint line between them
 
 
@@ -99,7 +103,7 @@ def find_boxes(ink, reader):
     """Returns [{x, y, w, h, symbol, sure, guesses}] in page squares. The first of the boxes that could be cut differently also has `rival`: (these boxes, what could be there instead)."""
     found = border_scores(ink)
     if len(found) > MOST: raise ScanError(TOO_DENSE)
-    p = reader(ink, [r for r, _ in found])
+    p = reader(ink, [r for r, _ in found]); _divided(ink, found, p, reader.names)
     boxes = _choose(found, p, reader.names)
     axis = mirror_axis(boxes)
     if axis is None: return boxes
@@ -110,10 +114,24 @@ def find_boxes(ink, reader):
         # The twin only helps with doubts: ships need not be mirrored block for block, and a step shape has no mirrored twin.
         if p[i][1:].max() > CLEAR or (len(r) > 4 and r[4] == 'step'): continue
         j = place.get((axis - r[0] - r[2], *r[1:]))
-        if j is not None and j != i:
+        if j is not None and j != i and p[j].max() > CLEAR:         # two doubtful ones prove nothing
             q[i] = p[i] * p[j] ** 0.7
             q[i] /= q[i].sum()
     return _choose(found, q, reader.names)
+
+
+def _divided(ink, found, p, names):
+    """A line on the squares that touches both sides of a box means that it is two boxes. A symbol's own strokes hardly ever reach that far; crosshairs do."""
+    on = (ink > .35).astype(np.uint8); r = int(NEAR * S); H, W = on.shape
+    tall, wide = cv2.dilate(on, np.ones((2 * r + 1, 1), np.uint8)), cv2.dilate(on, np.ones((1, 2 * r + 1), np.uint8))
+    def across(line):
+        """`line` runs from border to border. The borders themselves are left out."""
+        a = line[int(.12 * S):-int(.12 * S)]; e = int(.16 * S); return a.mean() > ACROSS and min(a[:e].mean(), a[-e:].mean()) > .8
+    for i, (r, _) in enumerate(found):
+        if len(r) > 4 or p[i][0] > .9 or names[int(p[i].argmax())] == 'aimingUnit': continue
+        x, y, w, h = (v * S for v in r)
+        if any(across(tall[j, x:x + w]) for j in range(y + S, y + h, S)) or any(across(wide[y:y + h, k]) for k in range(x + S, x + w, S)):
+            p[i][1:] *= DIVIDED; p[i][0] = 1 - p[i][1:].sum()
 
 
 def _choose(found, p, names):
@@ -135,7 +153,7 @@ def _said(r, q, edge, names):
     likely = [names[k] for k in order if 0 < k < len(names) - 1][:3]
     x, y, w, h = r[:4]
     if len(r) > 4 and r[4] == 'step': y, h = y + 1, 2           # the way range extenders used to be drawn
-    doubt = .8 if {names[order[0]], names[order[1]]} in ALIKE and q[order[0]] < .97 else 1
+    doubt = .8 if {names[order[0]], names[order[1]]} in ALIKE and q[order[0]] < PLAIN else 1
     if likely[0] in STOCKY and max(w, h) >= 4 * min(w, h): doubt *= .8
     if not fits(likely[0], w, h): doubt *= .6                   # there is no such part, so something was read wrong
     return dict(x=x, y=y, w=w, h=h, symbol=likely[0], sure=round(float(q[names.index(likely[0])] * min(1, edge / .85) * doubt), 3), guesses=likely)

@@ -3,6 +3,9 @@
     .venv/bin/python report.py              prints the numbers and writes data/scans/report.html, with a picture of every mistake
     .venv/bin/python report.py --again      also reads every kept page once more, to see whether a changed scanner does better
 
+Someone may have looked at a scan again and written what is really on the paper into `checked.json` beside it. That counts more than what the player made,
+who may have given up on a scan that was too far off.
+
 A player may also have changed their mind, so not every difference is a mistake. The pictures show which it is.
 """
 import base64
@@ -19,6 +22,7 @@ from kept import FAILED, scans_in
 from scanner.shapes import S
 
 KINDS = {'symbol': 'Wrong symbol', 'two for one': 'One box read as two', 'one for two': 'Two boxes read as one', 'size': 'Wrong size or place', 'missed': 'Not seen', 'nothing': 'Nothing there', 'direction': 'Wrong direction'}
+CHECKED = 'checked.json'
 SHOWN = 300           # pictures in the report. The newest mistakes come first
 
 rect = lambda b: (b['x'], b['y'], b['w'], b['h'])
@@ -60,8 +64,13 @@ def differences(read, real):
 def load(folder, name):
     """(reading, result, version) of a kept scan, or None while the player hasn't finished it."""
     try:
-        with open(os.path.join(folder, name, 'result.json')) as f: result = json.load(f)
-        with open(os.path.join(folder, name, f"{result['version']}.read.json")) as f: return json.load(f), result, result['version']
+        checked = os.path.join(folder, name, CHECKED)
+        with open(checked if os.path.exists(checked) else os.path.join(folder, name, 'result.json')) as f: result = json.load(f)
+        with open(os.path.join(folder, name, f"{result['version']}.read.json")) as f: read = json.load(f)
+        # Where even a second look didn't settle what was drawn, nothing can be wrong.
+        unclear = [b for b in result['blocks'] if 'unclear' in b]
+        if unclear: result['blocks'] = [b for b in result['blocks'] if b not in unclear]; read['blocks'] = [b for b in read['blocks'] if not any(shared(b, u) for u in unclear)]
+        return read, result, result['version']
     except (OSError, ValueError, KeyError): return None
 
 

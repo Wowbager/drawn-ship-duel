@@ -1,5 +1,6 @@
 """Photo in, blocks out. This is the package's front door."""
 import functools
+import os
 
 import cv2
 import numpy as np
@@ -7,17 +8,22 @@ import numpy as np
 from .boxes import box_at, find_boxes, read_boxes, unread_boxes
 from .errors import NO_BLOCKS, NO_GRID, NO_MATCH, NOT_THIS_SIZE, TOO_WIDE, ScanError
 from .hull import filled, find_hull, notch, thicken
+from .network import FILE, Closer, Network
 from .page import straighten, ways_to_see
 from .reader import Reader
 from .shapes import NOTCHED, S, as_box
+from .shifted import beside, between, drawn_at, straightened, unread_between, with_shifted
 
 EXPLAINS = .4        # when the boxes explain less of the drawing than this, the squares are looked for once more
 DOUBLE = .77         # the ship has squares of 2 by 2 when they explain at least this much of what single ones do. Ordinary ships stay below .7, double ones above .8
 PLAIN = 1.1          # from here on there is no need to look any closer
 UNSURE = .6, 1.5     # between these, the player can tell better
+ODD = .05            # so little of the ship may be a wrongly read size when all others are even
 MANY = 400           # printed squares
 SURE = 0.8           # below this, the player is asked to check the block
 KEEP = 1.12          # how much better another turn must read before the photo is turned
+TIE = 1.2            # when upside down reads this nearly as well, the network says which it is
+CLEARLY = 1.03
 BLUR = 0.25          # sharp photos measure 0.33 and up, blurred ones 0.22 and down
 SMALL = 30           # with fewer pixels per square in the photo, blocks may be missed
 
@@ -26,12 +32,38 @@ SMALL = 30           # with fewer pixels per square in the photo, blocks may be 
 def reader(): return Reader()
 
 
+@functools.cache
+def _network(): return Network() if os.path.exists(FILE) else None
+
+
+def closer(page):
+    """The reader for the last look at a page. It takes longer, so finding the right squares and turn is left to the other one."""
+    return Closer(reader(), _network(), page) if _network() else reader()
+
+
 def scan_photo(img):
     """Returns (page, result), with everything in squares of the ship."""
     page, found, maybe = _best_page(img)
+    page, found = _closer_look(page, found, maybe)
     result = {**read_page(page, found), 'maybe': maybe}
     if len(result['blocks']) < 5 and len(result['unread']) > len(result['blocks']): raise ScanError(NO_GRID)
     return page, result
+
+
+def _closer_look(page, found, maybe):
+    """The page read once more by the better reader. When its squares may have the other size, or it reads nearly as well upside down, that is tried too."""
+    if not _network(): return page, found
+    amount = lambda boxes: sum(b['w'] * b['h'] * b['sure'] for b in boxes)
+    look = lambda p: find_boxes(p.ship.ink, closer(p))
+    now = look(page)
+    if maybe:
+        other = page.scaled(3 - page.scale); seen = look(other)
+        one, two = (now, seen) if page.scale == 1 else (seen, now)
+        if (4 * amount(two) >= DOUBLE * amount(one)) != (page.scale == 2): page, now, found = other, seen, seen
+    over = page.turned(2)
+    if amount(find_boxes(over.ship.ink, reader())) * TIE < amount(found): return page, now
+    seen = look(over)
+    return (over, seen) if amount(seen) > amount(now) * CLEARLY else (page, now)
 
 
 def _best_page(img):
@@ -58,27 +90,35 @@ def _explained(page, found):
 
 
 def read_page(page, found=None):
-    if found is None: found = find_boxes(page.ship.ink, reader())
+    if found is None: found = find_boxes(page.ship.ink, closer(page))
+    if page.scale == 2: found = with_shifted(page, found, closer(page))
     if not found: raise ScanError(NO_BLOCKS)
     scale, page = page.scale, page.ship
     dark = thicken(page.ink)
+    # First everything as it was drawn, then on whole squares. A page without boxes between the squares isn't touched by that.
     say = lambda b: {**{k: b[k] for k in ('x', 'y', 'w', 'h', 'symbol', 'sure', 'guesses')}, **_side(dark, b, found)}
     blocks = [say(b) for b in found]
     doubts = [{'now': [{k: b[k] for k in 'xywh'} for b in f['rival'][0]], 'or': [say(b) for b in f['rival'][1]]} for f in found if 'rival' in f]
-    unread, blank = unread_boxes(page.ink, found, find_hull(page.ink, found))
-    return {'blocks': blocks, 'doubts': doubts, 'blurry': _blurry_areas(page, found), 'unread': unread, 'blank': blank, 'scale': scale, 'small': page.step < SMALL}
+    hull = find_hull(page.ink, [b for b in found if not between(b)] or straightened(page.ink, found, page.columns, page.rows))
+    unread, blank = unread_boxes(page.ink, found, hull)
+    if scale == 2: unread += unread_between(page.ink, [*found, *unread, *blank], hull)
+    if any(between(b) for b in [*blocks, *unread]):
+        all = straightened(page.ink, [*blocks, *unread, *blank], page.columns, page.rows); n, m = len(blocks), len(blocks) + len(unread)
+        blocks, unread, blank = all[:n], all[n:m], all[m:]
+    return {'blocks': blocks, 'doubts': doubts, 'blurry': _blurry_areas(page, blocks), 'unread': unread, 'blank': blank, 'scale': scale, 'small': page.step < SMALL}
 
 
 def _side(dark, b, boxes):
     """Which way a weapon's notch points, if it has one."""
-    side = notch(dark, b, boxes) if b['symbol'] in NOTCHED else None
+    if b['symbol'] not in NOTCHED: return {}
+    side = notch(*beside(dark, b, boxes)) if any(between(o) for o in [b, *boxes]) and not any(v != int(v) for v in (b['w'], b['h'])) else notch(dark, b, boxes) if not between(b) else None
     return {'side': side} if side else {}
 
 
 def tapped(page, x, y, blocks):
     """The box around a point the player says holds a block."""
-    page = page.ship
-    b = box_at(page.ink, reader(), x, y, [as_box(o) for o in blocks])
+    look, page = closer(page), page.ship
+    b = box_at(page.ink, look, x, y, [as_box(o) for o in blocks])
     symbol = b['guesses'][0] if b['guesses'] else None
     side = notch(thicken(page.ink), b, blocks) if NOTCHED & set(b['guesses']) else None
     return {**b, 'symbol': symbol, 'sure': 0, **({'side': side} if side else {})}
@@ -86,12 +126,12 @@ def tapped(page, x, y, blocks):
 
 def reread(page, boxes, blocks):
     """What is in boxes whose place the player has given, after cutting one in two or making two into one."""
-    page = page.ship
+    look, page = closer(page), page.ship
     dark, all = thicken(page.ink), [*boxes, *blocks]
-    return [{**b, **_side(dark, b, all)} for b in read_boxes(page.ink, reader(), [(b['x'], b['y'], b['w'], b['h']) for b in boxes])]
+    return [{**b, **_side(dark, b, all)} for b in read_boxes(page.ink, look, [(b['x'], b['y'], b['w'], b['h']) for b in boxes])]
 
 
-def hull_around(page, blocks): return find_hull(page.ship.ink, blocks)
+def hull_around(page, blocks): return find_hull(page.ship.ink, blocks, drawn_at(page, blocks))
 
 
 def rescaled(page, scale):
@@ -114,7 +154,9 @@ def _upright(page):
         return page, [], False
     # A ship whose boxes all have even sizes and places looks the same either way. Hardly any ship is like that by chance.
     _, p, found, _ = two if share(one) >= DOUBLE else one
-    return p, found, UNSURE[0] < share(one) < UNSURE[1]
+    # The same goes for one with all sizes even and only some places not: that may be a ship of double squares with boxes between them.
+    even = one and p.scale == 1 and sum(b['w'] * b['h'] for b in found if b['w'] % 2 or b['h'] % 2) <= ODD * sum(b['w'] * b['h'] for b in found)
+    return p, found, bool(UNSURE[0] < share(one) < UNSURE[1] or even)
 
 
 def _best_turn(page, turns=range(4)):

@@ -50,7 +50,8 @@ def strokes(kind, rnd, tall=1):
         return [j([(.5 + w * np.cos(q), b - (b - t) * np.sin(q)) for q in a], .012)]
     if kind == 'M':
         t, b, w = rnd.uniform(.22, .4), rnd.uniform(.6, .8), rnd.uniform(.18, .32)
-        return [j([(.5 - w, b), (.5 - w * rnd.uniform(.6, 1), t), (.5, t + (b - t) * rnd.uniform(.2, .7)), (.5 + w * rnd.uniform(.6, 1), t), (.5 + w, b)], .025)]
+        # With a shallower dip it looks like an engine whose top sags a little, and engines are far more common.
+        return [j([(.5 - w, b), (.5 - w * rnd.uniform(.6, 1), t), (.5, t + (b - t) * rnd.uniform(.4, .8)), (.5 + w * rnd.uniform(.6, 1), t), (.5 + w, b)], .025)]
     if kind == 'C':
         r, h, o = rnd.uniform(.1, .24), rnd.uniform(.13, .27), rnd.uniform(.5, 1.0)
         a = np.linspace(-o, -2 * np.pi + o, 9)
@@ -161,6 +162,7 @@ ANY = {k: [(w, h) for w in range(1, 6) for h in range(1, 6) if max(w, h) <= 4 * 
 OFTEN = {k: np.array([1 / (w * h) for w, h in v]) / sum(1 / (w * h) for w, h in v) for k, v in ANY.items()}
 # In a wide box these are often drawn lying, along the box.
 LYING = ('tank', 'armouredTank')
+SLIM = ('reactor', 'tank', 'engine', 'armouredTank', 'armour', 'cannon')
 # What every ship is made of. Shown more often, because a doubtful symbol is far more likely to be one of these.
 COMMON = ('reactor', 'tank', 'engine', 'armour', 'cannon', 'rocket')
 
@@ -184,12 +186,12 @@ def spin(lines, quarters):
 class Sheet:
     """A made-up page full of blocks. `ink` is the picture, `boxes` says what is where, `repeated` lists boxes with a symbol in every square."""
 
-    def __init__(self, rnd, size=14):
-        self.rnd, self.size = rnd, size
-        self.img = np.zeros((size * S, size * S), np.uint8)
-        self.pen = max(2, int(round(S * (rnd.uniform(.05, .17) if rnd.random() < .5 else rnd.uniform(.05, .09)))))     # most pens are thin on 8 mm squares
+    def __init__(self, rnd, size=14, px=S):
+        self.rnd, self.size, self.px = rnd, size, px
+        self.img = np.zeros((size * px, size * px), np.uint8)
+        self.pen = max(2, int(round(px * (rnd.uniform(.05, .17) if rnd.random() < .5 else rnd.uniform(.05, .09)))))     # most pens are thin on 8 mm squares
         self.boxes, self.repeated = [], []
-        used, sloppy = np.zeros((size, size), bool), rnd.uniform(.01, .1)
+        used, sloppy = np.zeros((size, size), bool), rnd.uniform(.01, .12)
         for _ in range(160): self._block(used, sloppy)
         for _ in range(3):  # hull lines
             a = rnd.uniform(0, size, 2); self._draw([tuple(a), tuple(a + rnd.normal(0, 4, 2))])
@@ -202,7 +204,7 @@ class Sheet:
         self.ink = self._pen_look()
 
     def _draw(self, pts, shake=.015):
-        p = np.array(curve(pts, self.rnd, shake)) * S * 16
+        p = np.array(curve(pts, self.rnd, shake)) * self.px * 16
         cv2.polylines(self.img, [p.astype(np.int32)], False, 255, self.pen, cv2.LINE_AA, 4)
 
     def _pen_look(self):
@@ -282,7 +284,11 @@ class Sheet:
         py = y + h / 2 + rnd.normal(0, .055) * h + rnd.uniform(-free, free) * (h - sh)
         if kind == 'shieldGenerator' or shape: sw, sh = w, h; px, py = x + w / 2, y + h / 2
         else:
-            k = rnd.uniform(.5, 1.08) if min(w, h) > 1 else rnd.uniform(.8, 1.08); sw *= k; sh *= k
+            k = rnd.uniform(.5, 1.08) if min(w, h) > 1 else rnd.uniform(.65, 1.08); sw *= k; sh *= k
+            # In a long box many draw it slim. Two long sides close together were read as a tank, whatever they belonged to.
+            if kind in SLIM and max(w, h) >= 2 * min(w, h) and rnd.random() < .55:
+                if h > w: sw *= rnd.uniform(.5, .95); sh = h * rnd.uniform(.75, 1.05)
+                else: sh *= rnd.uniform(.5, .95); sw = w * rnd.uniform(.75, 1.05)
         tilt = rnd.normal(0, .12) if kind not in ('rangeExtender', 'tank') else rnd.normal(0, .04)
         for st in spin(strokes(kind, rnd, sw / sh if turn % 2 else sh / sw), turn):
             self._draw([(px + (u - .5 - (lean + tilt) * (v - .5)) * sw, py + (v - .5 + tilt * (u - .5)) * sh) for u, v in st], .01)
