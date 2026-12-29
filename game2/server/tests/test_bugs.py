@@ -100,6 +100,14 @@ class BugsTest(unittest.TestCase):
         box.add('only words'); self.assertEqual(len(reports_in(self.folder)), 2)
         self.start(bugs_mb=0); self.assertEqual(self.send(text='x')[0], 503)
 
+    def test_marking_as_resolved(self):
+        self.send(text='first'); self.send(text='second'); names = reports_in(self.folder); old, new = names
+        self.assertEqual(bugs.mark(self.folder, old[-8:]), old); bugs.mark(self.folder, old)
+        self.assertEqual([bugs.is_resolved(self.folder, n) for n in names], [True, False])
+        shown = bugs.page(self.folder); self.assertLess(shown.index(new), shown.index(old)); self.assertEqual(shown.count('· Resolved'), 1)
+        for wrong in ('', 'nothing', '..', old[-4:]): self.assertRaises(ValueError, bugs.mark, self.folder, wrong)
+        bugs.mark(self.folder, old, False); self.assertFalse(bugs.is_resolved(self.folder, old))
+
     def test_old_ones_are_forgotten(self):
         name = lambda days: time.strftime('%Y%m%d-%H%M%S-', time.localtime(time.time() - days * 86400)) + '0' * 8
         for d in (181, 179): os.makedirs(os.path.join(self.folder, name(d)))

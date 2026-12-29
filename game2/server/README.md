@@ -35,7 +35,9 @@ Players who get a scan that is too far off sometimes give up on correcting it. S
 ## Bug reports
 
 ```bash
-npm run bugs                                  # in the game folder
+npm run bugs                                  # in the game folder: the open ones
+npm run bugs -- all                           # the resolved ones too
+npm run bugs -- resolve 47b03ca9              # the end of its name is enough; `reopen` undoes it
 ```
 
 It lists them and writes `data/bugs/bugs.html` with the pictures. To forget one, delete its folder in `data/bugs`. On another server, run it there, or copy `data/bugs` over.
@@ -75,7 +77,7 @@ docker run -d --restart unless-stopped --memory 1500m -p 127.0.0.1:8600:8600 \
 
 The image has the **demo**: its campaign ends with the first sector, the Rim, and quick battle has every ship. Add `--build-arg GAME=production` to the build for the whole campaign.
 
-`drawn-ships-data` holds the bug reports. Nothing else in it needs a backup: ships and progress live in the players' browsers, and scans aren't kept. To read the reports: `docker exec CONTAINER python bugs.py`.
+`drawn-ships-data` holds the bug reports. Nothing else in it needs a backup: ships and progress live in the players' browsers, and scans aren't kept. To read the reports: `docker exec CONTAINER python bugs.py`, and `... bugs.py resolve NAME` to mark one.
 
 Without Docker, with Node and Python on the server:
 
