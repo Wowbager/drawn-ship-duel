@@ -12,6 +12,8 @@ const ROUND_THIN = 0.3;
 const KEEP = 2.5;
 /** A notch sticks out less far than this. More is a real part of the ship. */
 const NOTCH = 0.95;
+/** From this share of bare sides on, an outline only goes around the components. Drawn ships reach three quarters. */
+const UNDRAWN = 0.9;
 
 export type Outline = Grid & {
   /** Distance to the edge in paper squares, more than 0 inside the ship. */
@@ -68,6 +70,8 @@ function attached(drawn: Float32Array, full: Float32Array, W: number, H: number,
   for (let i = 0; i < full.length; i++) if (drawn[i] < 0) { if (!held[label[i]]) drawn[i] = 1; else if (size[label[i]] < small) drawn[i] = full[i]; }
 }
 
+/** Whether the player drew a hull of their own. Without one, nearly all of the outline is the sides of components. */
+export const hasLine = (d: ShipDesign, sides: readonly BareSide[]) => sides.length < UNDRAWN * d.hull.reduce((n, o) => o.reduce((m, [x, y], i) => { const [a, b] = o[(i + 1) % o.length]; return m + Math.hypot(a - x, b - y); }, n), 0);
 /** `paper` is the same ship in squares of the drawing, `by` times smaller. `drawn` is the hull with its corners as they were drawn, for a hull that wants them: pixels to the edge, less than 0 inside, right only near it. */
 export function outlineOf(d: ShipDesign, g: Grid, paper = d, by = 1): { hull: Outline; drawn: Float32Array; sides: BareSide[]; outliers: Block[] } {
   const { W, H, scale } = g, mask = fillOutlines(g, d.hull);
@@ -86,7 +90,8 @@ export function outlineOf(d: ShipDesign, g: Grid, paper = d, by = 1): { hull: Ou
   const drawn = blur(Float32Array.from(withoutBarrels(mask, full, lost, label, size, W, H, scale)), W, H, 1).map((v) => (0.5 - v) * 3.5);
   // Nothing left would mean an invisible ship. That can only happen to a sliver, which then keeps its shape as drawn.
   if (!any) for (let i = 0; i < full.length; i++) full[i] = mask[i] ? -0.5 : 0.5;
-  if (split) {
+  // A line that somebody drew is the shape of the ship. Only one that merely runs around the components leaves the shape to us.
+  if (split && !hasLine(paper, sides)) {
     const free = freedom(split.free, g, by), own = besides(paper, g, mask, by), shape = bodyShape(g, split.body, by);
     for (let i = 0; i < full.length; i++) if (free[i] > 0) { full[i] += (shape[i] - full[i]) * free[i]; const v = drawn[i] + (shape[i] - drawn[i]) * free[i]; drawn[i] = own[i] ? Math.min(v, drawn[i]) : v; }
   }

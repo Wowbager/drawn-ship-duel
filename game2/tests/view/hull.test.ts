@@ -201,6 +201,24 @@ test('a weapon at a bare side of the body looks out of the hull where it fires',
   const gun = (side?: 'left' | 'right') => planHull(ship([box(0, 0, 8, 8)], [B('cannon', 0, 3, 1, 1, side), B('cannon', 3, 0, 1, 2), ...block(4, 3, 2, 2)]));
   assert.ok(edgeAt(gun('left'), -0.3, 3.5, gun('left').outer) > 0); assert.ok(edgeAt(gun(), -0.3, 3.5, gun().outer) < 0); assert.ok(edgeAt(gun(), 3.5, -0.3, gun().outer) > 0);
 });
+/** Ben's scan of 2026-12-29: shields, a gun and engines right at a drawn line. The hull used to get a dome, lose its tail and grow four thorns. */
+const LINED = ship([[[0, 1], [1, 0], [4, 0], [5, 1], [5, 5], [4.55, 6], [3, 6], [3, 5], [2, 5], [2, 6], [0.45, 6], [0, 5]]], [B('energyShield', 1, 0, 1, 1), B('energyShield', 3, 0, 1, 1), B('cannon', 2, 0, 1, 2), B('tank', 1, 2, 1, 2), B('tank', 3, 2, 1, 2), B('reactor', 2, 3, 1, 2), B('engine', 1, 4, 1, 2), B('engine', 3, 4, 1, 2)]);
+test('a hull follows the drawn line everywhere, also where components touch it', () => {
+  for (const d of [LINED, ...all]) {
+    const p = planHull(d), g = gridFor(boundsOf(d), 10), mask = fillOutlines(g, d.hull), out = p.mounts.filter((m) => m.foot).map((m) => m.block); let off = 0, size = 0;
+    for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
+      const u = (x + 0.5) / 10 + g.x, v = (y + 0.5) / 10 + g.y, drawn = !!mask[y * g.W + x]; if (drawn) size++;
+      // What is mounted on the hull is no part of it, and notches of side guns are cut off.
+      if (out.some((b) => u > b.x - 0.5 && u < b.x + b.w + 0.5 && v > b.y - 0.5 && v < b.y + b.h + 0.5) || d.blocks.some((b) => b.side && v > b.y - 0.3 && v < b.y + b.h + 0.3)) continue;
+      if (edgeAt(p, u, v) > 0 !== drawn) off++;
+    }
+    assert.ok(off < 0.05 * size, `${d.name}: ${off} of ${size} places differ from the drawing`);
+  }
+});
+test('blades of strong engines never cover a gun in the nose', () => {
+  const p = planHull(LINED); for (const s of p.guides.spikes()) if (s.y < p.bounds.mid) assert.ok(Math.abs(s.x - p.bounds.mid) > 2.5, String(s.x));
+  assert.ok(p.guides.pointed(3).edge[pixel(p, 2.5, -0.3)] < 0);
+});
 test('stairs become slopes', () => {
   const p = planHull(ship([[[0, 0], [4, 0], [4, 2], [6, 2], [6, 4], [8, 4], [8, 6], [0, 6]]], [...block(0, 0, 4, 2), ...block(0, 2, 6, 2), ...block(0, 4, 8, 2)]));
   assert.ok(edgeAt(p, 5.9, 2.12) < 0, 'the corner is gone'); assert.ok(edgeAt(p, 6.15, 3.85) > 0, 'the step is filled');

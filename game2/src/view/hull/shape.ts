@@ -1,4 +1,4 @@
-/** The shape of the body where nothing is drawn around it. A component fills its field on paper, but not on the ship: steps become long flowing lines. */
+/** The shape of the body of a ship without a drawn hull. A component fills its field on paper, but not on the ship: steps become long flowing lines. */
 import type { Point } from '../../core/ship/design.ts';
 import { WAYS } from './bare.ts';
 import { blur, fillOutlines, type Grid } from './raster.ts';

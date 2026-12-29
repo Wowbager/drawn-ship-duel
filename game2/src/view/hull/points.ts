@@ -17,6 +17,8 @@ export type Pointed = { edge: Float32Array; past: Float32Array; off: Float32Arra
 const OUT = [0, 0.2, 0.85, 1.9], BACK = [0, 0.8, 1.7, 2.9];
 /** A corner is a point when less than this share of its surroundings is hull: 0.25 is a right angle. */
 const CORNER = 0.33;
+/** Half the least distance between two added noses, in squares of the plan. */
+const APART = 3;
 
 export function spikesOf(hull: Outline, drawn: Float32Array, b: Bounds, even: boolean, exhausts: readonly Exhaust[], mounts: readonly Mount[]): Spike[] {
   const { W, H, scale } = hull, grey = blur(drawn.map((v) => (v < 0 ? 1 : 0)), W, H, Math.round(scale * 0.5)), g = Math.round(scale * 0.4), found: (Spike & { share: number })[] = [];
@@ -42,7 +44,8 @@ export function spikesOf(hull: Outline, drawn: Float32Array, b: Bounds, even: bo
   for (const i of onEdge.filter((i) => grey[i] < CORNER).sort((p, q) => grey[p] - grey[q])) add(spike(i));
   // Round ships have no corners, but they can still have a nose and fins.
   const best = (value: (x: number, y: number) => number, way: Point) => { for (const { i } of onEdge.map((i) => ({ i, v: value((i % W) / scale + hull.x, Math.floor(i / W) / scale + hull.y) })).filter((o) => o.v > -Infinity).sort((p, q) => q.v - p.v)) if (add(spike(i, way))) return; };
-  if (!found.some((s) => s.y < b.top + b.h * 0.35)) best((x, y) => (y < b.top + b.h * 0.3 && grey[pixelAt(hull, x, y)] < 0.55 ? -y - Math.abs(x - b.mid) * 0.3 : -Infinity), [0, -1]);
+  // With a gun in the middle it becomes two, far enough apart that they don't cover the gun.
+  if (!found.some((s) => s.y < b.top + b.h * 0.35)) best((x, y) => (y < b.top + b.h * 0.3 && (!even || x - b.mid < 0.35 || x - b.mid > APART) && grey[pixelAt(hull, x, y)] < 0.55 ? -y - Math.abs(x - b.mid) * 0.3 : -Infinity), [0, -1]);
   if (!found.some((s) => s.y > b.top + b.h * 0.6)) for (const side of even ? [1] : [1, -1]) best((x, y) => (y > b.top + b.h * 0.45 && (x - b.mid) * side > 0.25 * b.w && grey[pixelAt(hull, x, y)] < 0.52 && exhausts.every((e) => e.way || Math.abs(e.x - x) > e.width / 2 + 0.9 || Math.abs(e.y - y) > 2) ? (x - b.mid) * side + 0.6 * y : -Infinity), [0.62 * side, 0.78]);
   return found.map(({ share: _, ...s }) => s);
 }

@@ -46,7 +46,7 @@ Enemy factions bring their own metal, rust or dusk, whatever their type.
 
 **Quick loaders are a cooler** (`tiles.ts`). Mixed-up fields leave many gaps, and gaps carry heat away: white at the guns, dull copper at the far end. Plates are smaller where fields are most mixed up, lie in a row down the middle and bend around rings and arms, so none is ever cut to a splinter. Those at the edge have fins from level 2 on.
 
-**Strong engines make a ship pointed** (`points.ts`). All other hulls have rounded corners. This one keeps the corners and thin spikes as drawn and mounts a blade on each. Blades are machine parts, not horns: straight sides, a blunt tip, a collar where they are bolted on, a spine and plates. Level 1 is only a small cap; the blades grow at level 2 and again at level 3. Blunt corners turn along the ship. From level 2 on, a ship without corners gets a nose and two tail fins. Blades never grow behind an engine or into a mounted part.
+**Strong engines make a ship pointed** (`points.ts`). All other hulls have rounded corners. This one keeps the corners and thin spikes as drawn and mounts a blade on each. Blades are machine parts, not horns: straight sides, a blunt tip, a collar where they are bolted on, a spine and plates. Level 1 is only a small cap; the blades grow at level 2 and again at level 3. Blunt corners turn along the ship. From level 2 on, a ship without corners gets a nose and two tail fins. A gun in the middle gets a nose on each side, never over it. Blades never grow behind an engine or into a mounted part.
 
 **Lamps, cockpit, engine glow and trails** are blue on your side and red on the other. No paint may come close to either.
 
@@ -54,9 +54,9 @@ Enemy factions bring their own metal, rust or dusk, whatever their type.
 
 **Weapons** never show through a hull. Only one without hull around it can be seen, and then everybody can tell its type.
 
-**Body and outliers.** Where the drawn line leaves room around a component, the hull follows the line. Where the line runs right along a block, within about a fifth of a square (`bare.ts`), the component is bare, and the hull may leave the line.
+**Body and outliers.** **A drawn hull is followed everywhere**, also where it touches components; only its corners get a little rounder. Where the line runs right along a block, within about a fifth of a square (`bare.ts`), the component is bare. If nearly all of the outline is bare, nobody drew a hull (`hasLine` in `outline.ts`), and the game makes up the shape.
 
-- **The body** is drawn as if the outliers weren't there, so every ship has a good outline. Steps become long flowing lines (`shape.ts`). A component fills its field on paper, not on the ship: squares and stairs must never show.
+- **The body** is drawn as if the outliers weren't there, so every ship has a good outline. Only on ships without a drawn hull do steps become long flowing lines (`shape.ts`), because there the squares and stairs are not what the player drew.
 - **Outliers** (`outliers.ts`) are bare components that stick out: anything one field wide (two on very large ships), a block that hangs on by one side only, and a weapon on a front corner. What holds two parts of a ship together is never one, at least half of a ship stays body, and both sides lose the same parts.
 - **Each outlier is mounted on the body** as a piece of its own, on a strut (`mounts.ts`). Hull never flows into it. Every weapon symbol, engines, tanks, armour and shields have their own look; the rest are round modules. A new part needs a case in `partsOf`.
 - **A bare weapon in the body** only looks out of the hull where it fires.
