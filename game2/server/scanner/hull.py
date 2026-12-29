@@ -73,6 +73,9 @@ SHORT = .36          # a corner is rounded by less than this
 SPECK = .015         # paper between two strokes of one line
 DENT = .6            # a slanted dent with a narrower mouth is the gap between two strokes of one line
 SLIVER = .13         # thinner than this is no part of the ship
+GAP = .8             # how wide a gap in the drawn hull may be
+LOST = .4           # so much of a line has to go around nothing before gaps are looked for
+MANY = 40            # gaps to try at most
 
 CROSS = cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))
 disc = lambda d: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(S * d) | 1,) * 2)
@@ -89,6 +92,74 @@ def _pen_width(on):
     """How wide a usual line is, in pixels."""
     d = cv2.distanceTransform(on, cv2.DIST_L2, 5); ridge = d[(d > 0) & (d >= cv2.dilate(d, np.ones((3, 3), np.uint8)))]
     return 2 * float(np.median(ridge)) if len(ridge) else 3.
+
+
+def _filled_in(on):
+    """Lines with everything they go around."""
+    cs, _ = cv2.findContours(on, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); out = np.zeros_like(on); cv2.drawContours(out, cs, -1, 1, -1)
+    return out
+
+
+def _thinned(on):
+    """Lines one pixel wide (Zhang and Suen)."""
+    a = np.pad(on, 1)
+    while True:
+        gone = 0
+        for first in (True, False):
+            n = [np.roll(a, s, (0, 1)) for s in ((1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1))]     # from the top, clockwise
+            count = sum(n); turns = sum((n[i] == 0) & (n[(i + 1) % 8] == 1) for i in range(8)); u, r, d, l = n[::2]
+            free = (u & r & d) | (r & d & l) if first else (u & r & l) | (u & d & l)
+            drop = (a == 1) & (count >= 2) & (count <= 6) & (turns == 1) & (free == 0); a[drop] = 0; gone += int(drop.sum())
+        if not gone: return a[1:-1, 1:-1]
+
+
+def _joined(on, solid):
+    """The pen lines with the gaps closed that make a hull go around nothing. Ends that lie near each other are joined, or else an end and the line it leads to.
+    Only where a lost line needs it: a gap between two parts of a ship is meant."""
+    wide = _pen_width(on)
+    def lost(on):
+        """How long the lines are that go around nothing."""
+        shut = cv2.morphologyEx(on | solid, cv2.MORPH_CLOSE, ROUND); cs, _ = cv2.findContours(shut, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        whole = np.zeros_like(on); cv2.drawContours(whole, cs, -1, 1, -1); whole = cv2.morphologyEx(whole, cv2.MORPH_OPEN, disc(.35))
+        return int((on & (1 - cv2.dilate(whole, disc(.3)))).sum()) / wide / S
+    now = lost(on)
+    if now < LOST: return on
+    thin = _thinned(on); near = cv2.filter2D(thin, cv2.CV_8U, np.ones((3, 3), np.uint8), borderType=cv2.BORDER_CONSTANT)
+    ends = np.argwhere((thin == 1) & (near == 2) & (cv2.erode(solid, disc(.4)) == 0)).astype(float); pen = np.argwhere(thin == 1).astype(float); far = lambda a, b: np.hypot(*(a - b).T)
+    def ahead(e):
+        """Where a line would meet other pen if it went on."""
+        own = pen[far(pen, e) < .35 * S]; way = e - own.mean(0); to = pen - e; d = far(pen, e)
+        fine = (d > .1 * S) & (d < GAP * S) & (to @ way > .8 * d * np.hypot(*way))
+        return pen[fine][d[fine].argmin()] if fine.any() else None
+    def bridged(on, pairs):
+        out = on.copy()
+        for a, b in pairs: cv2.line(out, (int(a[1]), int(a[0])), (int(b[1]), int(b[0])), 1, max(2, round(wide)))
+        return out
+    pairs = [(a, b) for a, b in itertools.combinations(ends, 2) if far(a, b) < GAP * S]
+    for some in (pairs, [(e, x) for e in ends for x in [ahead(e)] if x is not None]):
+        if now < LOST or not some: continue
+        some = sorted(some, key=lambda p: -far(*p))[-MANY:]; least = lost(bridged(on, some))
+        if now - least < LOST: continue
+        # The longest go first, as long as no line is lost by that.
+        for p in list(some):
+            rest = [o for o in some if o is not p]
+            if lost(bridged(on, rest)) < least + LOST / 2: some = rest
+        on = bridged(on, some); now = lost(on)
+    return on
+
+
+def _left_behind(ship, was, solid):
+    """The hull after boxes went to their new places. Where a box was the edge, the edge goes along; a place it left inside the ship is hull."""
+    out, empty = ship & (1 - was) | solid, was & (1 - solid)
+    def between(a, e):
+        """Where a row of empty places has ship at both ends."""
+        at = np.arange(a.shape[1])[None]; end = a.shape[1] - 1; rows = np.arange(a.shape[0])[:, None]
+        before = np.maximum.accumulate(np.where(e > 0, 0, at), 1); after = end - np.maximum.accumulate(np.where(e > 0, 0, at[:, ::-1])[:, ::-1], 1)[:, ::-1]
+        return e & a[rows, before] & a[rows, after]
+    while True:
+        more = between(out, empty) | between(out.T, empty.T).T
+        if not more.any(): return out
+        out, empty = out | more, empty & (1 - more)
 
 
 def _enclosed(on, solid):
@@ -321,8 +392,8 @@ def find_hull(ink, boxes, drawn=None):
         # Followed where the boxes were drawn. What is hull and not box stays there, and the boxes go to their new places.
         was = np.zeros_like(solid)
         for (x, y), b in zip(drawn, boxes): was[int((y + 1) * S):int((y + 1 + b['h']) * S), int((x + 1) * S):int((x + 1 + b['w']) * S)] = 1
-        ship = _without_sides(_enclosed(on, was), on, was) & (1 - was) | solid
-    else: ship = _without_sides(_enclosed(on, solid), on, solid)
+        on = _joined(on, was); ship = _left_behind(_without_sides(_enclosed(on, was), on, was), was, solid)
+    else: on = _joined(on, solid); ship = _without_sides(_enclosed(on, solid), on, solid)
     pen = cv2.dilate(on | solid, disc(.2)); cs, _ = cv2.findContours(ship, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); out = []
     for c in cs:
         inside = [b for b in boxes for x, y in [max(cells(as_box(b)))] if cv2.pointPolygonTest(c, (float((x + 1.5) * S), float((y + 1.5) * S)), False) >= 0]
