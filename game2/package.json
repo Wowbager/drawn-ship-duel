@@ -2,6 +2,7 @@
   "name": "drawn-ship-duel",
   "private": true,
   "license": "GPL-3.0-only",
+  "repository": "https://github.com/Wowbager/drawn-ship-duel",
   "version": "0.4.0",
   "type": "module",
   "engines": {
