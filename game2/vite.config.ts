@@ -37,6 +37,7 @@ const licences = (): Plugin => {
       if (name !== `\0${id}`) return undefined;
       const own = JSON.parse(readFileSync(`${import.meta.dirname}/package.json`, 'utf8')) as { dependencies: Record<string, string> };
       const texts = all(Object.keys(own.dependencies)).map((n) => { const file = readdirSync(folder(n)).find((f) => /^licen[cs]e/i.test(f)), text = file ? readFileSync(`${folder(n)}/${file}`, 'utf8') : missing[n]; if (!text) throw new Error(`${n} has no licence text. Add it to vite.config.ts.`); return `${n} ${info(n).version}, ${info(n).license}\n\n${text.trim()}`; });
+      texts.unshift(`Drawn ship duel, GPL-3.0-only\n\n${readFileSync(`${import.meta.dirname}/LICENSE`, 'utf8').trim()}`);
       return `export default ${JSON.stringify(texts.join(`\n\n${'-'.repeat(40)}\n\n`))};`;
     },
   };
@@ -47,8 +48,9 @@ export default defineConfig(({ mode }) => {
   const single = mode === 'single', demo = mode === 'demo';
   return {
     base: './',
+    // __BUILD__ goes into bug reports, __SOURCE__ is the link to the source code (src/app/credits.ts).
     // The campaign of a demo ends with the first sector: src/core/campaign/missions.ts.
-    define: { __DEMO__: JSON.stringify(demo) },
+    define: { __SOURCE__: JSON.stringify((JSON.parse(readFileSync(`${import.meta.dirname}/package.json`, 'utf8')) as { repository?: string }).repository ?? ''), __DEMO__: JSON.stringify(demo), __BUILD__: JSON.stringify(`${(JSON.parse(readFileSync(`${import.meta.dirname}/package.json`, 'utf8')) as { version: string }).version}, built ${new Date().toISOString().slice(0, 16)}, ${mode}`) },
     server: { proxy: { '/api': 'http://127.0.0.1:8600' } },
     plugins: [licences(), ...(single ? [oneFile()] : [])],
     ...(single && { publicDir: false as const }),

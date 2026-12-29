@@ -31,5 +31,7 @@ export interface Effect {
   /** A new fight starts, or the view closes. */
   clear(): void;
   destroy?(): void;
+  /** Puts something that can't be seen on the picture with every shader it has, so that they are ready before the fight. Gives back how to take it away. */
+  warm?(): () => void;
   readonly layer?: Container;
 }

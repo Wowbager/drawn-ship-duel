@@ -4,7 +4,7 @@ import os
 import cv2
 
 from . import scan
-from .photo import clean, open_photo, pack, unpack
+from .photo import clean, open_photo, pack, small, unpack
 
 cv2.setNumThreads(max(1, min(8, (os.cpu_count() or 2) // 2)))     # the network needs them; half of the computer stays free
 
@@ -39,6 +39,9 @@ def reread(packed, boxes, taken): return scan.reread(unpack(packed), boxes, take
 
 
 def cleaned(photo): return clean(photo)
+
+
+def made_small(pictures): return [small(p) for p in pictures]
 
 
 def hull(packed, blocks): return scan.hull_around(unpack(packed), blocks)

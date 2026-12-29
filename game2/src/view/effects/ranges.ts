@@ -87,5 +87,7 @@ export class Ranges implements Effect {
       r.mesh.visible = true;
     }
   }
+  /** Without ranges the shader throws every pixel away. */
+  warm() { const r = this.make(0); r.box.set([0, 0, 1, 1]); return () => dropMesh(r.mesh); }
   clear() { for (const r of this.rings.values()) dropMesh(r.mesh); this.rings.clear(); }
 }

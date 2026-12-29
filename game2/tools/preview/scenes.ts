@@ -15,6 +15,9 @@ const armed = (name: string, weapons: Block[], w = 6): ShipDesign => parseDesign
 });
 const B = (symbol: Block['symbol'], x: number, y: number, w: number, h: number): Block => ({ symbol, x, y, w, h });
 const at = (design: ShipDesign, team: TeamId, x: number, y: number, turn: number, fire = true, metal: MetalId = team ? 'rust' : 'plain'): Placed => ({ design, team, metal, x, y, turn, fire });
+/** A plain ship with its engines this far from the tail, or with sideways ones only. */
+const tailed = (name: string, up: number): ShipDesign => parseDesign({ version: 2, name, hull: [[[0, 0], [1, -1], [5, -1], [6, 0], [6, 13], [0, 13]]],
+  blocks: [B('cannon', 1, 0, 1, 2), B('cannon', 4, 0, 1, 2), B('reactor', 2, 2, 2, 2), B('tank', 2, 4, 2, 2), ...(up ? [B('engine', 1, 13 - up, 2, 2), B('engine', 3, 13 - up, 2, 2)] : [B('engine', 0, 9, 2, 1), B('engine', 4, 9, 2, 1)])] });
 const page = { w: 30, h: 16 }, target = (y = 8) => at(charger, 1, 24, y, -90, false);
 const pulsars = (id: string, d: ShipDesign, turn: number): Scene => ({ name: id, page, ships: [at(d, 1, 15, 8, turn)] });
 
@@ -34,6 +37,7 @@ export const SCENES: Record<string, Scene> = {
   many: pulsars('Twelve pulsars', armed('Many', Array.from({ length: 12 }, (_, i) => B('area', (i % 3) * 2, 13 + Math.floor(i / 3) * 2, 2, 2))), 90),
   opening: { name: 'Pulsars opening', page: { w: 46, h: 20 }, release: 7, rest: 3, ships: [at(fortress, 0, 14, 10, 0), at(ENEMIES.compass.design, 1, 34, 10, -90)] },
   shield: { name: 'Shields', page, ships: [at(armed('Long', [B('cannon', 1, 0, 1, 4), B('cannon', 4, 0, 1, 4)]), 0, 8, 6, 90), at(armed('Shielded', [B('energyShield', 0, 1, 3, 3), B('energyShield', 3, 1, 3, 3)]), 1, 21, 6.5, -90, false), at(raider, 1, 21, 12, -90, false)] },
+  covered: { name: 'Covered engines', page: null, ships: [at(tailed('Open', 2), 0, 0, 0, 0), at(tailed('Covered', 6), 0, 0, 0, 0), at(tailed('Sideways', 0), 0, 0, 0, 0), at(charger, 1, 0, 0, 0)] },
   duel: { name: 'Duel', page: null, ships: [at(raider, 0, 0, 0, 0), at(fortress, 1, 0, 0, 0)] },
   modifiers: { name: 'Modifiers', page: null, ships: Object.entries(ENEMIES).filter(([, e]) => e.mods).map(([, e], i) => ({ ...at(e.design, (i % 2) as TeamId, 0, 0, 0, true, e.faction === 'order' ? 'dusk' : 'rust'), mods: e.mods })) },
   big: { name: 'Eight against eight', page: null, ships: ([0, 1] as TeamId[]).flatMap((team) => [charger, raider, fortress, ENEMIES.protractor.design, raider, fortress, ENEMIES.compass.design, raider].map((d) => at(d, team, 0, 0, 0))) },

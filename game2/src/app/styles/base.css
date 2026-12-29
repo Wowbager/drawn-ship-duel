@@ -32,7 +32,7 @@
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--space); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--bar) var(--hole); }
-body { margin: 0; min-height: 100dvh; color: var(--text); font: clamp(21px, 1.1vw + 12px, 26px)/1.05 var(--font); overflow-wrap: break-word; -webkit-user-select: none; user-select: none; }
+body { margin: 0; min-height: 100dvh; color: var(--text); font: clamp(21px, 1.1vw + 12px, 26px)/1.05 var(--font); overflow-wrap: break-word; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 /* It is a game, not a page: only what somebody may want to copy can be marked. */
 input, textarea, .can-copy { -webkit-user-select: text; user-select: text; }
 /* Space behind every screen, and the worn glass in front of it. */
@@ -57,6 +57,7 @@ a { color: var(--hot); text-underline-offset: 3px; }
 /* Focus moves here when a screen opens, so that it is read out; it isn't something to press. */
 h1:focus, h2:focus, main:focus, dialog:focus { outline: none; }
 svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+textarea { display: block; padding: 8px 10px; color: #fff; background: var(--hole); border: 2px solid var(--edge); line-height: 1.1; resize: vertical; } ::placeholder { color: var(--faint); opacity: 1; }
 input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height: 48px; padding: 6px 10px; color: #fff; background: var(--hole); border: 2px solid var(--edge); }
 
 #screen { min-height: 100dvh; display: grid; }
@@ -174,6 +175,8 @@ input:not([type=checkbox], [type=radio], [type=range]) { width: 100%; min-height
 /* A question is read to its end, however narrow the screen. */
 .dialog h2 { white-space: normal; }
 .dialog-body { display: grid; gap: 10px; }
+.privacy section { display: grid; gap: 6px; }
+.as-link { padding: 4px; margin: -4px; border: 0; background: none; color: var(--hot); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .licences { width: min(760px, calc(100vw - 20px)); }
 .licences pre { max-height: 55dvh; margin: 0; padding: 8px 10px; background: var(--hole); font: inherit; font-size: var(--small); white-space: pre-wrap; overflow-wrap: anywhere; }
 .dialog-choices { display: grid; gap: 8px; margin-top: 18px; animation: ready .2s var(--wait, 0s) both; }

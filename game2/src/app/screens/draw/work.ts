@@ -13,7 +13,7 @@ export const corrected = (w: Work) => w.removed.length > 0 || w.marks.some((m) =
 export type Picture = { x: number; y: number; w: number; h: number };
 
 export function startWork(s: Scan): Work {
-  const { blocks, doubts = [], unread, blank = [], shift: _, ...page } = s, unknown = (b: Box) => ({ ...b, symbol: null, sure: 0, guesses: [] });
+  const { blocks, doubts = [], unread, blank = [], shift: _, ...page } = s, unknown = (b: Box & { drawn?: Box }) => ({ ...b, symbol: null, sure: 0, guesses: [] });
   const all: (Found & { blank?: true })[] = [...blocks, ...unread.map(unknown), ...blank.map((b) => ({ ...unknown(b), blank: true as const }))];
   return { ...page, marks: all.map((b, key) => ({ ...b, key })), next: all.length, removed: [], ...(doubts.length && { doubts }) };
 }
@@ -25,7 +25,8 @@ export function reopenWork(v: unknown): Work | null {
   // Drawings kept from before could hold empty fields.
   const clear = (all: Work) => all.marks.filter((m) => m.symbol === 'empty').reduce((now, m) => remove(now, m.key), all);
   const good = Array.isArray(w.removed) && w.removed.every(box) && w.marks.every((m) => box(m) && whole(m.key) && (m.symbol === null || SYMBOLS.includes(m.symbol)) && Array.isArray(m.guesses)) && (w.doubts === undefined || (Array.isArray(w.doubts) && w.doubts.every((d) => [d?.now, d?.or].every((l) => Array.isArray(l) && l.length > 0 && l.every(box)))));
-  return good && [undefined, 1, 2].includes(w.scale) ? clear(w) : null;
+  const half = (v: unknown) => Number.isInteger(Number(v) * 2), drawn = () => w.marks.every((m) => m.drawn === undefined || (!!m.drawn && [m.drawn.x, m.drawn.y, m.drawn.w, m.drawn.h].every(half)));
+  return good && drawn() && [undefined, 1, 2].includes(w.scale) ? clear(w) : null;
 }
 
 /** Is a square of the ship one printed square, or 2 by 2? Asked first, because everything is read again when the answer is another one. */
@@ -123,8 +124,6 @@ export function boxBetween(w: Work, a: { x: number; y: number }, b: { x: number;
   const [x, wide] = side(a.x, b.x, w.columns), [y, high] = side(a.y, b.y, w.rows);
   return { x, y, w: wide, h: high };
 }
-/** Every box that lies at least partly in a place, and so has to go when the player draws a new one there. */
-export const inPlace = (w: Work, b: Box): number[] => { const place = new Set(squares(b).map(String)); return w.marks.filter((m) => squares(m).some((c) => place.has(String(c)))).map((m) => m.key); };
 
 /** The player says what a block is. An empty one is no block at all, just hull. */
 export function answer(w: Work, key: number, symbol: SymbolId): Work {
@@ -134,14 +133,99 @@ export function answer(w: Work, key: number, symbol: SymbolId): Work {
   return change(w, key, { ...next, ...(!canTurn(next) && { side: undefined, slant: undefined }) });
 }
 export const remove = (w: Work, key: number): Work => ({ ...w, marks: w.marks.filter((m) => m.key !== key), removed: [...w.removed, ...w.marks.filter((m) => m.key === key).map(only)] });
-/** Moves one corner. Gives back the same work when that isn't possible. */
-export function resize(w: Work, key: number, corner: 'start' | 'end', x: number, y: number): Work {
+/** Boxes that were drawn between the squares of the ship and put on whole ones, from the top of the page down. */
+export const straightened = (w: Work): Mark[] => w.marks.filter((m) => m.drawn).sort((a, b) => a.y - b.y || a.x - b.x);
+/** Where such a box could lie as well: half a square the other way from where it was drawn. */
+export function otherWays(w: Work, key: number): { to: 'left' | 'right' | 'up' | 'down'; work: Work }[] {
+  const m = w.marks.find((o) => o.key === key), d = m?.drawn;
+  if (!m || !d) return [];
+  return ([['x', 'left', 'right'], ['y', 'up', 'down']] as const).flatMap(([axis, less, more]) => {
+    const at = 2 * d[axis] - m[axis], size = axis === 'x' ? 'w' : 'h';
+    if (at === m[axis] || !Number.isInteger(at) || d[size] !== m[size]) return [];
+    return fits(w, { ...only(m), [axis]: at }, key) ? [{ to: at < m[axis] ? less : more, work: change(w, key, { [axis]: at, moved: true }) }] : [];
+  });
+}
+/** What is left of a box when another one takes a part of it: the largest box that still fits beside it, or null when nothing is left. */
+export function leftOf(old: Box, taken: Box): Box | null {
+  const right = old.x + old.w, low = old.y + old.h, r = taken.x + taken.w, l = taken.y + taken.h;
+  if (taken.x >= right || r <= old.x || taken.y >= low || l <= old.y) return only(old);
+  const strips = [{ ...only(old), w: taken.x - old.x }, { ...only(old), x: r, w: right - r }, { ...only(old), h: taken.y - old.y }, { ...only(old), y: l, h: low - l }].filter((s) => s.w > 0 && s.h > 0);
+  return strips.length ? strips.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a)) : null;
+}
+/** The player is always right about the box in their hand: others make room for it, and those that lie under it completely are gone. */
+function giveWay(w: Work, box: Box, except: number): Work {
+  return { ...w, marks: w.marks.flatMap((m) => {
+    if (m.key === except) return [m];
+    const left = leftOf(m, box);
+    return !left ? [] : isAt(left, m) ? [m] : [reshaped(m, left)];
+  }) };
+}
+/** A box with another size. An answer that makes no part at this size is no answer any more. */
+function reshaped(m: Mark, box: Box): Mark {
+  const { drawn: _, ...next } = { ...m, ...only(box), moved: true as const };
+  if (m.fixed && !wrongSize(m) && wrongSize(next)) { const { fixed: _was, ...open } = next; return { ...open, sure: 0 }; }
+  return next;
+}
+/** Which sides of a box are pulled: -1 is left or upper, 1 is right or lower, 0 stays. */
+export type Sides = { x: -1 | 0 | 1; y: -1 | 0 | 1 };
+export const UPPER_LEFT: Sides = { x: -1, y: -1 }, LOWER_RIGHT: Sides = { x: 1, y: 1 };
+/** Pulls sides of a box to a place. Whatever lies there gives way. The same work comes back when nothing changes. */
+export function resize(w: Work, key: number, sides: Sides, x: number, y: number): Work {
   const m = w.marks.find((o) => o.key === key);
   if (!m) return w;
-  const right = m.x + m.w, low = m.y + m.h, lo = (v: number, end: number) => Math.max(0, end - LIMITS.block, Math.min(end - 1, Math.round(v))), hi = (v: number, from: number, most: number) => Math.min(most, from + LIMITS.block, Math.max(from + 1, Math.round(v)));
-  const box = corner === 'start' ? { x: lo(x, right), y: lo(y, low), w: right - lo(x, right), h: low - lo(y, low) } : { x: m.x, y: m.y, w: hi(x, m.x, w.columns) - m.x, h: hi(y, m.y, w.rows) - m.y };
-  if (box.x === m.x && box.y === m.y && box.w === m.w && box.h === m.h) return w;
-  return fits(w, { ...m, ...box }, key) ? change(w, key, { ...box, moved: true }) : w;
+  const along = (side: -1 | 0 | 1, at: number, from: number, size: number, most: number): [number, number] => {
+    const end = from + size, to = Math.round(at);
+    if (side === -1) { const v = Math.max(0, end - LIMITS.block, Math.min(end - 1, to)); return [v, end - v]; }
+    return side === 1 ? [from, Math.min(most, from + LIMITS.block, Math.max(from + 1, to)) - from] : [from, size];
+  };
+  const [bx, bw] = along(sides.x, x, m.x, m.w, w.columns), [by, bh] = along(sides.y, y, m.y, m.h, w.rows), box = { x: bx, y: by, w: bw, h: bh };
+  return isAt(box, m) ? w : giveWay({ ...w, marks: w.marks.map((o) => (o === m ? reshaped(m, box) : o)) }, box, key);
+}
+/** Moves a box by whole squares. Dropped on a neighbour it makes one box with, the two become one: that is what someone means who puts one half on the other. */
+export function move(w: Work, key: number, dx: number, dy: number): Work {
+  const m = w.marks.find((o) => o.key === key);
+  if (!m) return w;
+  const box = { x: Math.max(0, Math.min(w.columns - m.w, m.x + Math.round(dx))), y: Math.max(0, Math.min(w.rows - m.h, m.y + Math.round(dy))), w: m.w, h: m.h };
+  if (isAt(box, m)) return w;
+  const shared = (o: Box) => Math.max(0, Math.min(o.x + o.w, box.x + box.w) - Math.max(o.x, box.x)) * Math.max(0, Math.min(o.y + o.h, box.y + box.h) - Math.max(o.y, box.y));
+  const half = joins(w, key).find((j) => shared(j.with) * 2 > Math.min(j.with.w * j.with.h, m.w * m.h));
+  return half ? merge(w, key, half.with.key) : giveWay({ ...w, marks: w.marks.map((o) => (o === m ? reshaped(m, box) : o)) }, box, key);
+}
+/** Makes one box of two that lie side by side. */
+export function merge(w: Work, key: number, other: number): Work {
+  const j = joins(w, key).find((o) => o.with.key === other);
+  return j ? { ...w, marks: w.marks.flatMap((m) => (m.key === other ? [] : [m.key === key ? reshaped(m, j.box) : m])) } : w;
+}
+/** Puts a box where the player drew one. What is in it is not known yet. */
+export function put(w: Work, box: Box): { work: Work; key: number } {
+  const mark: Mark = { ...only(box), symbol: null, sure: 0, guesses: [], key: w.next, moved: true }, clear = giveWay(w, box, -1);
+  return { key: w.next, work: { ...clear, next: w.next + 1, marks: [...clear.marks, mark] } };
+}
+/** After boxes were changed: which of them have to be read again. What the player has said stands. */
+export const toRead = (before: Work, now: Work): Mark[] => now.marks.filter((m) => { const old = before.marks.find((o) => o.key === m.key); return !m.fixed && !(old && isAt(old, m)); });
+/** What a box covered before it was made smaller, where that is a box of its own with nothing in it now: two boxes that were read as one look like that. */
+export function freed(before: Work, now: Work): Box[] {
+  return now.marks.flatMap((m) => {
+    const old = before.marks.find((o) => o.key === m.key);
+    if (!old || m.w * m.h >= old.w * old.h || m.x < old.x || m.y < old.y || m.x + m.w > old.x + old.w || m.y + m.h > old.y + old.h) return [];
+    const rest = leftOf(old, m);
+    return rest && rest.w * rest.h + m.w * m.h === old.w * old.h && fits(now, rest, -1) ? [rest] : [];
+  });
+}
+/** Puts in what was read, or null when nothing could be read. Only where the box is still the same and the player hasn't answered in the meantime. */
+export function readAgain(w: Work, key: number, box: Box, found: Found | null): Work {
+  return { ...w, marks: w.marks.map((m) => {
+    if (m.key !== key || m.fixed || !isAt(m, box)) return m;
+    if (!found) return { ...m, sure: 0 };
+    const { blank: _, side: _side, slant: _slant, ...rest } = m;
+    // What it was taken for before stays on offer.
+    const guesses = [...new Set([...found.guesses, ...(m.symbol ? [m.symbol] : [])])];
+    return { ...rest, symbol: found.symbol, sure: found.sure, guesses, ...(found.side && { side: found.side }), ...(found.slant && { slant: found.slant }) };
+  }) };
+}
+/** Adds the other one of two boxes that were read as one, but only when it is clear what it is. */
+export function addClear(w: Work, box: Box, found: Found): Work {
+  return found.symbol && found.sure >= w.sureLimit && fits(w, box, -1) ? { ...w, next: w.next + 1, marks: [...w.marks, { ...found, ...only(box), key: w.next, moved: true }] } : w;
 }
 /** A block the player pointed at. Shrinks to the tapped square if the server's box is taken by now. */
 export function add(w: Work, found: Found, tap: { x: number; y: number }): { work: Work; key: number } | null {
@@ -176,7 +260,7 @@ function across(w: Work, m: Mark): Box | null {
 export function copyAcross(w: Work, key: number): Work | null {
   const m = w.marks.find((o) => o.key === key), to = m && across(w, m);
   if (!m || !to || m.symbol === null) return null;
-  const { blank: _, side, ...rest } = m, copy: Mark = { ...rest, ...to, key: w.next, fixed: true, moved: true, ...(side && { side: side === 'left' ? 'right' : 'left' }) };
+  const { blank: _, drawn: _place, side, ...rest } = m, copy: Mark = { ...rest, ...to, key: w.next, fixed: true, moved: true, ...(side && { side: side === 'left' ? 'right' : 'left' }) };
   const place = new Set(squares(copy).map(String)), others = w.marks.filter((o) => o.key !== key && squares(o).some((c) => place.has(String(c)))), clear = { ...w, marks: w.marks.filter((o) => !others.includes(o)) };
   return fits(clear, copy, -1) ? { ...clear, next: w.next + 1, removed: [...w.removed, ...others.map(({ x, y, w: wide, h }) => ({ x, y, w: wide, h }))], marks: [...clear.marks, copy] } : null;
 }
@@ -247,7 +331,7 @@ export function openParcel(v: unknown): Parcel {
 
 /** After a close-up the whole page is read again. Puts everything the player has corrected back in its place. */
 export function carryOver(old: Work, fresh: Work, shift = { x: 0, y: 0 }): Work {
-  const moved = <B extends Box>(b: B): B => ({ ...b, x: b.x + shift.x, y: b.y + shift.y }), size = (b: Box) => b.w * b.h;
+  const by = <B extends Box>(b: B): B => ({ ...b, x: b.x + shift.x, y: b.y + shift.y }), moved = <B extends Box & { drawn?: Box }>(b: B): B => ({ ...by(b), ...(b.drawn && { drawn: by(b.drawn) }) }), size = (b: Box) => b.w * b.h;
   const shared = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   // The same box may be read a little larger or smaller. A quite different one is something the close-up has shown.
   const same = (a: Box, b: Box) => shared(a, b) * 2 >= size(a) + size(b) - shared(a, b), removed = old.removed.map(moved);

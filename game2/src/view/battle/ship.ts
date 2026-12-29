@@ -8,7 +8,7 @@ import type { Stage } from '../effects/stage.ts';
 import { light } from '../gpu/painter.ts';
 import type { Exhaust } from '../hull/exhausts.ts';
 import { hullPlan, renderHull } from '../hull/index.ts';
-import { wider } from '../hull/trail.ts';
+import { FAINT, wider } from '../hull/trail.ts';
 import { rgb, SIDES } from '../palette.ts';
 import { Damage } from './damage.ts';
 import { drawingOf } from './drawing.ts';
@@ -166,11 +166,13 @@ export class ShipLook {
     const s = this.ship, on = s.alive && s.energy > 0 && this.age >= LAUNCH * 0.8, c = s.stats.centre, turn = on ? Math.min(1, Math.max(0, Math.abs(s.spin) * 1.5 - 0.2)) : 0, colour = SIDES[s.team].glow;
     this.thrust += ((on ? s.controls.thrust : 0) - this.thrust) * (1 - Math.exp(-9 * dt));
     this.exhausts.forEach((e, i) => {
-      const p = this.toWorld((e.x - c.x) * CELL, (e.y - c.y) * CELL), wide = e.width * CELL * wider(this.power), idle = s.alive ? 0.12 : 0;
+      const p = this.toWorld((e.x - c.x) * CELL, (e.y - c.y) * CELL), wide = e.width * CELL * wider(this.power), idle = s.alive && !e.covered ? 0.12 : 0;
       const push = e.way ? (e.way > 0 === s.spin < 0 ? turn * 0.5 : 0) : idle + (1 - idle) * this.thrust;
       // Turning engines only puff; they would leave knots behind.
-      if (!e.way) { this.trails[i].step(p, s.alive ? push : null, dt); this.trails[i].draw(under, atlas, wide, colour); }
+      if (!e.way) { this.trails[i].step(p, s.alive ? push : null, dt); this.trails[i].draw(under, atlas, wide, colour, e.covered); }
       if (push < 0.03 || !s.alive) return;
+      // Covered engines have no nozzle to glow, only light under the tail.
+      if (e.covered) { under.spot(atlas.glow, p.x, p.y, wide * (1.1 + 0.9 * push), light(colour, FAINT * push)); return; }
       const waver = calm ? 1 : 1 + 0.06 * Math.sin(state.time * 31 + i * 2.1) + 0.04 * Math.sin(state.time * 53 + i), hot = push * (1 + 0.3 * this.power);
       under.spot(atlas.glow, p.x, p.y, wide * (1.1 + 0.9 * hot) * waver, light(colour, Math.min(1, 0.5 + 0.4 * hot)));
       over.spot(atlas.glow, p.x, p.y, wide * 0.7 * waver, light(colour, Math.min(1, 0.35 + 0.4 * hot))); over.spot(atlas.glow, p.x, p.y, wide * 0.34 * waver, light(0xffffff, Math.min(1, 0.4 + 0.45 * hot)));

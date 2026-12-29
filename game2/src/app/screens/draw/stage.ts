@@ -1,9 +1,8 @@
 /** The moment the game is about: the player's own drawing turns into a ship, square by square, from the nose down. */
 import { seededRandom } from '../../../core/geometry.ts';
 import type { ShipDesign } from '../../../core/ship/design.ts';
-import type { Coat } from '../../../view/hull/looks.ts';
 import type { HullArt } from '../../../view/types.ts';
-import { extent, hull } from '../../pieces.ts';
+import { extent } from '../../pieces.ts';
 import type { Picture } from './work.ts';
 
 /** Seconds. The pen line runs along the outline, then the squares turn. After that the living ship takes over. */
@@ -27,9 +26,9 @@ export class Stage {
   private paper = document.createElement('canvas'); private ship = document.createElement('canvas');
   private tiles: Tile[] = [];
 
-  constructor(design: ShipDesign, coat: Coat, photo: ImageBitmap | null, at?: Picture) {
+  constructor(design: ShipDesign, art: HullArt, photo: ImageBitmap | null, at?: Picture) {
     this.design = design; this.photo = at ? photo : null; this.at = at;
-    this.art = hull(design, coat, 32);
+    this.art = art;
     const e = extent(design);
     this.box = { x0: e.x - e.w / 2, y0: e.y - e.h / 2, x1: e.x + e.w / 2, y1: e.y + e.h / 2 };
   }

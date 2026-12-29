@@ -10,8 +10,24 @@ import { resample } from '../hull/raster.ts';
 export const REACH = 4;
 const SHADE: Record<Group, number> = { empty: 0, weapons: 1, power: 0.8, shield: 0.65, engines: 0.5, boosters: 0.4, storage: 0.3, armour: 0.15 };
 
+type Pixels = { data: Uint8Array; W: number; H: number; scale: number };
+const drawn = new WeakMap<ShipDesign, { corner: string; pixels: Pixels }>();
+
 /** `corner` is where the picture of the hull starts, in paper squares. The shader lays both on top of each other. */
-export function drawingOf(d: ShipDesign, { hull }: { hull: Outline }, [left, top]: readonly [number, number]): { source: BufferImageSource; span: [number, number] } {
+export function drawingOf(d: ShipDesign, plan: { hull: Outline }, corner: readonly [number, number]): { source: BufferImageSource; span: [number, number] } {
+  const { data, W, H, scale } = drawingPixels(d, plan, corner);
+  // Raw pixels: a canvas would multiply the colours by the alpha.
+  return { source: new BufferImageSource({ resource: data, width: W, height: H, scaleMode: 'linear', alphaMode: 'no-premultiply-alpha' }), span: [W / scale, H / scale] };
+}
+/** Kept with the design, for the next ship of its kind and the next fight. */
+export function drawingPixels(d: ShipDesign, plan: { hull: Outline }, corner: readonly [number, number]): Pixels {
+  const had = drawn.get(d), key = corner.join();
+  if (had?.corner === key) return had.pixels;
+  const pixels = penned(d, plan, corner);
+  drawn.set(d, { corner: key, pixels });
+  return pixels;
+}
+function penned(d: ShipDesign, { hull }: { hull: Outline }, [left, top]: readonly [number, number]): Pixels {
   const scale = Math.min(14, Math.max(7, Math.floor(Math.sqrt((500_000 * hull.scale * hull.scale) / (hull.W * hull.H))))), W = Math.ceil((hull.W / hull.scale) * scale), H = Math.ceil((hull.H / hull.scale) * scale);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -35,6 +51,5 @@ export function drawingOf(d: ShipDesign, { hull }: { hull: Outline }, [left, top
   for (const o of d.hull) g.stroke(new Path2D(hullPath(o)));
   const data = new Uint8Array(g.getImageData(0, 0, W, H).data.buffer), edge = resample(hull.edge, hull, { W, H, scale, x: left, y: top });
   for (let i = 0; i < edge.length; i++) data[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + edge[i] / (2 * REACH))));
-  // Raw pixels: a canvas would multiply the colours by the alpha.
-  return { source: new BufferImageSource({ resource: data, width: W, height: H, scaleMode: 'linear', alphaMode: 'no-premultiply-alpha' }), span: [W / scale, H / scale] };
+  return { data, W, H, scale };
 }

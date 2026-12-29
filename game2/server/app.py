@@ -1,9 +1,12 @@
 """The web side: hands out the game, takes photos, and passes ships from a phone to a computer. The API is described in docs/architecture.md."""
 import asyncio
+import base64
+import binascii
 import contextlib
 import json
 import os
 import secrets
+import sys
 import threading
 from collections import Counter, OrderedDict
 from typing import Annotated, Literal
@@ -19,8 +22,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.formparsers import MultiPartParser
 
 import guard
+from bugs import KINDS, STATE, Bugs, Full
 from kept import Kept
-from memory import Gone, Memory
+from memory import Gone, Memory, Pace
 from scanner import tasks
 from scanner.errors import NOT_A_PHOTO, TOO_LARGE, ScanError
 from scanner.shapes import SYMBOLS, as_box, cells
@@ -78,6 +82,19 @@ class Squares(Strict):
     scale: Literal[1, 2]
 
 
+Picture = Annotated[str, Field(max_length=1_300_000)]          # base64
+
+
+class Bug(Strict):
+    """What a player reports. Only the words have to be there; everything else is sent only if they chose to."""
+    model_config = ConfigDict(allow_inf_nan=False, extra='forbid')
+    text: Annotated[str, Field(min_length=1, max_length=2000)]
+    kind: Literal[tuple(KINDS)] | None = None
+    state: dict | None = None
+    screenshot: Picture | None = None
+    scan: Picture | None = None
+
+
 class Tap(Strict):
     x: float
     y: float
@@ -101,8 +118,10 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
     # Players are promised that a photo is gone within an hour, however long they work on it.
     scans, handoffs = Memory(HOUR, 8, room * 2 // 3, longest=HOUR), Memory(HOUR // 2, 20, room // 3)
     kept = Kept(os.path.join(settings.data, 'scans'), settings.kept_mb, settings.keep_scans)
+    bugs = Bugs(os.path.join(settings.data, 'bugs'), settings.bugs_mb, settings.bugs_days)
+    all_bugs = Pace(.25, 100)                                    # from everybody together: a hundred at once, then 360 a day
     changing, busy = threading.Lock(), Counter()
-    chores = [scans.tidy, handoffs.tidy]
+    chores = [scans.tidy, handoffs.tidy, bugs.forget_old]
     # A long scan must not hold up someone else's taps.
     reading, looking = Worker(queue=12, seconds=settings.scan_seconds), Worker(queue=12, seconds=15)
 
@@ -110,8 +129,11 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
 
     async def tidy():
         while True:
+            for chore in chores:
+                # One that fails must not stop the others: photos have to go in time, whatever happens to the disk.
+                try: await run_in_threadpool(chore)
+                except Exception as e: print(f'Tidying up failed: {e}', file=sys.stderr, flush=True)
             await asyncio.sleep(60)
-            for chore in chores: await run_in_threadpool(chore)
 
     @contextlib.asynccontextmanager
     async def life(_):
@@ -182,7 +204,7 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         return [b.model_dump() for b in blocks]
 
     @app.get('/api/info')
-    def info(request: Request): return {'scanner': True, 'publicUrl': home(request), 'selfSigned': settings.self_signed, 'keeps': settings.keep_scans, 'addresses': networks}
+    def info(request: Request): return {'scanner': True, 'publicUrl': home(request), 'selfSigned': settings.self_signed, 'keeps': settings.keep_scans, 'bugDays': settings.bugs_days, 'addresses': networks}
 
     @app.post('/api/scans')
     def new_scan(request: Request, photo: Photo, after: BackgroundTasks):
@@ -276,6 +298,27 @@ def create_app(settings: Settings, public_url: str, addresses: dict[str, str] | 
         # The next one after those, or the oldest that is still here.
         at = max(seen, count - len(held))
         return Response(held[at - count + len(held)], media_type='application/json', headers={'X-Arrived': str(at + 1)})
+
+    @app.post(guard.BUGS)
+    def bug(request: Request, body: Bug):
+        """A bug report. Nothing about the sender is kept, and there is no way to get a report back out."""
+        # Pages elsewhere can't send this kind without asking first, and nobody here says yes. So no other website can have its visitors fill the disk.
+        if request.headers.get('content-type', '').split(';')[0].strip().lower() != 'application/json' or request.headers.get('sec-fetch-site', 'same-origin') != 'same-origin': raise HTTPException(403, 'Reports can only be sent from the game.')
+        if not body.text.strip(): raise HTTPException(400, 'Please write a few words.')
+        no_room = HTTPException(503, 'There is no room for more reports right now. Please try again tomorrow.')
+        try:
+            if body.state is not None and len(json.dumps(body.state, allow_nan=False, ensure_ascii=False, separators=(',', ':'))) > STATE: raise ValueError
+            sent = {k: base64.b64decode(v, validate=True) for k in ('screenshot', 'scan') if (v := getattr(body, k)) is not None}
+        except (ValueError, RecursionError, binascii.Error): raise HTTPException(400, 'That report could not be understood.') from None
+        if not all_bugs.allows('') or not bugs.has_room(): raise no_room
+        pictures = dict(zip(sent, look(request, tasks.made_small, list(sent.values())))) if sent else {}
+        try: bugs.add(body.text, body.kind, body.state, pictures)
+        except ValueError: raise HTTPException(400, 'That report could not be understood.') from None
+        except Full: raise no_room from None
+        except OSError as e:
+            print(f'A bug report could not be saved: {e}', file=sys.stderr, flush=True)
+            raise no_room from None
+        return {}
 
     @app.api_route('/api/{rest:path}', methods=['GET', 'POST', 'PUT', 'DELETE'])
     def unknown(rest: str): raise HTTPException(404, 'There is nothing here.')

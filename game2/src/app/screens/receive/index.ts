@@ -52,7 +52,7 @@ export const create: ScreenOf<'receive'> = async (app, route) => {
     return [{ key: 'gift', design: d, x: b.left - a.left + b.width / 2 + Math.sin(t * 0.5) * 3, y: b.top - a.top + b.height * 0.47 + Math.sin(t * 0.9) * 5, angle: 0, zoom: Math.min(60, (b.width * 0.8) / (e.w + 1), (b.height * 0.72) / (e.h + 1)), push: wrong ? 0 : 0.4, alpha: wrong ? 0.45 : 1, drift: [0, 110] }];
   });
   return {
-    title: d.name, leave: () => deck.stop(),
+    title: d.name, leave: () => deck.stop(), report: () => ({ state: { received: d }, names: [d.name] }),
     el: taskFrame(app, 'receive', { title: d.name }, deck.el,
       panel('Someone sent you this ship', { class: 'about' }, h('div', { class: 'scroll' },
         h('p', null, `${className(d)}. ${armed(d)}.`),

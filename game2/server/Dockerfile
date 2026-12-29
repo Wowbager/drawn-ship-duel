@@ -3,7 +3,7 @@ FROM node:24-slim AS game
 WORKDIR /game
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY tsconfig.json vite.config.ts index.html scan.html ./
+COPY tsconfig.json vite.config.ts index.html scan.html LICENSE ./
 COPY public public
 COPY src src
 # The demo ends its campaign with the first sector. For all of it: --build-arg GAME=production

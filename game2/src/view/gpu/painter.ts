@@ -111,6 +111,20 @@ export class Painter {
       ax = x + nx; ay = y + ny; bx = x - nx; by = y - ny; paint = c;
     }
   }
+  /** Like `path`, for the first `n` points, with a width and a colour for each of them. */
+  ribbon(region: Region, p: Path, n: number, width: ArrayLike<number>, colour: ArrayLike<number>) {
+    const u = (region[0] + region[2]) / 2, v0 = region[1], v1 = region[3], least = this.pixel * 1.4;
+    let ax = 0, ay = 0, bx = 0, by = 0, paint = 0;
+    for (let k = 0; k < n; k++) {
+      const a = Math.max(0, k - 1) * 2, b = Math.min(n - 1, k + 1) * 2, dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], l = Math.max(width[k], least) / 2 / (Math.sqrt(dx * dx + dy * dy) || 1), nx = -dy * l, ny = dx * l, x = p[k * 2], y = p[k * 2 + 1], c = colour[k];
+      if (k) {
+        const i = this.next();
+        this.corner(i, ax, ay, u, v0, paint); this.corner(i + STRIDE, x + nx, y + ny, u, v0, c);
+        this.corner(i + STRIDE * 2, x - nx, y - ny, u, v1, c); this.corner(i + STRIDE * 3, bx, by, u, v1, paint);
+      }
+      ax = x + nx; ay = y + ny; bx = x - nx; by = y - ny; paint = c;
+    }
+  }
   destroy() {
     this.mesh.shader?.destroy();
     this.mesh.destroy();

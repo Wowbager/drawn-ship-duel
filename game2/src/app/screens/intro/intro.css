@@ -11,7 +11,7 @@
 .screen-intro .keyboard { display: flex; gap: 5px; } .screen-intro kbd { display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 8px; border: 3px solid var(--line); color: var(--faint); font: inherit; }
 .screen-intro kbd.now { border-color: var(--hot); color: #fff; animation: lesson-press 1s steps(2) infinite; }
 .screen-intro .thumb { position: relative; width: 50px; height: 50px; border: 3px solid var(--edge); } .screen-intro .thumb i { position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; background: var(--hot); }
-.screen-intro .thumb.turn i { animation: lesson-turn 1.8s ease-in-out infinite alternate; } .screen-intro .thumb.push i { animation: lesson-push 1.4s ease-in-out infinite; }
+.screen-intro .thumb.turn i { animation: lesson-turn 1.8s ease-in-out infinite alternate; } .screen-intro .thumb.push i { animation: lesson-push 2.4s ease-in-out infinite; }
 .screen-intro .way-done { height: 8px; margin: 6px 6px 4px 0; background: #0a1216; } .screen-intro .way-done i { display: block; height: 100%; width: calc(var(--done, 0) * 100%); background: var(--hot); } .screen-intro .way-done[hidden] { display: none; }
 .screen-intro:is([data-lesson=empty], [data-lesson=refill]) .side:first-child .energy { position: relative; outline: 3px solid var(--hot); outline-offset: 5px; animation: lesson-look 1s steps(2) infinite; }
 .screen-intro:is([data-lesson=fire], [data-lesson=empty]) .fire:not([data-held]) { outline: 4px solid #fff; outline-offset: 4px; animation: lesson-press 1s steps(2) infinite; }
@@ -19,4 +19,4 @@
 @keyframes lesson-press { 50% { background: #a8542b; } }
 @keyframes lesson-look { 50% { outline-color: #0000; } }
 @keyframes lesson-turn { from { translate: 0 -14px; } to { translate: 0 14px; } }
-@keyframes lesson-push { from { translate: 0 0; } 60%, to { translate: 14px 0; } }
+@keyframes lesson-push { from { translate: 0 0; } 20%, to { translate: 14px 0; } }

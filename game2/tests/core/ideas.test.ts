@@ -53,7 +53,7 @@ test('what can be drawn follows what was found, down to the size of the box', ()
   const now = (u: Means | null) => SYMBOLS.filter((s) => s !== 'empty' && !drawable(s, u).no);
   assert.deepEqual(new Set(now(start)), new Set(['reactor', 'tank', 'armouredTank', 'armour', 'engine', 'cannon', 'aimingUnit']));
   assert.equal(now(null).length, SYMBOLS.length - 1);
-  assert.deepEqual(drawable('cannon', start), { symbol: 'cannon', w: 1, h: 1, most: 2, no: null });
+  assert.deepEqual(drawable('cannon', start), { symbol: 'cannon', w: 1, h: 1, most: 2, sizes: [[1, 1], [1, 2], [2, 1]], no: null });
   assert.match(drawable('laser', start).no!, /crystal/); assert.match(drawable('missile', start).no!, /isotopes/);
   // All lasers come together, down to the smallest.
   const more: Means = { ...start, found: ['metal', 'crystal'] }, laser = drawable('laser', more);

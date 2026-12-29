@@ -5,7 +5,7 @@
  */
 import { polyArea } from '../../core/geometry.ts';
 import type { Point, ShipDesign } from '../../core/ship/design.ts';
-import { exhaustsOf, type Exhaust } from './exhausts.ts';
+import { exhaustsOf, seepsOf, type Exhaust } from './exhausts.ts';
 import { guidesOf, type Guides } from './guides.ts';
 import { heatOf } from './heat.ts';
 import { bridgeOf, machinesOf, type Bridge, type Machine } from './machines.ts';
@@ -29,7 +29,7 @@ export type HullPlan = {
   hull: Outline; pillow: Float32Array;
   /** What is mounted on the hull, and the edge of everything together. */
   mounts: Mount[]; outer: Float32Array;
-  bridge: Bridge | null; machines: Machine[]; exhausts: Exhaust[];
+  bridge: Bridge | null; machines: Machine[]; exhausts: Exhaust[]; /** Faint exhaust of covered engines, of which the hull shows nothing. */ seeps: Exhaust[];
   /** What modifiers follow. */
   guides: Guides;
 };
@@ -82,7 +82,7 @@ function edgeWith(hull: Outline, mounts: Mount[], by: number): Float32Array {
 }
 export function planHull(design: ShipDesign): HullPlan {
   const by = enlargement(design), margin = Math.max(MARGIN, SHIELD * by), large: ShipDesign = { ...design, hull: design.hull.map((o) => o.map(([x, y]): Point => [x * by, y * by])), blocks: design.blocks.map((b) => ({ ...b, x: b.x * by, y: b.y * by, w: b.w * by, h: b.h * by })) };
-  const frame = boundsOf(large), { hull, sides, outliers } = outlineOf(large, gridFor(frame, SCALE, margin), design, by), bounds = outliers.length ? boundsIn(hull, frame) : frame;
+  const frame = boundsOf(large), { hull, drawn, sides, outliers } = outlineOf(large, gridFor(frame, SCALE, margin), design, by), bounds = outliers.length ? boundsIn(hull, frame) : frame;
   let cells = 0, deepest = 0;
   for (const e of hull.edge) if (e > 0) { cells += 1 / SCALE / SCALE; if (e > deepest) deepest = e; }
   const roll = deepest * 0.62, bulge = new Float32Array(hull.edge.length);
@@ -92,11 +92,12 @@ export function planHull(design: ShipDesign): HullPlan {
   const { zone, area } = zonesOf(plates.length, plateAt, hull, heat, cells), { zoneAt, room } = zonePixels(hull, plateAt, zone), bridge = bridgeOf(bounds, hull, deepest, by);
   const areaOf = (k: number) => zone.reduce((n, z, p) => n + (z === k ? area[p] : 0), 0);
   const mounts = mountsOf(design.blocks, outliers, sides, hull, bounds.mid, by), outer = edgeWith(hull, mounts, by);
-  const exhausts = exhaustsOf(design, bounds.mid / by, outliers).map((e) => onHull({ ...e, x: e.x * by, y: e.y * by, width: e.width * by }, { ...hull, edge: outer }, by));
-  const guides = guidesOf({ design, by, bounds, hull, mounts, exhausts, plates: plates.length, plateAt, plateArea: area });
-  return { by, margin, bounds, frame, hull, mounts, outer, pillow, cells, deepest, plates, zone, area, bridge, machines: machinesOf(bounds, hull, zoneAt, room, heat, areaOf, bridge), exhausts, guides };
+  const open = exhaustsOf(design, bounds.mid / by, outliers), placed = (e: Exhaust) => onHull({ ...e, x: e.x * by, y: e.y * by, width: e.width * by }, { ...hull, edge: outer }, by);
+  const exhausts = open.map(placed), seeps = seepsOf(design, open).map(placed);
+  const guides = guidesOf({ design, by, bounds, hull, drawn, mounts, exhausts, plates: plates.length, plateAt, plateArea: area });
+  return { by, margin, bounds, frame, hull, mounts, outer, pillow, cells, deepest, plates, zone, area, bridge, machines: machinesOf(bounds, hull, zoneAt, room, heat, areaOf, bridge), exhausts, seeps, guides };
 }
-/** The outline with everything mounted on it, and the engines, in squares of the drawing. */
-export function onPaper({ by, hull, outer, exhausts }: HullPlan): { hull: Outline; exhausts: Exhaust[] } {
-  return { hull: { ...hull, scale: hull.scale * by, x: hull.x / by, y: hull.y / by, edge: outer.map((e) => e / by) }, exhausts: exhausts.map((e) => ({ ...e, x: e.x / by, y: e.y / by, width: e.width / by })) };
+/** The outline with everything mounted on it, and all exhausts, in squares of the drawing. */
+export function onPaper({ by, hull, outer, exhausts, seeps }: HullPlan): { hull: Outline; exhausts: Exhaust[] } {
+  return { hull: { ...hull, scale: hull.scale * by, x: hull.x / by, y: hull.y / by, edge: outer.map((e) => e / by) }, exhausts: [...exhausts, ...seeps].map((e) => ({ ...e, x: e.x / by, y: e.y / by, width: e.width / by })) };
 }

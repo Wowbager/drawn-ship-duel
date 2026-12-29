@@ -12,7 +12,7 @@ const SENT: Record<Delivery, string> = {
   sending: 'Sending it to your computer…', done: 'It is on your computer now. Go on there.',
   waiting: 'Your computer doesn’t answer right now. The ship is safe on this phone and is sent as soon as it can be.',
   expired: 'The code on your computer has run out. The ship is safe on this phone. Scan the new code, and it is sent.',
-  unlinked: 'The ship is safe on this phone. To send it, open the game on your computer, choose “New ship from a drawing” and “Use my phone as the camera”, then scan the code.',
+  unlinked: 'The ship is safe on this phone. To send it, open the game on your computer, choose “Draw a ship” and “Use my phone as the camera”, then scan the code.',
   refused: 'Your computer could not take this ship. Please scan the drawing again.',
 };
 export function sentView(flow: Flow, f: Finished): View {

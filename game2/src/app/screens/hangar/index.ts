@@ -28,10 +28,13 @@ export const create: ScreenOf<'hangar'> = (game) => {
     }
     const toCampaign = (s: SavedShip) => { store.copyShip(s.id, 'campaign'); app.toast(`${s.design.name} is a plan in the campaign now. ${classOf(s.design) ? 'Build it there to fly it.' : 'It is too large to be built there. Make it smaller first.'}`, { label: 'Show it', run: () => app.go({ screen: 'shipyard' }) }); };
     const free = button('Take a ship', () => void take(), '', { 'aria-haspopup': 'dialog' });
+    const draw = button('Draw a ship', () => app.go({ screen: 'draw', place: 'quick' }));
     return {
-      title: 'Hangar', first: free, note: (s) => (wrong(s.design) ? 'Not finished' : className(s.design)), flies: (s) => !wrong(s.design), kind: (s) => `${className(s.design)}, ${classPoints(s.design)} points`,
-      empty: 'You have no ship of your own yet. Take one to start with, or draw one. Everything here is free.',
-      ways: [button('New ship from a drawing', () => app.go({ screen: 'draw', place: 'quick' })), free, file.el],
+      title: 'Hangar', first: app.server ? draw : free,
+      start: { fresh: store.ships('quick').length < 2 && !store.recall('battle.count'), build: () => null, draw: () => app.go({ screen: 'draw', place: 'quick' }), take: () => void take(), ready: 'Take a ready-made ship' },
+      note: (s) => (wrong(s.design) ? 'Not finished' : className(s.design)), flies: (s) => !wrong(s.design), kind: (s) => `${className(s.design)}, ${classPoints(s.design)} points`,
+      empty: app.server ? 'You have no ship of your own yet. Draw one, that is the best way to play. Or take a ready-made one. Everything here is free.' : 'You have no ship of your own yet. Take one to start with. Everything here is free.',
+      ways: [draw, free, file.el],
       about(s) { const why = wrong(s.design); return [why && h('p', { class: 'note error', id: 'why-not' }, `It can’t fly yet. ${why}`), h('div', { class: 'deeds' }, button('More', () => void moreFor(app, s, [{ label: 'Copy to the campaign', run: toCampaign }], choose), '', { 'data-k': 'more', 'aria-haspopup': 'dialog' }), button('Delete', () => removeShip(app, s, choose), '', { 'data-k': 'scrap' }))]; },
       deeds: (s) => { const why = wrong(s.design); return [button('Change this ship', () => edit(s), why ? 'main' : '', { 'data-k': 'edit' }), button('Use in a battle', () => app.go({ screen: 'quick', ship: s.id }), why ? '' : 'main', { 'data-k': 'fly', disabled: !!why, 'aria-describedby': why ? 'why-not' : undefined })]; },
     };

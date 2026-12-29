@@ -1,5 +1,6 @@
 /** Step 1: show the page. With the camera of this device where there is one, or a picture from it, or the phone. */
 import { button } from '../../pieces.ts';
+import { privacyButton } from '../../privacy.ts';
 import type { Place } from '../../store/types.ts';
 import { h } from '../../ui.ts';
 import { Camera } from './camera.ts';
@@ -85,7 +86,7 @@ export function photoView(flow: Flow, o: { work?: Work; /** Open the camera at o
       !!o.resume && h('div', { class: 'note' }, h('p', null, 'Your last drawing isn’t finished.'), button('Go on with it', o.resume)),
       h('div', { class: 'ways' }, choose, !work && !flow.phone && !flow.scanner && button('Use my phone as the camera', () => flow.phoneCode())),
       !work && !flow.scanner && [flow.asks && h('div', null, h('p', { class: 'soft' }, 'The ship is for'), purpose), kit],
-      !work && h('p', { class: 'soft' }, flow.server?.keeps ? 'The server keeps your photo and your corrections, so that mistakes in reading can be found and repaired.' : 'The photo is only used to read your ship. It is deleted within an hour.'),
+      !work && h('p', { class: 'soft' }, flow.server?.keeps ? 'The server keeps your photo and your corrections, so that mistakes in reading can be found and repaired.' : 'The photo is only used to read your ship. It is deleted within an hour.', ' ', privacyButton(flow.server)),
       !work && flow.scanner && h('p', { class: 'soft' }, 'The ship goes to your computer when it is done.'),
     ],
     acts: [main], ...(work && { up: { label: 'Check', go: () => void flow.check(work) } }),

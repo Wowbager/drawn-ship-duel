@@ -4,7 +4,7 @@ import { DesignError } from '../../../core/ship/design.ts';
 import { evenSides } from '../../../core/ship/even.ts';
 import type { Up } from '../../frame.ts';
 import type { Place } from '../../store/types.ts';
-import type { Screen, ServerInfo } from '../../types.ts';
+import type { Screen, ServerInfo, Sight } from '../../types.ts';
 import { dialog, usesTouch } from '../../ui.ts';
 import { ApiError, hullAround, isGone, pagePicture, readCloseup, readPhoto, readSquares, sendResult, turnPage } from './api.ts';
 import { checkView } from './check.ts';
@@ -14,12 +14,13 @@ import { sendWaiting, Waiting } from './handoff.ts';
 import type { Host } from './host.ts';
 import { keepList, takeOver } from './chosen.ts';
 import { helpView } from './help.ts';
+import { paperOf, per, sizeAfter } from './paper-kind.ts';
 import { LEARNED, lessonDone } from './steps.ts';
 import { phoneView } from './phone.ts';
 import { photoView } from './photo.ts';
 import { cutOut, fromText, shrink } from './photos.ts';
 import { readingView } from './reading.ts';
-import type { View } from './types.ts';
+import type { Scan, View } from './types.ts';
 import { blocksOf, carryOver, corrected, finish, freeName, openParcel, reopenWork, startWork, type Work } from './work.ts';
 
 /** The server forgets a scan after an hour. */
@@ -34,14 +35,17 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
   let step = new AbortController();
   let view: View | null = null, waiting: Waiting | null = null;
   /** The straightened page on show, by the version it belongs to. */
+  /** The photo or page this is about right now. One that couldn't be read says most. */
+  let shown: Blob | null = null;
   let page: { version: string; blob: Blob; img: HTMLImageElement } | null = null;
   const names = () => app.store.ships(place).map((s) => s.design.name);
   const words = (e: unknown) => (e instanceof ApiError || e instanceof DesignError ? e.message : 'Something went wrong. Please try again.');
 
   async function load(w: Work) {
-    if (page?.version === w.version) return page;
+    if (page?.version === w.version) { shown = page.blob; return page; }
     const blob = await pagePicture(w, { stop: gone.signal, lost: flow.lost }), img = new Image(), url = URL.createObjectURL(blob);
     try { img.src = url; await img.decode(); } finally { URL.revokeObjectURL(url); }
+    shown = blob;
     return (page = { version: w.version, blob, img });
   }
   /** Does something slow behind a view that says so. `stop` ends when the player has gone on to something else. */
@@ -98,10 +102,11 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     },
 
     async read(photo, closeup) {
+      shown = photo;
       const { stop, fail, found } = busy(photo, closeup ? 'Adding the close-up.' : 'Reading your drawing.', () => void (closeup ? flow.check(closeup) : flow.start()), closeup ? 'Check' : undefined);
       try {
         const small = await shrink(photo), how = { stop, lost: flow.lost };
-        const scan = closeup ? await readCloseup(closeup, small, how) : await readPhoto(small, how), w = closeup ? carryOver(closeup, startWork(scan), scan.shift) : startWork(scan);
+        const scan = closeup ? await readCloseup(closeup, small, how) : await sized(await readPhoto(small, how), how), w = closeup ? carryOver(closeup, startWork(scan), scan.shift) : startWork(scan);
         if (stop.aborted) return;
         const p = await load(w);
         if (stop.aborted) return;
@@ -143,6 +148,12 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
 
   const box = frame({ title: host.title, ...host.tools(flow) }, () => host.out(flow));
 
+  /** What the player said about their paper settles the size of the squares where the drawing alone doesn't. */
+  async function sized(scan: Scan, how: Parameters<typeof readPhoto>[1]): Promise<Scan> {
+    const paper = paperOf(app.store), what = sizeAfter(paper, scan);
+    if (what === 'reread') try { return await readSquares(scan, per(paper), how); } catch (e) { if (how.stop?.aborted) throw e; return scan; }
+    return { ...scan, maybe: what === 'ask' };
+  }
   /** Reads the same page again: turned, or with squares of another size. */
   async function again(w: Work, how: 'turn' | 1 | 2) {
     const turning = how === 'turn';
@@ -203,6 +214,13 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     return { title: 'The server is busy', body: `Your drawing is safe here. The server could not follow the outline you drew just now.${instead}`, again: true };
   }
 
+  function sight(): Sight {
+    const kept = app.store.recall<Kept | null>('draw:work'), scan = (view?.step === 'Ship' && made?.picture) || shown;
+    // The id and the version open the page on the server, so they stay here.
+    const { id: _, version: __, ...work } = kept?.work ?? { id: '', version: '' };
+    return { ...(scan && { scan }), state: { step: view?.aside ? 'Help' : view?.step, place, ...(kept && { work }) }, names: made ? [made.design.name] : [] };
+  }
+
   if (host.help) flow.help();
   else if (!host.scanner || !server) flow.start();
   else {
@@ -212,5 +230,5 @@ export function drawing(app: Flow['app'], server: ServerInfo | null, host: Host)
     const kept = app.store.recall<Kept | null>('draw:work'), on = kept?.to === host.to ? unfinished() : null;
     if (on) { flow.start(); on(); } else if (host.given?.open) flow.help(host.given.open); else if (flow.phone) flow.camera(); else flow.start();
   }
-  return { el: box.el, title: host.scanner ? 'Scan a drawing' : 'Draw a ship', leave: () => { gone.abort(); view?.leave?.(); } };
+  return { el: box.el, title: host.scanner ? 'Scan a drawing' : 'Draw a ship', leave: () => { gone.abort(); view?.leave?.(); }, report: sight };
 }

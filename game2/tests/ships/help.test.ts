@@ -6,7 +6,8 @@ import { newProgress } from '../../src/core/campaign/progress.ts';
 import { READY_SHIPS } from '../../src/core/content/index.ts';
 import { stock } from '../../src/core/economy/materials.ts';
 import { build, locked, type Means } from '../../src/core/economy/yard.ts';
-import { classOf } from '../../src/core/ship/classes.ts';
+import { COPY_SHIP, FIRST_SHIPS } from '../../src/core/content/first-ships.ts';
+import { classOf, classPoints } from '../../src/core/ship/classes.ts';
 import type { ShipDesign } from '../../src/core/ship/design.ts';
 import { findFold } from '../../src/core/ship/mirror.ts';
 import { shipStats } from '../../src/core/ship/stats.ts';
@@ -20,7 +21,7 @@ const { tipFor, goodOn } = await import(`${APP}screens/editor/tips.ts`) as typeo
 const { adviceFor, bringsMost } = await import(`${APP}campaign/next.ts`) as typeof import('../../src/app/campaign/next.ts');
 const { drawables, meansFor, readLink, writeLink } = await import(`${APP}screens/draw/means.ts`) as typeof import('../../src/app/screens/draw/means.ts');
 const { advice, chosen, keepList, takeOver } = await import(`${APP}screens/draw/chosen.ts`) as typeof import('../../src/app/screens/draw/chosen.ts');
-const { STEPS, lookAt } = await import(`${APP}screens/draw/steps.ts`) as typeof import('../../src/app/screens/draw/steps.ts');
+const { STEPS, lookAt, pointsAt } = await import(`${APP}screens/draw/steps.ts`) as typeof import('../../src/app/screens/draw/steps.ts');
 
 const ready = (id: string) => READY_SHIPS.find((s) => s.id === id)!.design;
 const start: Means = { bank: stock({ metal: 110 }), found: ['metal'], classes: ['scout'] };
@@ -121,4 +122,21 @@ test('the lesson shows each kind of box once, and never one that comes later', (
 });
 test('the boxes on a scanned page keep their own looks: no other style names a bare .mark', () => {
   for (const f of ['ships/ships.css', 'ships/hangar.css']) assert.doesNotMatch(readFileSync(new URL(`${APP}${f}`, import.meta.url), 'utf8'), /\.mark\b/);
+});
+
+test('sizes are given in squares of the player’s own paper, and the paper settles what the scanner can’t tell', async () => {
+  const { keepPaper, paperOf, perSquare, sizeAfter } = await import(`${APP}screens/draw/paper-kind.ts`) as typeof import('../../src/app/screens/draw/paper-kind.ts');
+  const { shapes } = await import(`${APP}screens/draw/parts.ts`) as typeof import('../../src/app/screens/draw/parts.ts');
+  const store = await Keeper.open(null), of = (m: Means | null, s: string) => { const d = drawables(m), l = [...d.now.flatMap(([, x]) => x), ...d.later]; return l.find((x) => x.symbol === s)!; }, plain = (t: string) => t.replaceAll('\u00a0', ' ');
+  assert.equal(paperOf(store), null); assert.equal(perSquare(store), 1);
+  takeOver(store, readLink(writeLink({ to: 'x', means: start, paper: 'small' }))); assert.equal(paperOf(store), 'small'); assert.equal(perSquare(store), 2);
+  keepPaper(store, 'large'); assert.equal(perSquare(store), 1);
+  assert.equal(plain(shapes(of(start, 'cannon'), 1)), '1 × 1, 1 × 2 or 2 × 1'); assert.equal(plain(shapes(of(start, 'cannon'), 2)), '2 × 2, 2 × 4 or 4 × 2'); assert.equal(plain(shapes(of(start, 'armour'), 2)), '2 × 2');
+  assert.equal(plain(shapes(of(null, 'reactor'), 1)), '1 × 1 and larger, up to 9 squares');
+  assert.equal(sizeAfter(null, { scale: 2, maybe: true }), 'ask'); assert.equal(sizeAfter(null, { scale: 1 }), 'fine');
+  assert.equal(sizeAfter('small', { scale: 2, maybe: true }), 'fine'); assert.equal(sizeAfter('small', { scale: 1, maybe: true }), 'reread'); assert.equal(sizeAfter('small', { scale: 1 }), 'ask'); assert.equal(sizeAfter('large', { maybe: true }), 'fine');
+});
+test('the numbers of the lesson make the ships it shows, and fit a scout', () => {
+  for (const s of STEPS.filter((x) => x.symbol)) for (const d of [COPY_SHIP, ...FIRST_SHIPS]) assert.equal(d.blocks.filter((b) => b.symbol === s.symbol && b.w === 1 && b.h === s.h).length, s.n, `${d.name}: ${s.symbol}`);
+  assert.equal(pointsAt(STEPS.length - 1), classPoints(COPY_SHIP)); assert.ok(pointsAt(STEPS.length - 1) <= 28);
 });

@@ -23,6 +23,8 @@ export class Effects {
   on(e: BattleEvent, stage: Stage) { for (const f of this.all) f.on?.(e, stage); }
   step(stage: Stage) { for (const f of this.all) f.step?.(stage); }
   draw(stage: Stage, dt: number) { for (const f of this.all) f.draw(stage, dt); }
+  /** See `Effect.warm`. */
+  warm() { const away = this.all.map((f) => f.warm?.()); return () => { for (const f of away) f?.(); }; }
   clear() { for (const f of this.all) f.clear(); }
   destroy() { for (const f of this.all) { f.clear(); f.destroy?.(); } }
 }

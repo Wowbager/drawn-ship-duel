@@ -24,8 +24,10 @@
 .fight .keys { position: absolute; z-index: 1; left: 50%; top: calc(var(--safe-top) + 14px); translate: -50%; }
 .fight .tip { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 22px); translate: -50%; width: max-content; max-width: min(620px, calc(100% - 380px)); padding: 7px 14px; background: var(--win-glass); border: 3px solid; border-color: var(--bevel); text-align: center; text-wrap: balance; pointer-events: none; transition: opacity .4s; }
 .fight .tip[data-gone], .fight .stick:not([hidden]) ~ .tip[data-how] { opacity: 0; }
-.fight .stick { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; border: 3px solid #54717cb0; background: #0a121660; pointer-events: none; display: grid; place-items: center; }
-.fight .stick i { width: 42px; height: 42px; background: #a9c4c9b0; }
+.fight .stick { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; border: 3px solid #54717cb0; background: #0a121660; pointer-events: none; display: grid; place-items: center; }
+.fight .stick i { width: 30px; height: 30px; background: #a9c4c9b0; }
+/* The engines are on. */
+.fight .stick[data-push] i { background: var(--hot); }
 .fight .fire { display: none; position: absolute; right: calc(var(--safe-right) + 20px); bottom: calc(var(--safe-bottom) + 22px); width: 128px; height: 104px; font-size: 1.7em; touch-action: none; }
 .fight .fire[data-held] { background: #d0653b; border-color: var(--press-dark) var(--press-light) var(--press-light) var(--press-dark); }
 .fight[data-fire-left] .fire { right: auto; left: calc(var(--safe-left) + 20px); }
@@ -51,4 +53,5 @@
 .dialog .help { display: grid; gap: 10px; }
 .dialog.result h2 { font-size: 1.9em; padding-block: 6px; }
 .dialog.result .dialog-body { font-size: 1.05em; }
-@media (max-height: 480px) { .dialog.paused .dialog-choices { grid-template-columns: 1fr 1fr; } }
+.dialog.paused .also { display: grid; justify-items: center; gap: 10px; }
+@media (max-height: 480px) { .dialog.paused .dialog-choices { grid-template-columns: 1fr 1fr; margin-top: 8px; } .dialog.paused .also { display: flex; } .dialog.paused .also .button { flex: none; } .dialog.paused :is(.dialog-body, .help) { gap: 4px; } }

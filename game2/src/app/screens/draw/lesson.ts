@@ -24,7 +24,7 @@ export function rulesView(flow: Flow): Pick<View, 'picture' | 'title' | 'words'>
       h('ol', { class: 'rules' },
         rule(box('cannon', [1, 2]), 'The nose points up', 'Weapons fire up the page.'),
         rule(box('tank', [2, 2]), 'One symbol in each box', 'Follow the printed lines. Bigger boxes make stronger parts.'),
-        rule(box('reactor', [2, 2]), 'Small squares?', 'Let 2 × 2 printed squares be one, for the whole ship. The game sees it.'),
+        rule(box('reactor', [2, 2]), 'Normal squared paper', 'Its squares are small, so 2 × 2 of them make one square of the ship. Do it for the whole ship, and count in twos between boxes too.'),
         rule(box('cannon', [2, 3], 'right'), 'Side guns', 'A small notch makes a weapon fire to that side. The ship needs an aiming unit for it.'),
         rule(box('empty', [2, 2]), 'Empty space', 'A box without a symbol is plain hull. You can add fields later in the shipyard.')),
       ...rooms(flow),
@@ -32,7 +32,7 @@ export function rulesView(flow: Flow): Pick<View, 'picture' | 'title' | 'words'>
   };
 }
 
-const learn = (flow: Flow) => h('div', { class: 'ways' }, button('How to draw a ship', () => flow.help()), button('What you can draw', () => flow.help('parts')), button('Print squared paper', () => printSheet(keyFor(flow))));
+const learn = (flow: Flow) => h('div', { class: 'ways' }, button('How to draw a ship', () => flow.help()), button('What you can draw', () => flow.help('parts')), button('Print squared paper', () => void printSheet(keyFor(flow))));
 /** The scanner page when the computer has gone. Drawing works without it. */
 export const noComputerView = (flow: Flow): View => ({
   step: 'Photo', title: 'A drawn ship', picture: example(),

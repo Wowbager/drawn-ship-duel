@@ -13,21 +13,27 @@
   .where { margin-top: 16px; color: var(--text); text-shadow: 0 0 6px #000; overflow-wrap: anywhere; }
   .where b { color: var(--hot); font-weight: inherit; }
 
+  /* On phones the buttons keep to the left too, and the ships fly in what is free on the right (index.ts). */
   @media (max-width: 760px) {
     overflow: auto;
-    .front { align-self: start; margin: 0 auto; padding-top: calc(var(--safe-top) + 28px); }
+    .front { align-self: start; width: 62%; margin: 0; padding: calc(var(--safe-top) + 28px) 0 calc(var(--safe-bottom) + 20px) calc(var(--safe-left) + 14px); }
+    h1 { white-space: nowrap; }
     nav { width: 100%; }
-    .big { min-height: 72px; }
-    .more { gap: 8px; }
-    .more .button { padding-inline: 8px; }
+    .big { min-height: 72px; padding-inline: 14px; font-size: 1.45em; }
+    .big small { font-size: .66em; }
+    .more, .more:has(> :nth-child(4)) { display: flex; flex-wrap: wrap; gap: 8px; }
+    .more .button { flex: 1 1 auto; padding-inline: 8px; }
   }
-  /* A phone held sideways: the menu beside the name. */
+  /* A phone held sideways. */
   @media (max-height: 480px) {
     overflow: auto;
-    .front { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 28px; width: 76%; margin: 0; }
-    nav { width: 100%; margin: 0; }
-    .big { min-height: 58px; font-size: 1.35em; }
-    .more, .more:has(> :nth-child(4)) { grid-template-columns: repeat(4, auto); margin-top: 0; } .more .button { padding-inline: 10px; white-space: nowrap; font-size: .9em; }
-    .note, .where { grid-column: 1 / -1; margin-top: 4px; }
+    .front { align-self: safe center; width: 50%; margin: 0; padding: calc(var(--safe-top) + 8px) 0 calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 16px); }
+    h1 { font-size: 44px; white-space: nowrap; } h1 br { display: none; }
+    nav { gap: 6px; width: 100%; margin-top: 8px; }
+    .big { min-height: 52px; padding: 3px 14px; font-size: 1.25em; gap: 0; }
+    .big small { font-size: .72em; }
+    .more, .more:has(> :nth-child(4)) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0; }
+    .more .button { flex: 1 1 auto; padding-inline: 6px; white-space: nowrap; font-size: .85em; }
+    .note, .where { margin-top: 6px; }
   }
 }

@@ -2,7 +2,7 @@
 import type { Exhaust } from './exhausts.ts';
 import type { Track } from './guides.ts';
 import { FAMILIES } from './heat.ts';
-import { bud, chip, grow } from './limbs.ts';
+import { bud, grow, notch } from './limbs.ts';
 import type { Look } from './looks.ts';
 import { MARKS, shine, WHOLE, type Wild } from './marks.ts';
 import { paintMounts } from './mount-paint.ts';
@@ -11,6 +11,7 @@ import { dropCrumbs, gridFor, type Outline } from './outline.ts';
 import { plateMap } from './plates.ts';
 import { RIM, zonePixels, type HullPlan } from './plan.ts';
 import { fraction, hash, metalWear, pixelAt, resample, smooth, wearAt, type Grid } from './raster.ts';
+import type { OnTile } from './tiles.ts';
 import { bridgeOn, lightOn, machineOn, mix, shadesFrom, SURFACES, type RGB, type Ship } from './surfaces.ts';
 
 /** How strong its engines are, 0 to 3. */
@@ -31,6 +32,9 @@ function guideOf(plan: HullPlan, mod: Look['mods'][number] | undefined, g: Grid)
   }
 }
 
+/** Lamps in the middle of each cooling plate at the edge, so that none is cut to a splinter. */
+const onPlate = ({ tile, gap, dx, dy }: OnTile, { bounds: b }: HullPlan) => tile.outer && gap > 0.2 && tile.y < b.top + 0.6 * b.h && Math.abs(tile.x - b.mid) > 0.2 * b.w && Math.abs(dx * tile.along[0] + dy * tile.along[1]) < 0.3;
+
 export type HullPixels = Grid & { data: Uint8ClampedArray<ArrayBuffer> };
 export function paintHull(plan: HullPlan, look: Look, scale: number): HullPixels {
   const { bounds, deepest, bridge, machines } = plan, grid = gridFor(plan.frame, scale, plan.margin), hull: Outline = { ...grid, edge: resample(plan.hull.edge, plan.hull, grid) }, { W, H, edge } = hull, N = W * H;
@@ -40,13 +44,15 @@ export function paintHull(plan: HullPlan, look: Look, scale: number): HullPixels
   const body = (e: number) => 0.62 * deepest * Math.sqrt(1 - (1 - Math.min(1, e / (deepest * 0.95))) ** 2);
   // Grown and cut hulls leave the drawn line a little.
   if (alive) grow(hull, plan, limb);
-  else if (whole) chip(hull, bounds.mid);
+  else if (whole) notch(hull, plan.guides.tiles());
   else if (grown > 1) { bud(hull, bounds.mid); /* Pixels just outside the line are still painted a little. */ const faint = edge.map((e) => -e - 0.5 / scale); dropCrumbs(faint, W, H, scale); for (let i = 0; i < N; i++) if (faint[i] === 1) edge[i] = -1; }
+  const power = powerOf(look), points = power ? plan.guides.pointed(power) : null, blades = points && [points.past, points.off, points.wide].map((m) => resample(m, plan.hull, grid));
+  if (points) edge.set(resample(points.edge, plan.hull, grid));
   const { plate, zoneAt, room } = zonePixels(hull, plateMap(plan.plates, bounds, scale), plan.zone), shades = shadesFrom(look.metal);
   const ship: Ship = { shades, top: bounds.top, h: bounds.h, big: plan.cells > 250 }, chances = plan.plates.map((_, p) => hash(p + 1, 3, 7));
   const pillow = resample(plan.pillow, plan.hull, grid), height = new Float32Array(N), colour = new Float32Array(N * 3), glow = new Float32Array(N * 3), solid = new Float32Array(N).fill(1), gloss = new Float32Array(N).fill(1), { wear, scratch } = metalWear();
-  const guide = guideOf(plan, strong[0], grid);
-  const s: Wild = { x: 0, y: 0, side: 0, room: 0, raised: 0, chance: 0, seam: false, z: 0, tone: 1, dark: 0, wear: 0, colour: shades.deck, limb: -1, e: 0, t: 0, across: 0, deep: 0, off: 99, run: 0, size: 0, inner: 0, end: 99, rank: 0, glow: [0, 0, 0], solid: 1, gloss: 1 };
+  const guide = guideOf(plan, strong[0], grid), tiles = strong[0]?.id === 'reload' && strong[0].level ? plan.guides.tiles() : null;
+  const s: Wild = { x: 0, y: 0, side: 0, room: 0, raised: 0, chance: 0, seam: false, z: 0, tone: 1, dark: 0, wear: 0, colour: shades.deck, limb: -1, e: 0, t: 0, across: 0, deep: 0, off: 99, run: 0, size: 0, inner: 0, end: 99, rank: 0, glow: [0, 0, 0], solid: 1, gloss: 1, flat: 0, on: null, past: -9, ridge: 9, half: 0 };
   for (let py = 1; py < H - 1; py++) {
     s.y = py / scale + hull.y; s.t = (s.y - bounds.top) / bounds.h;
     const near = machines.filter((m) => Math.abs(m.y - s.y) < m.r * 1.12), withBridge = bridge && Math.abs(bridge.y - s.y) < bridge.long * 1.2;
@@ -56,6 +62,8 @@ export function paintHull(plan: HullPlan, look: Look, scale: number): HullPixels
       s.x = px / scale + hull.x; s.side = Math.abs(px - W / 2) / scale; s.across = s.side / (bounds.w / 2); s.room = room[i]; s.deep = e / deepest; s.glow[0] = s.glow[1] = s.glow[2] = 0; s.solid = 1; s.gloss = 1; s.limb = alive ? limb[i] : -1; s.chance = chances[plate[i]];
       if (guide.track) { s.off = guide.track.off[i]; s.run = guide.track.run[i]; s.size = guide.track.size[i]; s.inner = guide.track.inner[i]; }
       if (guide.end) s.end = guide.end[i];
+      if (tiles) s.on = tiles.at(s.x, s.y);
+      s.flat = pillow[i]; if (blades) { s.past = blades[0][i]; s.ridge = blades[1][i]; s.half = blades[2][i]; }
       s.rank = guide.plates ? guide.plates.order[plate[i]] : guide.map ? guide.map[i] : 0; if (guide.plates) s.size = guide.plates.bare[plate[i]];
       s.z = pillow[i] + 0.34 * smooth(0.66, 0.86, e); s.tone = 0.84 + 0.34 * smooth(0, 1, s.deep); s.dark = 0; s.wear = 0.42; s.colour = shades.deck;
       if (whole) { s.z = alive ? body(e) : pillow[i] * 1.5; WHOLE[whole]!(s, plan); }
@@ -71,7 +79,7 @@ export function paintHull(plan: HullPlan, look: Look, scale: number): HullPixels
       if (!whole) for (let m = 0; m < near.length; m++) { const d = s.dark, z = s.z; machineOn(s, near[m], pillow[i], shades); if (s.z !== z || s.dark !== d) { s.solid = 1; s.gloss = 1; s.wear = 0.42; s.glow[0] = s.glow[1] = s.glow[2] = 0; } }
       if (withBridge) { const z = s.z; bridgeOn(s, bridge, alive ? body(e) + 0.3 : pillow[i] * (whole ? 1.5 : 1), alive ? FLESH : shades); if (s.z !== z) { s.solid = 1; s.gloss = 2; s.glow[0] = s.glow[1] = s.glow[2] = 0; if (s.colour[0] < 40) shine(s, lamp, 0.2); } }
       // Whose ship it is: the same lamps in the same places on every hull.
-      const off = Math.abs(s.t - 0.74 + s.across * 0.16) * bounds.h, along = s.across > 0.42 && s.across < 0.92 && e > 0.3, spot = Math.hypot(off, (fraction(s.side * 0.85) - 0.5) / 0.85), strip = along && (alive ? spot < 0.26 : off < 0.12 && fraction(s.side * 0.42) > 0.08), tip = !alive && grown < 2 && s.t < 0.6 && s.across > 0.4 && e > 0.3 && e < 0.52 && fraction(s.y * 0.55) < 0.3;
+      const off = Math.abs(s.t - 0.74 + s.across * 0.16) * bounds.h, along = s.across > 0.42 && s.across < 0.92 && e > 0.3, spot = Math.hypot(off, (fraction(s.side * 0.85) - 0.5) / 0.85), strip = along && (alive ? spot < 0.26 : off < 0.12 && fraction(s.side * 0.42) > 0.08), tip = !alive && grown < 2 && s.past < 0 && e > 0.3 && e < 0.52 && (whole && s.on ? onPlate(s.on, plan) : s.t < 0.6 && s.across > 0.4 && fraction(s.y * 0.55) < 0.3);
       if (alive && along && !strip && spot < 0.46) { s.dark = 0; s.colour = mix(s.colour, [40, 40, 44], 0.7 * smooth(0.46, 0.24, spot)); shine(s, lamp, 0.35 * smooth(0.46, 0.2, spot)); }
       if (!alive && along && off < 0.3) { s.colour = [26, 26, 30]; s.solid = 1; s.dark = 0; s.tone = 1; s.gloss = 0.4; s.glow[0] = s.glow[1] = s.glow[2] = 0; if (!strip) shine(s, lamp, 0.42 * (1 - off / 0.3)); }
       if (strip || tip) { s.colour = mix(lamp, [20, 20, 26], 0.45); s.solid = 1; s.dark = 0; s.wear = 0; s.glow[0] = s.glow[1] = s.glow[2] = 0; shine(s, lamp, 0.95); if (strip) shine(s, [255, 255, 255], 0.35 * (1 - Math.min(1, (alive ? spot * 0.6 : off) / 0.12))); }
@@ -82,7 +90,6 @@ export function paintHull(plan: HullPlan, look: Look, scale: number): HullPixels
     }
   }
   const data = new Uint8ClampedArray(N * 4);
-  const power = powerOf(look);
   paintMounts(data, hull, piecesOf(plan.mounts, look.metal, plan.by, strong.find((m) => m.level > 0)), bounds.mid, plan.by, lamp, power);
   for (const e of plan.exhausts) if (!e.way && !e.mounted) nozzle(data, hull, e, alive ? [62, 62, 48] : [40, 42, 48], power, alive);
   for (let py = 1; py < H - 1; py++) for (let i = py * W + 1, end = i + W - 2; i < end; i++) {

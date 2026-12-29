@@ -5,6 +5,8 @@ import { STEP, type BattleState } from '../core/battle/types.ts';
 import type { BattleView, CreateBattleView } from './types.ts';
 import { Camera, type Insets } from './battle/camera.ts';
 import { drawMarks } from './battle/marks.ts';
+import { drawingPixels } from './battle/drawing.ts';
+import { sharpness } from './battle/sharpness.ts';
 import { ShipLook } from './battle/ship.ts';
 import { Space } from './battle/space.ts';
 import { Effects } from './effects/index.ts';
@@ -12,13 +14,13 @@ import { Sparks } from './effects/sparks.ts';
 import type { Stage } from './effects/stage.ts';
 import { makeAtlas } from './gpu/atlas.ts';
 import { Painter } from './gpu/painter.ts';
+import { askHull, hullPlan } from './hull/index.ts';
 
-const SHARPEST = 2;
 /** Shown behind the canvas, so that a lost graphics card never means a white screen. */
 const BACKDROP = 'linear-gradient(105deg, #0f1b20, #090c0f 50%, #1c130f)';
 
 export const createBattleView: CreateBattleView = async (host) => {
-  const renderer = new WebGLRenderer(), density = () => Math.min(window.devicePixelRatio || 1, SHARPEST);
+  const renderer = new WebGLRenderer(), density = () => sharpness.on(window.devicePixelRatio || 1);
   await renderer.init({ width: Math.max(1, host.clientWidth), height: Math.max(1, host.clientHeight), background: 0x090c0f, antialias: false, resolution: density(), autoDensity: true, skipExtensionImports: true });
   const canvas = renderer.canvas, before = host.style.background;
   canvas.style.display = 'block'; canvas.setAttribute('aria-hidden', 'true');
@@ -86,9 +88,19 @@ export const createBattleView: CreateBattleView = async (host) => {
   }
 
   const view: BattleView = {
+    async prepare(state) {
+      const ships = state.ships.map((s) => ({ design: s.entrant.design, coat: { metal: s.entrant.metal, mods: s.entrant.mods, side: s.team } })), arts = await Promise.allSettled(ships.map((s) => askHull(s.design, s.coat, { battle: true })));
+      for (const [i, art] of arts.entries()) {
+        // One that can't be painted tells `load` why.
+        if (closed || art.status === 'rejected') continue;
+        drawingPixels(ships[i].design, hullPlan(ships[i].design), [art.value.x, art.value.y]);
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    },
+    warm() { const away = effects.warm(); try { draw(0, 0); } finally { away(); } },
     load(state: BattleState, mine) {
       clear();
-      pilot = mine; tremble = 0; part = 0;
+      pilot = mine; tremble = 0; part = 0; sharpness.again();
       const random = Math.random;
       sparks.calm = calm;
       stage = {
@@ -100,7 +112,8 @@ export const createBattleView: CreateBattleView = async (host) => {
       camera.update(state.ships, pilot, renderer.screen, insets, 0, true);
     },
     setPilot(ship) { pilot = ship; },
-    collect, draw,
+    collect,
+    draw(dt, ahead) { if (!lost && sharpness.watch(dt, window.devicePixelRatio || 1)) renderer.resize(renderer.screen.width, renderer.screen.height, density()); draw(dt, ahead); },
     setInsets(i) { const same = Object.values(insets).every((v) => !v); insets = i; if (same && stage) camera.update(stage.state.ships, pilot, renderer.screen, insets, 0, true); },
     setCalm(v) { calm = sparks.calm = v; if (stage) stage.calm = v; },
     destroy() {

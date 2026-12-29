@@ -5,17 +5,19 @@ Every screen has the same areas. What goes where is not up to the screen.
 | Area | What it holds |
 |---|---|
 | Top left | One step back, by the name of where it leads, then the title |
-| Top right | Help and Settings, on every screen |
+| Top right | Report a bug, Help and Settings, on every screen |
 | Middle | The content and every button that belongs to it. The main button is at the bottom right of its window |
 | Bottom | Places, always the same ones in the same order, the current one lit. Nothing else |
+
+The menu's About and privacy box has the credits, licences, contact and privacy notice. The notice also opens from the words beside where a photo or a report is about to be sent, on the scanner page too.
 
 ## Three kinds of screen
 
 - **A place** has the bar at the bottom. Campaign: Map, Hangar, Storage. Quick battle: Battle, Hangar. Getting ready belongs to the map, the shipyard to the hangar.
-- **A task** has a start and an end: drawing, first flight, a ship from a link, Help, a fight. No places, and one way out to where it was opened. A fight fills the whole screen, so its way out is Pause, in the middle at the top.
-- **The menu** only asks what to play, and has its own Help and Settings buttons. In the campaign only the map leads to it.
+- **A task** has a start and an end: drawing, first flight, a ship from a link, Help, a fight. No places, and one way out to where it was opened. A fight fills the whole screen, so its way out is Pause, in the middle at the top. Report a bug is in the Pause box and in the one with the result.
+- **The menu** only asks what to play, and has its own Help, Settings and Report a bug buttons. In the campaign only the map leads to it.
 
-The scanner page on a phone is a task with nothing around it, so it has no way out and no settings.
+The scanner page on a phone is a task with nothing around it, so it has no way out and no settings, only Report a bug and Help.
 
 ## Rules
 

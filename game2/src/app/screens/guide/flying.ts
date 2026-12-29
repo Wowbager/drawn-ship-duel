@@ -10,7 +10,7 @@ const card = (title: string, ...inside: HTMLElement[]) => h('section', null, h('
 export const shown = (picture: HTMLElement, name: string, about: string) => h('li', { class: 'shown' }, picture, h('b', null, name), h('p', null, about));
 
 export function flying(): HTMLElement[] {
-  const keys = card('With the keyboard', list('Left and right arrows, or A and D, turn.', 'Up arrow, or W, pushes forward.', 'Hold the space bar to fire.', 'Escape pauses. R starts again.')), fingers = card('On a phone', list('Drag your thumb anywhere. The ship turns that way.', 'Drag further to push.', 'Hold Fire with the other thumb.', 'Fire can be on the left too. See Settings.'));
+  const keys = card('With the keyboard', list('Left and right arrows, or A and D, turn.', 'Up arrow, or W, pushes forward.', 'Hold the space bar to fire.', 'Escape pauses. R starts again.')), fingers = card('On a phone', list('Drag your thumb a little, anywhere. The ship turns that way.', 'Keep holding, and it flies there.', 'Let go to glide.', 'Hold Fire with the other thumb.', 'Fire can be on the left too. See Settings.'));
   return [
     h('div', { class: 'cards' }, ...(usesTouch() ? [fingers, keys] : [keys, fingers]),
       card('Gliding', h('p', null, 'There is no air to slow you down. A ship keeps moving until you push another way.')),

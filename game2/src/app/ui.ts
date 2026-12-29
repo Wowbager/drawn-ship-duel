@@ -30,7 +30,7 @@ function add(el: HTMLElement, children: Child[]) {
 /** plural(3, 'ship') is "3 ships". */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export type Choice<T extends string> = { value: T; label: string; look?: 'main' | 'quiet' | 'danger' };
+export type Choice<T extends string> = { value: T; label: string; look?: 'main' | 'quiet' | 'danger'; /** Runs when it is pressed. The box stays open unless this gives true. */ first?: () => Promise<boolean> };
 /**
  * Asks something and gives back the chosen value, or null when closed with Escape or a click beside it.
  * The box itself gets the focus, not a button, so a held key can't answer by accident. Buttons wait a moment for the same reason.
@@ -45,7 +45,12 @@ export function dialog<T extends string>(o: { title: string; body?: Child; choic
     let answer: T | null = null;
     const close = (v: T | null) => { answer = v; box.close(); };
     box.append(h('div', { class: 'dialog-box' }, title, o.body !== undefined && h('div', { class: 'dialog-body' }, o.body), h('div', { class: 'dialog-choices', style: { '--wait': `${o.wait ?? 0}ms` } },
-      choices.map((c) => h('button', { type: 'button', class: `button ${c.look ?? ''}`, onclick: () => { if (ready()) close(c.value); } }, c.label)))));
+      choices.map((c) => h('button', { type: 'button', class: `button ${c.look ?? ''}`, onclick: async (e) => {
+        if (!ready()) return;
+        const b = e.currentTarget as HTMLButtonElement;
+        if (c.first) { b.disabled = true; const good = await c.first().finally(() => { b.disabled = false; }); if (!good || !box.open) return; }
+        close(c.value);
+      } }, c.label)))));
     box.addEventListener('click', (e) => { if (e.target === box && o.closable !== false && ready()) close(null); });
     box.addEventListener('cancel', (e) => { e.preventDefault(); if (o.closable !== false) close(null); });
     // The browser itself closes a box on the second Escape or back gesture, whatever `cancel` says.

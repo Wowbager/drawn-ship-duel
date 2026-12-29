@@ -1,9 +1,9 @@
 /** Step 1: the drawn outline, slightly rounded, without the notches of side guns and without outliers. */
-import type { Block, ShipDesign } from '../../core/ship/design.ts';
+import { cellsOf, type Block, type ShipDesign } from '../../core/ship/design.ts';
 import { bareSides, freedom, type BareSide } from './bare.ts';
 import { splitShip, takeOff } from './outliers.ts';
 import { bodyShape } from './shape.ts';
-import { areas, depth, FAR, fillOutlines, MARGIN, spread, type Grid } from './raster.ts';
+import { areas, blur, depth, FAR, fillOutlines, MARGIN, spread, type Grid } from './raster.ts';
 
 const ROUND = 0.62;
 /** Thin parts of the ship would vanish with full rounding, so they get this instead. */
@@ -47,8 +47,29 @@ function rounded(W: number, H: number, inner: Float32Array, label: Uint16Array, 
   return spread(f, W, H);
 }
 
-/** `paper` is the same ship in squares of the drawing, `by` times smaller. */
-export function outlineOf(d: ShipDesign, g: Grid, paper = d, by = 1): { hull: Outline; sides: BareSide[]; outliers: Block[] } {
+/** Hull that was really drawn beside the components, such as a spike in front of them, and not only a line that runs along one. */
+function besides(d: ShipDesign, g: Grid, mask: Uint8Array, by: number): Uint8Array {
+  const { W, H, scale } = g, taken = new Set(d.blocks.flatMap((b) => cellsOf(b)).map(String));
+  const hull = mask.map((m, i) => (m && !taken.has(`${Math.floor((((i % W) + 0.5) / scale + g.x) / by)},${Math.floor(((Math.floor(i / W) + 0.5) / scale + g.y) / by)}`) ? 1 : 0));
+  const deep = depth(hull, W, H), away = spread(deep.map((v) => (v > 0.3 * scale * by ? 0 : FAR)), W, H);
+  return hull.map((m, i) => (m && away[i] < 2.5 * scale * by ? 1 : 0));
+}
+/** Takes the barrels of weapons off the line: small parts that rounding removes and that are as wide at their end as at the hull. What gets narrower is a point. */
+function withoutBarrels(mask: Uint8Array, full: Float32Array, lost: Uint8Array, label: Uint16Array, size: number[], W: number, H: number, scale: number): Uint8Array {
+  const inside = depth(lost, W, H), away = spread(Float32Array.from(full, (v) => (v < 0 ? 0 : FAR)), W, H), wide = new Float32Array(size.length), end = new Float32Array(size.length), long = new Float32Array(size.length), least = 0.3 * scale * scale;
+  for (let i = 0; i < lost.length; i++) if (lost[i]) { const k = label[i]; wide[k] = Math.max(wide[k], inside[i]); long[k] = Math.max(long[k], away[i]); }
+  for (let i = 0; i < lost.length; i++) if (lost[i] && away[i] > 0.65 * long[label[i]]) end[label[i]] = Math.max(end[label[i]], inside[i]);
+  return mask.map((m, i) => { const k = label[i]; return lost[i] && size[k] > least && size[k] <= KEEP * scale * scale && end[k] > 0.75 * wide[k] ? 0 : m; });
+}
+/** Only what hangs together with the hull, and small pods beside the ship as they are on any other hull. */
+function attached(drawn: Float32Array, full: Float32Array, W: number, H: number, scale: number) {
+  const { label, size } = areas(Uint8Array.from(drawn, (v) => (v < 0 ? 1 : 0)), W, H), held = new Uint8Array(size.length), small = Math.min(8 * scale * scale, 0.3 * Math.max(...size));
+  for (let i = 0; i < full.length; i++) if (full[i] < 0) held[label[i]] = 1;
+  for (let i = 0; i < full.length; i++) if (drawn[i] < 0) { if (!held[label[i]]) drawn[i] = 1; else if (size[label[i]] < small) drawn[i] = full[i]; }
+}
+
+/** `paper` is the same ship in squares of the drawing, `by` times smaller. `drawn` is the hull with its corners as they were drawn, for a hull that wants them: pixels to the edge, less than 0 inside, right only near it. */
+export function outlineOf(d: ShipDesign, g: Grid, paper = d, by = 1): { hull: Outline; drawn: Float32Array; sides: BareSide[]; outliers: Block[] } {
   const { W, H, scale } = g, mask = fillOutlines(g, d.hull);
   cutNotches(g, mask, d);
   const sides = bareSides(paper, g, mask, by), split = sides.length ? splitShip(paper, sides, g, mask, by) : null;
@@ -62,15 +83,16 @@ export function outlineOf(d: ShipDesign, g: Grid, paper = d, by = 1): { hull: Ou
   const { label, size } = areas(lost, W, H);
   let any = false;
   for (let i = 0; i < full.length; i++) { if (lost[i] && size[label[i]] > KEEP * scale * scale) full[i] = Math.min(full[i], thin[i]); if (full[i] < 0) any = true; }
+  const drawn = blur(Float32Array.from(withoutBarrels(mask, full, lost, label, size, W, H, scale)), W, H, 1).map((v) => (0.5 - v) * 3.5);
   // Nothing left would mean an invisible ship. That can only happen to a sliver, which then keeps its shape as drawn.
   if (!any) for (let i = 0; i < full.length; i++) full[i] = mask[i] ? -0.5 : 0.5;
   if (split) {
-    const free = freedom(split.free, g, by), shape = bodyShape(g, split.body, by);
-    for (let i = 0; i < full.length; i++) if (free[i] > 0) full[i] += (shape[i] - full[i]) * free[i];
+    const free = freedom(split.free, g, by), own = besides(paper, g, mask, by), shape = bodyShape(g, split.body, by);
+    for (let i = 0; i < full.length; i++) if (free[i] > 0) { full[i] += (shape[i] - full[i]) * free[i]; const v = drawn[i] + (shape[i] - drawn[i]) * free[i]; drawn[i] = own[i] ? Math.min(v, drawn[i]) : v; }
   }
-  dropCrumbs(full, W, H, scale);
+  dropCrumbs(full, W, H, scale); attached(drawn, full, W, H, scale);
   // The mask knows the middles of its pixels. From here on a pixel stands for the place it starts at, so the grid moves instead.
-  return { hull: { ...g, x: g.x + 0.5 / scale, y: g.y + 0.5 / scale, edge: distances(full, W, H, scale) }, sides, outliers: split?.outliers ?? [] };
+  return { hull: { ...g, x: g.x + 0.5 / scale, y: g.y + 0.5 / scale, edge: distances(full, W, H, scale) }, drawn, sides, outliers: split?.outliers ?? [] };
 }
 /** Takes away splinters that are left floating beside the ship. */
 export function dropCrumbs(full: Float32Array, W: number, H: number, scale: number) {

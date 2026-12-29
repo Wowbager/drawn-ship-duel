@@ -15,7 +15,7 @@ const HOW: Record<Source, string> = {
 };
 /** What each does to the hull, so that it can be told from outside. */
 const LOOK: Record<ModId, string> = {
-  engine: 'Yellow and black stripes beside the engines, pale wings, and engines that burn brighter.', light: 'Plates with nothing under them come off, and the pale frame shows.', reload: 'Black glass with hot, bright seams grows from the guns.',
+  engine: 'Sharp corners with blades mounted on them, yellow and black stripes beside the engines, pale wings, and engines that burn brighter.', light: 'Plates with nothing under them come off, and the pale frame shows.', reload: 'Black cooling plates with hot, bright seams around the guns, and fins at the edge.',
   storage: 'Violet tubes run from the reactors to the tanks in the arms, with crystal around them.', thrift: 'Copper cables run from every gun and engine to the middle.', regen: 'The hull is alive: knobs and rough skin, then a backbone, ribs and horns.',
 };
 

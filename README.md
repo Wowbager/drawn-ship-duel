@@ -17,3 +17,7 @@ npm run serve        # game and photo scanner
 ```
 
 Not in git: kept scans and certificates (`game2/server/data`) and the settings of one computer (`game2/server/local.env`).
+
+## Licence
+
+GPL-3.0-only, see [LICENSE](LICENSE). © 2026 Ben Dedic. Parts and weapons follow the data of [Event Horizon](https://github.com/PavelZinchenko/event-horizon-main) by Pavel Zinchenko, which is under the same licence. The two games are not connected.

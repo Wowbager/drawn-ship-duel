@@ -1,6 +1,7 @@
 /** What modifiers do to a hull. Every level carries on with what the one before started. */
 import type { ModId } from '../../core/ship/modifiers.ts';
 import { RIM, type HullPlan } from './plan.ts';
+import type { OnTile } from './tiles.ts';
 import { fraction, hash, pixelAt, smooth } from './raster.ts';
 import { mix, type RGB, type Spot } from './surfaces.ts';
 
@@ -20,20 +21,34 @@ export type Wild = Spot & {
   /** Where this place stands on the map the modifier reads, 0 to 1. */ rank: number;
   /** Light of its own, and how much of the hull is there at all. */
   glow: [number, number, number]; solid: number; gloss: number;
+  /** Height of the bare hull, without anything on it. */ flat: number;
+  /** The cooling plate of quick loaders. */ on: OnTile | null;
+  /** On the blades of strong engines: how far past the collar, less than 0 on the hull, how far from the spine, and half the width there. */ past: number; ridge: number; half: number;
 };
 export const shine = (s: Pick<Wild, 'glow'>, c: RGB, k: number) => { s.glow[0] += c[0] * k; s.glow[1] += c[1] * k; s.glow[2] += c[2] * k; };
 
 /** Rough lumps in three sizes, from 0 to 1. */
 export const lumps = (x: number, y: number, k: number) => 0.55 * noise(x, y, k) + 0.3 * noise(x * 2.3 + 5, y * 2.3, k + 1) + 0.15 * noise(x * 5.1, y * 5.1 + 9, k + 2);
-/** Where a shard's middle lies on the ship, so that whole shards appear and never half ones. */
+/** Where a crystal's middle lies on the ship, so that whole crystals appear and never half ones. */
 const shardAt = (s: Wild, plan: HullPlan, c: { cx: number; cy: number }, sx: number, xy: number, sy: number, yx = 0) => { const det = sx * sy - xy * yx, dx = (c.cx * sy - c.cy * xy) / det, dy = (c.cy * sx - c.cx * yx) / det, side = s.side + dx; return { side, x: plan.bounds.mid + (s.x < plan.bounds.mid ? -side : side), y: s.y + dy }; };
 
-/** Black glass, split by white heat. `heat` is 1 at the guns and falls to 0 at the far end of the ship. */
-function glassy(s: Wild, c: ReturnType<typeof cell>, heat: number) {
-  s.colour = mix([30, 29, 34], [66, 62, 70], c.id); s.tone = 1.05; s.wear = 0.02; s.gloss = 4.5; s.dark = 0;
-  s.z += (c.cx * (c.id - 0.5) * 2.2 + c.cy * (hash(Math.round(c.id * 999), 2, 3) - 0.5) * 2.2) * smooth(0.1, 0.8, s.e);
-  const hot = smooth(0.09, 0.01, c.rim) * smooth(0.3, 0.7, s.e);
-  if (hot > 0) shine(s, mix([255, 146, 104], [255, 246, 236], smooth(0.35, 0.95, heat)), hot * (0.4 + 0.55 * heat));
+/** How hot the gaps are on their way from the guns to the far end of the ship. */
+const HEAT: readonly RGB[] = [[196, 104, 66], [255, 158, 92], [255, 247, 236]];
+const heatAt = (heat: number): RGB => (heat < 0.5 ? mix(HEAT[0], HEAT[1], heat * 2) : mix(HEAT[1], HEAT[2], heat * 2 - 1));
+/** Black cooling plates. The heat of the guns runs off through the gaps between them and gets weaker on the way; plates at the edge have fins that give it away. */
+function cooled(s: Wild, { tile, gap, dx, dy }: OnTile, fins: boolean) {
+  const heat = 1 - s.rank, tilt = hash(Math.round(tile.id * 999), 2, 3) - 0.5, side = tile.along[1] === 0 && Math.abs(dx - s.side) < 1e-6 ? 0 : tile.id - 0.5;
+  s.colour = mix([30, 29, 34], [62, 58, 66], tile.id); s.tone = 1.02; s.wear = 0.03; s.gloss = 3.6; s.dark = 0;
+  s.z = s.flat * 1.4 + 0.24 * smooth(0.03, 0.26, gap) + (dx * side + dy * tilt) * 0.55;
+  if (fins && tile.outer && gap > 0.3 && s.e > 0.3) {
+    // Across the edge, so that they stand out from it like those of a cooler.
+    const u = Math.abs(fraction((dx * tile.along[0] + dy * tile.along[1]) / 0.46) - 0.5) * 2, deep = smooth(0.3, 0.42, gap) * smooth(0.3, 0.45, s.e);
+    if (u < 0.42) { s.dark = 0.62 * deep; s.z -= 0.16 * deep; if (heat > 0.25) shine(s, heatAt(heat * 0.6), 0.2 * heat * deep); } else s.z += 0.08 * deep;
+  }
+  const hot = smooth(0.13, 0.03, gap) * smooth(0.12, 0.5, s.e);
+  if (hot > 0) { s.dark = 0.5 * hot; shine(s, heatAt(heat), hot * (0.34 + 0.62 * heat)); }
+  // A faint glow beside the hottest ones.
+  else if (heat > 0.5) shine(s, HEAT[1], 0.12 * (heat - 0.5) * 2 * smooth(0.42, 0.13, gap) * smooth(0.2, 0.6, s.e));
 }
 /** Charged crystal: cut faces, dark at the foot and light along the cuts. */
 function crystal(s: Wild, c: ReturnType<typeof cell>, charge: number) {
@@ -52,8 +67,8 @@ function growth(s: Wild, thick: number) {
 
 /** At level 3, the two styles that replace the whole surface. */
 export const WHOLE: Partial<Record<ModId, (s: Wild, plan: HullPlan) => void>> = {
-  /** Quick loaders: nothing but glass, hottest at the guns. */
-  reload(s) { glassy(s, cell(s.side * 0.5 + 0.12 * s.y, s.y * 0.36, 51), 1 - s.rank); if (s.e < 0.12) s.tone = 1.5; },
+  /** Quick loaders: nothing but cooling plates, with fins all around. */
+  reload(s) { if (s.on) cooled(s, s.on, true); },
   /** Living hull: what grew in patches is one body now, with a backbone through its longest way, ribs and limbs. After the original's Embryo and the Jurgans. */
   regen(s) {
     const q = lumps(s.side * 0.55 + 4, s.y * 0.55, 21), fine = lumps(s.side * 2, s.y * 2, 27), knobs = cell(s.side * 1.15, s.y * 1.15, 131), knob = Math.max(0, 1 - knobs.near / (0.2 + 0.24 * knobs.id)) * (knobs.id > 0.35 ? 1 : 0);
@@ -85,12 +100,28 @@ function banksOf(plan: HullPlan) {
   }
   banks.set(plan, out); return out;
 }
+/** A blade that is bolted to the hull: two flat faces with a spine between them, made of plates, in a collar. */
+function blade(s: Wild, level: number) {
+  const { past, ridge, half } = s, rim = half - ridge;
+  s.solid = 1; s.dark = 0; s.gloss = 1.3; s.wear = 0.4; s.tone = 0.95; s.z = 0.5 + 0.5 * Math.max(0, rim); s.colour = level > 2 ? [196, 192, 176] : [146, 146, 142];
+  if (past < 0.1) { s.dark = 0.7; return; }
+  const collar = 0.2 + 0.1 * level;
+  if (past < 0.1 + collar) { s.z = 0.75; s.wear = 0.6; if (level > 1) s.colour = fraction((ridge + past) * 1.5) < 0.5 ? YELLOW : [34, 32, 28]; else s.colour = [104, 104, 104]; return; }
+  if (past < 0.17 + collar) { s.dark = 0.55; return; }
+  // The spine is a beam of its own.
+  if (ridge < 0.09 && half > 0.24) { s.z += 0.14; s.colour = [92, 92, 94]; return; }
+  if (ridge < 0.14 && half > 0.3) { s.dark = 0.45; return; }
+  if (fraction((past - collar) / 0.8) > 0.92 && half > 0.2) { s.dark = 0.45; return; }
+  // From the second level on the outer plates are painted.
+  if (level > 1 && rim < 0.24 && half > 0.34) { s.colour = YELLOW; if (rim > 0.19) s.dark = 0.45; }
+}
 const COPPERY: RGB = [206, 132, 78];
 
 /** What each level adds to the plain hull. Later levels carry on with what the first ones started. */
 export const MARKS: Record<ModId, (s: Wild, level: number, plan: HullPlan) => void> = {
   /** Yellow stripes on both sides of the engines, then along the edge of the whole ship; at level 3 pale racing plates on the wings, hazard bands and large hot engine blocks. */
   engine(s, level, plan) {
+    if (s.past > 0 && s.ridge < s.half + 0.12) { blade(s, level); return; }
     const paint = (on: boolean, wear = 0.75) => { s.colour = on ? YELLOW : [34, 32, 28]; s.tone = 1; s.dark *= 0.3; s.wear = wear; }, slant = () => fraction((s.y + s.side) * 0.95) < 0.55;
     // Wings with nothing on them are pale all over, the rest of the ship has a pale band along its edge.
     if (level > 2 && s.e > RIM && s.t > 0.14 && s.t < 0.92 && (s.size > 0.62 || s.e < RIM + Math.min(1, plan.deepest * 0.22))) { s.colour = [204, 199, 180]; s.tone = 0.94 + 0.08 * s.chance; s.wear = 0.62; }
@@ -112,7 +143,7 @@ export const MARKS: Record<ModId, (s: Wild, level: number, plan: HullPlan) => vo
     }
     const off = (s.t - 0.74 + s.across * 0.16) * plan.bounds.h;
     if (level > 2 && s.e > 0.3 && s.across > 0.3 && off < -0.42 && off > -1.02) { paint(fraction((s.side + s.y * 0.9) * 0.72) < 0.5); return; }
-    if (level > 1 && s.e > 0.3 && s.e < 0.78 && s.t > 0.2) paint(true, 0.9);
+    if (level > 1 && s.e > 0.3 && s.e < 0.78) paint(true, 0.9);
   },
   /** Plates with nothing under them come off first and show the truss; at level 3 almost every plate is gone and the works beneath can be seen. */
   light(s, level) {
@@ -140,10 +171,10 @@ export const MARKS: Record<ModId, (s: Wild, level: number, plan: HullPlan) => vo
     const q = lumps(s.side * 0.42 + 2, s.y * 0.42, 151), cover = ((level > 1 ? 0.74 : 0.34) - s.rank) * 1.5 + (q - 0.5) * 1.1;
     if (cover > 0.12) growth(s, smooth(0.12, 0.34, cover) * (level > 1 ? 1 : 0.8)); else if (cover > 0.03) { s.dark = Math.max(s.dark, 0.35); s.colour = mix(s.colour, [84, 88, 58], 0.5); }
   },
-  /** The first black shards around the guns, then most of the way to the engines. */
-  reload(s, level, plan) {
-    const c = cell(s.side * 0.5 + 0.12 * s.y, s.y * 0.36, 51), at = shardAt(s, plan, c, 0.5, 0.12, 0.36);
-    if (s.e > 0.12 && plan.guides.guns()[pixelAt(plan.hull, at.x, at.y)] < (level > 1 ? 0.62 : 0.3)) glassy(s, c, 1 - s.rank);
+  /** The first cooling plates around the guns, then most of the way to the engines, now with fins. */
+  reload(s, level) {
+    if (!s.on || s.on.tile.rank > (level > 1 ? 0.62 : 0.3)) return;
+    if (s.e > 0.12) cooled(s, s.on, level > 1);
   },
   /** Violet tubes from the reactors to the tanks in the arms; crystal grows out of them, and at level 3 fills all but the outer plates. */
   storage(s, level, plan) {

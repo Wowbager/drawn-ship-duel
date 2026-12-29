@@ -10,7 +10,9 @@ import { partInfo, partOf } from '../../core/ship/parts.ts';
 import type { Exhaust } from './exhausts.ts';
 import type { Mount } from './mounts.ts';
 import type { Bounds, Outline } from './outline.ts';
+import { pointed, spikesOf, type Pointed, type Spike } from './points.ts';
 import { blur, pixelAt } from './raster.ts';
+import { tilesOf, type Tiles } from './tiles.ts';
 
 /** `size` says something about each point: how far a pair of tubes stands apart, or how many ends a cable leads to. */
 type Line = { points: Point[]; size: number[]; /** Ends in the middle of the ship, where its mirror picture goes on. */ half?: boolean };
@@ -32,10 +34,14 @@ export type Guides = {
   mixed(): Float32Array;
   /** For each plate, the share of the hull with less standing on it, 0 to 1. Unused hull comes first. */
   unused(): { order: Float32Array; /** How much of each plate has nothing under it. */ bare: Float32Array };
+  /** Cooling plates laid over this hull. */
+  tiles(): Tiles;
+  /** Where strong engines pull the hull into points, and its shape at each level. */
+  spikes(): Spike[]; pointed(level: number): Pointed;
   /** Where limbs have room to grow. For an even ship only those of the right side. */
   limbs(): Limb[];
 };
-type Base = { design: ShipDesign; by: number; bounds: Bounds; hull: Outline; mounts: Mount[]; exhausts: Exhaust[]; plates: number; plateAt: (x: number, y: number) => number; plateArea: Float32Array };
+type Base = { design: ShipDesign; by: number; bounds: Bounds; hull: Outline; /** See `outlineOf`. */ drawn: Float32Array; mounts: Mount[]; exhausts: Exhaust[]; plates: number; plateAt: (x: number, y: number) => number; plateArea: Float32Array };
 
 /** Squares between the places a line can go through. */
 const STEP = 0.4;
@@ -239,7 +245,9 @@ export function guidesOf(o: Base): Guides {
     }
     return chosen;
   });
-  return { even, spine, pipes, cables, guns, mixed, unused, limbs };
+  const tiles = once(() => tilesOf(hull, b, even, mixed(), guns())), spikes = once(() => spikesOf(hull, o.drawn, b, even, exhausts, mounts)), shapes = new Map<number, Pointed>();
+  const pointedAt = (level: number) => { const v = shapes.get(level) ?? pointed(hull, o.drawn, spikes(), b, even, level); shapes.set(level, v); return v; };
+  return { even, tiles, spikes, pointed: pointedAt, spine, pipes, cables, guns, mixed, unused, limbs };
 }
 /** Whether both sides of a hull are the same, but for a few pixels. */
 function isEven({ W, H, edge, scale, x }: Outline, mid: number): boolean {

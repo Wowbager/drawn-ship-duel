@@ -9,15 +9,24 @@ from starlette.responses import JSONResponse
 
 from memory import Pace
 
-PHOTO, HANDOFF, OTHER = 15_000_000, 4_000_000, 300_000        # bytes
+PHOTO, HANDOFF, BUG, OTHER = 15_000_000, 4_000_000, 3_000_000, 300_000        # bytes
 SECONDS = 60                                                   # for a whole request to arrive
 UPLOADS = 3                                                    # large ones on their way at once, per caller. More than one, because a phone tries again when the connection drops
 SMALL = 12                                                     # the same for small ones
 DRAINED = 5                                                    # refused requests whose rest is still read, per caller. The others are cut off, or slow ones would use up all connections
 ROOM = 100_000_000                                             # bytes of all requests that are being received or worked on
 
+# What a page of the game may do. It needs nothing from anywhere else, so a name or a ship that somehow smuggled in a script could neither run it nor send
+# anything away, and no other website can show the game inside itself. Styles are set in many places, and pictures and photos are made in the page.
+CSP = ("default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; "
+       "connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
 SLOW_DOWN = 'That was a lot at once. Please wait a minute.'
+ENOUGH = 'You have sent several reports already. Please wait ten minutes.'
 FULL = 'Many ships are being read right now. Please try again in a minute.'
+
+
+BUGS = '/api/bugs'
 
 
 def _photo(path): return path == '/api/scans' or path.endswith('/closeup')
@@ -25,6 +34,7 @@ def _photo(path): return path == '/api/scans' or path.endswith('/closeup')
 
 def limit(path):
     if _photo(path): return PHOTO
+    if path == BUGS: return BUG
     return HANDOFF if path.startswith('/api/handoffs/') else OTHER
 
 
@@ -43,18 +53,19 @@ class Guard:
     def __init__(self, app, scans_per_minute, room=ROOM, chores=None):
         """`chores` is a list of what has to be done once in a while; forgetting callers is added to it."""
         self.app, self.room, self.used, self.now, self.draining = app, room, 0, Counter(), Counter()
-        self.photos, self.taps, self.codes = Pace(scans_per_minute, 12), Pace(120, 60), Pace(20, 20)
-        if chores is not None: chores += [p.tidy for p in (self.photos, self.taps, self.codes)]
+        self.photos, self.taps, self.codes, self.bugs = Pace(scans_per_minute, 12), Pace(120, 60), Pace(20, 20), Pace(.1, 5)
+        if chores is not None: chores += [p.tidy for p in (self.photos, self.taps, self.codes, self.bugs)]
 
     def _allows(self, path, who):
-        return (self.photos if _photo(path) else self.codes if path == '/api/handoffs' else self.taps).allows(who)
+        return (self.photos if _photo(path) else self.bugs if path == BUGS else self.codes if path == '/api/handoffs' else self.taps).allows(who)
 
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http': return await self.app(scope, receive, send)
         async def answer(message):
             if message['type'] == 'http.response.start':
                 h = MutableHeaders(scope=message)
-                h['X-Content-Type-Options'] = 'nosniff'; h['Referrer-Policy'] = 'no-referrer'
+                h['X-Content-Type-Options'] = 'nosniff'; h['Referrer-Policy'] = 'no-referrer'; h['Content-Security-Policy'] = CSP
+                h['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
                 if scope['path'].startswith('/api/'): h.setdefault('Cache-Control', 'no-store')
             await send(message)
         if scope['method'] in ('GET', 'HEAD'): return await self.app(scope, receive, answer)
@@ -81,7 +92,7 @@ class Guard:
             await JSONResponse({'detail': text}, code, {'Connection': 'close', **({'Retry-After': str(after)} if after else {})})(scope, receive, answer)
         if not size.isdigit() or int(size) > most: return await refuse('That is too large to send.', 413, unread=False)
         if self.now[kind] >= (UPLOADS if large else SMALL): return await refuse(SLOW_DOWN, 429, 5)
-        if not self._allows(path, who): return await refuse(SLOW_DOWN, 429, 30)
+        if not self._allows(path, who): return await (refuse(ENOUGH, 429, 600) if path == BUGS else refuse(SLOW_DOWN, 429, 30))
 
         body = bytearray()
         self.now[kind] += 1

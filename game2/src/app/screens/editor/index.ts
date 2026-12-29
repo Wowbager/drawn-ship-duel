@@ -28,7 +28,7 @@ import { popUp } from './pop.ts';
 import { sameMods, Session, type Steps } from './session.ts';
 import { createShape } from './shape.ts';
 import { createShip } from './ship.ts';
-import { signSvg, type Sign } from './signs.ts';
+import { signSvg, type Sign } from '../../signs.ts';
 import { createStage } from './stage.ts';
 
 const TABS: readonly (readonly [Tab, string])[] = [['parts', 'Parts'], ['shape', 'Shape'], ['mods', 'Modifiers'], ['ship', 'Ship']];
@@ -173,5 +173,5 @@ export const create: ScreenOf<'editor'> = (app, route) => {
   lay();
   s.setMirror(true);
   if (campaign && !route.tab && isNew(store)) coach.start();
-  return { el, title: `${first.design.name} in the shipyard`, leave() { stage.cancel(); s.cancel(); left = { id, steps: s.steps() }; shutMore(); dropToast(); clearTimeout(quiet); small.removeEventListener('change', lay); stopKeys(); stop(); stage.leave(); } };
+  return { el, title: `${first.design.name} in the shipyard`, report: () => { const { picture } = store.ship(id) ?? kept; return { state: { page: tab, design: s.design, mods: s.mods, picked: s.picked, holding: held, problems: listed.map((p) => p.text) }, ...(picture && { scan: picture }) }; }, leave() { stage.cancel(); s.cancel(); left = { id, steps: s.steps() }; shutMore(); dropToast(); clearTimeout(quiet); small.removeEventListener('change', lay); stopKeys(); stop(); stage.leave(); } };
 };

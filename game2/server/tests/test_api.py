@@ -99,10 +99,15 @@ class ApiTest(unittest.TestCase):
     def path(self, rest='', version=None): return f"/api/scans/{self.scan['id']}{rest}?v={version or self.scan['version']}"
 
     def test_info_and_game(self):
-        self.assertEqual(self.call('GET', '/api/info'), (200, {'scanner': True, 'publicUrl': 'https://ships.example.org', 'selfSigned': False, 'keeps': False, 'addresses': {}}))
+        self.assertEqual(self.call('GET', '/api/info'), (200, {'scanner': True, 'publicUrl': 'https://ships.example.org', 'selfSigned': False, 'keeps': False, 'bugDays': 180, 'addresses': {}}))
         self.assertEqual(self.call('GET', '/'), (200, b'<!DOCTYPE html>the game')); self.assertEqual(self.call.headers['cache-control'], 'no-cache')
         self.assertEqual(self.call('GET', '/assets/a.js')[0], 200); self.assertIn('immutable', self.call.headers['cache-control'])
         for p in ('/api/nothing', '/api/', '/docs', '/openapi.json', '/../settings.py', '/%2e%2e/%2e%2e/etc/passwd', '/assets/..%2f..%2fapp.py'): self.assertEqual(self.call('GET', p)[0], 404, p)
+
+    def test_pages_may_only_use_what_is_ours(self):
+        for path in ('/', '/api/info', '/assets/a.js', '/nothing'):
+            self.call('GET', path); rules = self.call.headers['content-security-policy']
+            for rule in ("default-src 'self'", "script-src 'self';", "frame-ancestors 'none'", "object-src 'none'"): self.assertIn(rule, rules, path)
 
     def test_scan(self):
         s = self.scan

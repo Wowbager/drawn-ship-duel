@@ -17,8 +17,8 @@ export type Host = {
   title: string;
   /** The way out, or null on a page that has nothing around it. */
   out(flow: Flow): Up | null;
-  /** What Help and Settings do here. */
-  tools(flow: Flow): { help?: () => void; settings?: () => void };
+  /** What Report a bug, Help and Settings do here. */
+  tools(flow: Flow): { report?: () => void; help?: () => void; settings?: () => void };
   /** Whether the player is asked which game the ship is for. Not when they came from one of the hangars. */
   asks: boolean;
   /** Begin with how to draw. */

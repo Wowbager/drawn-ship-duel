@@ -8,12 +8,10 @@ import type { HullArt } from '../../view/types.ts';
 import { extent, hull } from '../pieces.ts';
 import { h } from '../ui.ts';
 
-/** The part of the canvas with something on it, in pixels. A living hull has limbs that stand far outside its drawn line. */
-function painted(art: HullArt, d: ShipDesign) {
-  const { width: W, height: H } = art.canvas, { data } = art.canvas.getContext('2d')!.getImageData(0, 0, W, H), e = extent(d), room = 0.7;
-  let x0 = (e.x - e.w / 2 - room - art.x) * art.scale, x1 = x0 + (e.w + 2 * room) * art.scale, y0 = (e.y - e.h / 2 - room - art.y) * art.scale, y1 = y0 + (e.h + 2 * room) * art.scale;
-  for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (data[i] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+/** The part of the canvas to show, in pixels: the drawn line with some room. A living hull has limbs that stand far outside of it. */
+function shownPart({ scale, x, y, box: [left, top, right, bottom] }: HullArt, d: ShipDesign) {
+  const e = extent(d), room = 0.7, x0 = Math.min(left, (e.x - e.w / 2 - room - x) * scale), y0 = Math.min(top, (e.y - e.h / 2 - room - y) * scale);
+  return { x: x0, y: y0, w: Math.max(right, (e.x + e.w / 2 + room - x) * scale) - x0, h: Math.max(bottom, (e.y + e.h / 2 + room - y) * scale) - y0 };
 }
 /** The finished hull. It is painted when it comes into view, because a long list would otherwise hold up the page. */
 export function plated(d: ShipDesign, coat: Coat = {}): HTMLElement {
@@ -21,12 +19,12 @@ export function plated(d: ShipDesign, coat: Coat = {}): HTMLElement {
   const seen = new IntersectionObserver((list) => {
     if (!list.some((e) => e.isIntersecting)) return;
     seen.disconnect();
-    // Let the page appear first. The painter shares its canvas, so this one is a copy without the empty margin.
-    setTimeout(() => {
-      const art = hull(d, coat), p = painted(art, d), c = h('canvas', { width: Math.ceil(p.w), height: Math.ceil(p.h) });
+    // The painter shares its canvas, so this one is a copy without the empty margin.
+    hull(d, coat).soon.then((art) => {
+      const p = shownPart(art, d), c = h('canvas', { width: Math.ceil(p.w), height: Math.ceil(p.h) });
       c.getContext('2d')!.drawImage(art.canvas, -p.x, -p.y);
       box.replaceChildren(c);
-    }, 0);
+    }, () => {});
   }, { rootMargin: '200px' });
   seen.observe(box);
   return box;

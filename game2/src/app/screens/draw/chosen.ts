@@ -5,6 +5,7 @@ import type { Block } from '../../../core/ship/design.ts';
 import type { Store } from '../../store/types.ts';
 import { SYMBOL_NAMES } from '../../symbol-words.ts';
 import type { Given } from './means.ts';
+import { keepPaper } from './paper-kind.ts';
 
 /** `done` are the rows that were ticked off. */
 export type Chosen = Pick<Idea, 'pieces' | 'price' | 'points'> & { classId: ClassId; sheetId: string; name: string; done: number[] };
@@ -14,8 +15,9 @@ const KEY = 'draw:list';
 export const chosen = (s: Memory): Chosen | null => s.recall<Chosen | null>(KEY) ?? null;
 export const keepList = (s: Memory, c: Chosen | null) => s.remember(KEY, c);
 export const asChosen = (classId: ClassId, i: Idea): Chosen => ({ classId, sheetId: i.sheet.id, name: i.sheet.name, pieces: i.pieces, price: i.price, points: i.points, done: [] });
-/** A phone goes on with the list from the computer, and keeps its ticks when the page is loaded again. */
+/** A phone goes on with the paper and the list from the computer, and keeps its ticks when the page is loaded again. */
 export function takeOver(s: Memory, g: Given) {
+  if (g.paper) keepPaper(s, g.paper);
   const { pick } = g, now = chosen(s);
   if (!pick || (now && now.classId === pick.classId && now.sheetId === pick.sheetId)) return;
   const i = listsFor(pick.classId, g.means).find((l) => l.sheet.id === pick.sheetId);

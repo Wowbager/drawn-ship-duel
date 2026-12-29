@@ -3,6 +3,7 @@ import { cell, lumps } from './marks.ts';
 import type { Outline } from './outline.ts';
 import type { HullPlan } from './plan.ts';
 import { blur, smooth } from './raster.ts';
+import type { Tiles } from './tiles.ts';
 
 /** The spikes of a hull that is only half grown over stick out past its line. */
 export function bud(hull: Outline, mid: number) {
@@ -12,14 +13,10 @@ export function bud(hull: Outline, mid: number) {
     edge[i] += 0.55 * Math.max(0, 1 - c.near / (0.3 + 0.3 * c.id)) - 0.06;
   }
 }
-/** Shards of glass stand out from the line, or break off a little inside it. */
-export function chip(hull: Outline, mid: number) {
+/** The gaps between cooling plates cut a little into the edge. The rest of the line stays as it is. */
+export function notch(hull: Outline, tiles: Tiles) {
   const { W, edge, scale } = hull;
-  for (let i = 0; i < edge.length; i++) if (edge[i] > -1 && edge[i] < 1.5) {
-    // Nothing changes right between two shards, so that the edge has notches there and no steps.
-    const c = cell(Math.abs((i % W) / scale + hull.x - mid) * 0.7, (Math.floor(i / W) / scale + hull.y) * 0.6, 51);
-    edge[i] += 0.3 * (c.id - 0.45) * smooth(0, 0.3, c.rim) - 0.05;
-  }
+  for (let i = 0; i < edge.length; i++) if (edge[i] > -0.4 && edge[i] < 0.9) edge[i] -= 0.17 * smooth(0.2, 0.02, tiles.at((i % W) / scale + hull.x, Math.floor(i / W) / scale + hull.y).gap);
 }
 /** Rounds the hull into a body and lets limbs grow from it where they have room. `limb` gets how far out each place is. */
 export function grow(hull: Outline, plan: HullPlan, limb: Float32Array) {

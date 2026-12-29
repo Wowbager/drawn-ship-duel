@@ -52,9 +52,13 @@ export type Screen = {
   leave?: () => void;
   /** Return false to stay, for example after asking about unsaved changes. */
   mayLeave?: () => boolean | Promise<boolean>;
+  /** What a bug report may add from here, if the player wants that (report/index.ts). Without it there is still the general state of the game. */
+  report?: () => Sight;
 };
-export type App = { go: (r: Route, how?: { replace?: boolean }) => void; /** The screen this one was opened from, or null. */ from: () => Route | null; store: Store; server: ServerInfo | null; /** Settles once we know whether there is a server. */ asked: Promise<unknown>; /** A short message at the bottom, with an optional way to undo. */ toast: (text: string, action?: { label: string; run: () => void }) => /** Takes it away early, once its action no longer fits. */ () => void };
+/** `state` is plain JSON; names and ids of ships are taken out later. `scan` is the photo this screen is about. `names` are ships that aren't saved here. `repaint` draws a WebGL picture again, so that it can be copied. */
+export type Sight = { state?: Record<string, unknown>; scan?: Blob; names?: readonly string[]; repaint?: () => void };
+export type App = { go: (r: Route, how?: { replace?: boolean }) => void; /** The screen this one was opened from, or null. */ from: () => Route | null; store: Store; /** Opens the box for reporting a bug. */ report: () => void; server: ServerInfo | null; /** Settles once we know whether there is a server. */ asked: Promise<unknown>; /** A short message at the bottom, with an optional way to undo. */ toast: (text: string, action?: { label: string; run: () => void }) => /** Takes it away early, once its action no longer fits. */ () => void };
 export type ScreenOf<K extends Route['screen']> = (app: App, route: Extract<Route, { screen: K }>) => Screen | Promise<Screen>;
 
 /** From GET /api/info. Null when the game is opened without its server; scanning is then unavailable, everything else works. */
-export type ServerInfo = { scanner: true; /** The address other devices can reach, without a trailing slash. */ publicUrl: string; /** The phone will warn about the certificate once. */ selfSigned: boolean; /** Photos and corrections are kept on the server, and players are told so. */ keeps?: boolean; /** Where the game is on each network this computer is on. Empty behind a proxy. */ addresses: { local?: string; tailscale?: string } };
+export type ServerInfo = { scanner: true; /** The address other devices can reach, without a trailing slash. */ publicUrl: string; /** The phone will warn about the certificate once. */ selfSigned: boolean; /** Photos and corrections are kept on the server, and players are told so. */ keeps?: boolean; /** Days until a bug report is deleted. 0 or missing: no limit. */ bugDays?: number; /** Where the game is on each network this computer is on. Empty behind a proxy. */ addresses: { local?: string; tailscale?: string } };

@@ -6,7 +6,7 @@ export type LessonId = (typeof LESSONS)[number];
 
 const WORDS: Record<Exclude<LessonId, 'fight'>, [keys: string, touch: string]> = {
   turn: ['Turn left and right.', 'Drag up or down to turn.'],
-  push: ['Hold to fly forward.', 'Drag further to fly forward.'],
+  push: ['Hold to fly forward.', 'Drag and keep holding to fly there.'],
   fire: ['Hold space to fire.', 'Hold Fire to shoot.'],
   empty: ['Keep firing until your energy is gone.', 'Keep firing until your energy is gone.'],
   refill: ['Let go. Your energy comes back.', 'Let go. Your energy comes back.'],
@@ -33,7 +33,8 @@ export class Lesson {
     this.heading = me.heading;
     const dt = this.since ? t - this.since : 0;
     this.since = t;
-    if (me.controls.thrust > 0) this.flown += Math.hypot(me.vx, me.vy) * dt;
+    // On a phone the ship already flies while it learns to turn. That doesn't count yet.
+    if (this.at === 'push' && me.controls.thrust > 0) this.flown += Math.hypot(me.vx, me.vy) * dt;
     this.shots += state.events.filter((e) => e.kind === 'fired' && e.ship === me.index).length;
     // Every sentence stays long enough to be read, however quick the player is.
     if (t - this.began < READ) { /* wait */ } else if (this.at === 'turn' && this.turned > TURN) this.next();

@@ -1,5 +1,6 @@
 /** The campaign's hangar: every plan and every built ship. */
 import { READY_SHIPS } from '../../../core/content/index.ts';
+import { missionsWon } from '../../../core/campaign/progress.ts';
 import { buildPrice } from '../../../core/economy/materials.ts';
 import { emptyFields, whyNotBuild, type Means } from '../../../core/economy/yard.ts';
 import { CLASSES, classOf } from '../../../core/ship/classes.ts';
@@ -49,16 +50,19 @@ export const create: ScreenOf<'shipyard'> = (game, route) => {
       if (!r || r.short) return;
       const way = await dialog({ title: NEW_SHIP.label, body: h('p', null, `You have ${store.progress().bank.metal} metal, and ${plural(r.places, 'free place')} in your fleet.`), choices: [
         ...(r.own ? [{ value: 'own' as const, label: `Build ${r.own.design.name} for ${inWords(buildPrice(r.own.design, r.own.mods))}`, look: 'main' as const }] : []),
-        { value: 'draw', label: 'Draw a new one' }, { value: 'plan', label: 'Take a ready-made plan', ...(!r.own && { look: 'main' as const }) }, { value: 'no', label: 'Not now' }] });
+        { value: 'draw', label: 'Draw a ship' }, { value: 'plan', label: 'Take a ready-made plan', ...(!r.own && { look: 'main' as const }) }, { value: 'no', label: 'Not now' }] });
       if (way === 'own') { choose(r.own!.id); act.build(r.own!); }
       if (way === 'draw') app.go({ screen: 'draw' });
       if (way === 'plan') void take();
     };
     const plans = button('Take a plan', () => void take(), '', { 'aria-haspopup': 'dialog' });
+    const draw = button('Draw a ship', () => app.go({ screen: 'draw' }));
     return {
-      title: 'Hangar', first: plans, note, flies: (s) => !!s.build, kind: (s) => classLine(s.design), shut: (c) => howToUnlock(c, meansOf(store).classes),
-      empty: 'You have no ship yet. Take a plan to start with. It is free, and you have the metal to build it.',
-      ways: [button('New ship from a drawing', () => app.go({ screen: 'draw' })), plans, file.el],
+      title: 'Hangar', first: app.server ? draw : plans,
+      start: { fresh: !missionsWon(store.progress()) && !store.ships('campaign').some((s) => s.build), build: (s) => (s.build ? 'built' : nextStep(s, meansOf(store))?.offer.why ? 'cannot' : 'can'), draw: () => app.go({ screen: 'draw' }), take: () => void take(), ready: 'Take a ready-made plan' },
+      note, flies: (s) => !!s.build, kind: (s) => classLine(s.design), shut: (c) => howToUnlock(c, meansOf(store).classes),
+      empty: app.server ? 'You have no ship yet. Draw one, that is the best way to play. Or take a ready-made plan.' : 'You have no ship yet. Take a plan to start with. It is free, and you have the metal to build it.',
+      ways: [draw, plans, file.el],
       about: (s) => {
         // Changing the ship and taking a plan have their own buttons in sight already; a second one would only be one more to find.
         const a = adviceFor(store, s), to = a?.go?.to;

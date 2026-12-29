@@ -89,12 +89,13 @@ The server only knows symbols and squares, never weapons or rules. Errors are `{
 | `POST /api/scans/{id}/squares?v=` `{scale: 1 or 2}` | `Scan`, read again with one or with 2 by 2 printed squares as a square of the ship |
 | `GET /api/scans/{id}/page.jpg?v=` | The straightened page |
 | `POST /api/scans/{id}/box?v=` `{x, y, taken: Box[]}` | `Found`, the box around a tapped point |
-| `POST /api/scans/{id}/boxes?v=` `{boxes: Box[], taken: Box+symbol[]}` | `{boxes: Found[]}`: one or two boxes read again, after the player split or joined them |
+| `POST /api/scans/{id}/boxes?v=` `{boxes: Box[], taken: Box+symbol[]}` | `{boxes: Found[]}`: one or two boxes read again, after the player changed their size or place, split or joined them |
 | `PUT /api/scans/{id}/result?v=` `{blocks, hull}` | What the player made of the scan. Kept to find mistakes of the scanner, see `server/README.md` |
 | `POST /api/scans/{id}/hull?v=` `{blocks: Box+symbol[]}` | `{hull}` in page squares, after corrections |
 | `POST /api/handoffs` | `{id, url, qr}`: a computer waiting for a ship from a phone. `url` opens the scanner page, `scan.html#{id}`. The game adds what the player owns, the help page to open and the chosen list after the id, separated by dots, and draws the code itself (`draw/means.ts`). Nothing after the # reaches the server |
 | `PUT /api/handoffs/{id}` `{ship, picture?, other?}` | The phone delivers; the ship is passed on unread. Up to 8 wait until the computer collects them one by one |
 | `GET /api/handoffs/{id}` | `{ship: null}` until it arrives |
+| `POST /api/bugs` `{text, kind?, state?, screenshot?, scan?}` | `{}`. A bug report; pictures are JPEGs in base64. Only from the game's own pages, and nothing gives a report back out |
 
 `scale` is how many printed squares lie along one square of the ship. Everything else, `columns` and `rows` too, is in squares of the ship, so only the scanner has to know. `maybe` means that the drawing would make sense with the other size as well: the player is asked. A box with `drawn` lay between the squares of the ship: `x`, `y`, `w`, `h` are always whole, and `drawn` is the place on the paper, with halves.
 
@@ -121,6 +122,8 @@ type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean;
 
 **An enemy or a ready-made plan:** a JSON file in `core/content/` and a line in its `index.ts`, with `mods` if it has a modifier.
 
+**Bug reports:** `src/app/report/`. `app.report()` opens the box, and the frame puts its button on every screen. Only the words have to be sent. Everything else is off until the player switches it on, and is shown before it goes. A screen may say more through `report` in its `Screen`: its own `state`, and the `scan` it is about. `state.ts` lists what is sent, and nothing else is. `hide.ts` turns the names and ids of ships into "Ship 1". `picture.ts` copies the page into an SVG to make the screenshot, without photos and without anything marked `data-private`: mark addresses, codes, and canvases with a photo on them. A new kind of problem goes into `KINDS` in both `report/index.ts` and `server/bugs.py`; a test compares them.
+
 **The scanner page:** `scan.html` with `src/app/scanner/main.ts` is what a phone opens with the code on the computer. It only has the drawing guide and the scanner, keeps its things in a database of its own, and forgets a ship once the computer has it. It shares the steps in `src/app/screens/draw/drawing.ts` with the game; `host.ts` there lists what differs. `tests/architecture.test.ts` makes sure that nothing it loads can start the game. The single-file build leaves it out.
 
 **Help and tips:** the rules have no DOM and are tested in `tests/core/ideas.test.ts` and `tests/ships/help.test.ts`. `core/economy/ideas.ts` fills the cheat sheets with parts the player can pay for, says what can be drawn at which size, and compares a drawing with a list. In `draw/`, `help.ts` leads to its four pages (`steps.ts`, `parts.ts`, `lists.ts`, `lesson.ts` for the rules), `chosen.ts` remembers the list, and `means.ts` knows what the player owns. The ships of the lesson are in `core/content/first-ships.ts`; they must scan without questions about gaps. `editor/tips.ts` finds the one change that helps most and returns it as a finished design; `editor/lesson.ts` is the first visit; `editor/coach.ts` puts both on the bench. `app/campaign/next.ts` is the hangar's advice. What was learned is remembered in the store as `learned.draw`, `learned.check` and `learned.yard`, and `tips` is false once they are switched off.
@@ -134,6 +137,12 @@ type Found = Box & { symbol: SymbolId; side?: 'left' | 'right'; slant?: boolean;
 **A goal** (capture, unload): a new kind of `Goal`, its rule in `core/battle/goals.ts`, its picture in `src/view/`.
 
 **A screen:** a `Route`, a function in `src/app/screens/`, an address in `address.ts`, and a line in `navigation.ts` and `help.ts`. [navigation.md](navigation.md) has the rules.
+
+## Staying smooth
+
+- **Hulls are painted in the background.** A hull takes from a few dozen to several hundred milliseconds, so screens ask with `hull(...)` in `app/pieces.ts` and show it when it is there. `view/hull/job.ts` does the work without the page, `worker.ts` runs it, and `painters.ts` hands out the jobs, or does them on the page where a browser allows no workers. `renderHull` paints at once and holds everything up: only for what was asked for before.
+- **A fight is ready before it is on the page:** `prepare` paints its hulls, `warm` draws once with every shader. An effect with a shader of its own that appears later in a fight needs a `warm`.
+- **Sharpness follows the device:** `view/battle/sharpness.ts` draws fewer pixels when pictures take too long, and goes back if that doesn't help.
 
 ## Code style
 

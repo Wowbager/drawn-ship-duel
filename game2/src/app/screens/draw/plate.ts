@@ -14,7 +14,8 @@ export function plate(flow: Flow, use: (f: Blob) => void, ...inside: HTMLElement
     };
     let depth = 0;
     const hover = (n: number) => { depth = Math.max(0, n); over.hidden = !depth; }, files = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
-    addEventListener('paste', (e) => { e.preventDefault(); take(e.clipboardData); }, on);
+    // In an open box, such as the one for reporting a bug, pasting is for that box.
+    addEventListener('paste', (e) => { if (document.querySelector('dialog[open]')) return; e.preventDefault(); take(e.clipboardData); }, on);
     addEventListener('dragenter', (e) => { if (files(e)) { e.preventDefault(); hover(depth + 1); } }, on);
     addEventListener('dragleave', (e) => { if (files(e)) hover(depth - 1); }, on);
     addEventListener('dragover', (e) => { if (files(e)) e.preventDefault(); }, on);

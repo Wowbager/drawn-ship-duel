@@ -1,14 +1,14 @@
 /** Runs one fight after another on the same picture: steps, controls, bars, pause and result. Knows nothing about where the fight comes from. */
 import './battle.css';
 import { Pilot } from '../../../core/battle/pilot.ts';
-import { idle, STEP, type BattleState } from '../../../core/battle/types.ts';
+import { idle, STEP, type BattleSetup, type BattleState } from '../../../core/battle/types.ts';
 import { secondsToDraw } from '../../../core/battle/goals.ts';
 import { createBattle } from '../../../core/battle/world.ts';
 import { createBattleView } from '../../../view/index.ts';
-import type { App, BattleRequest, Route, Screen } from '../../types.ts';
+import type { App, BattleRequest, Route, Screen, Sight } from '../../types.ts';
 import { dialog, h, isCalm, usesTouch, type Choice } from '../../ui.ts';
 import { BattleSound } from '../../../sound/index.ts';
-import { volume } from '../../pieces.ts';
+import { button, volume } from '../../pieces.ts';
 import { freshFight, keepGlass, markGlass } from '../../glass/index.ts';
 import { Clock } from './clock.ts';
 import { Hud } from './hud.ts';
@@ -44,14 +44,21 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   const view = await createBattleView(stage).catch((e) => { throw new Error(`The picture of the fight could not be started. ${e}`); });
   const input = new Input(field, knob, fire), clock = new Clock(STEP), sound = new BattleSound();
   let state!: BattleState, pilots: Pilot[] = [], mine: number | null = null;
+  let fought: BattleSetup | null = null;
   let ended: ReturnType<BattleRequest['ended']> | null = null;
   let mode: 'fight' | 'asking' | 'over' = 'fight', gone = false, sure = false, since = 0, last = 0, handle = 0, tipUntil = 0, then: string | null = null;
 
   const say = (text: string | null, seconds = Infinity) => { tip.removeAttribute('data-how'); if (text) tip.textContent = text; tip.toggleAttribute('data-gone', !text); tipUntil = text && state ? state.time + seconds : 0; };
   const leave = (to: Route = request.back) => { sure = true; app.go(to, { replace: true }); };
 
-  function start() {
-    state = createBattle(request.setup());
+  /** The fight as it stands. With its seed and ships it can be fought again. */
+  const sight = (): Sight => ({
+    names: state.ships.map((s) => s.entrant.design.name), repaint: () => view.draw(0, clock.ahead),
+    state: { mode: request.mode, watch: !!request.watch, setup: fought, seconds: Math.round(state.time * 10) / 10, winner: state.winner, flying: mine, ships: state.ships.map((s) => ({ team: s.team, alive: s.alive, x: Math.round(s.x * 100) / 100, y: Math.round(s.y * 100) / 100, heading: Math.round(s.heading * 1000) / 1000, armour: s.armour, shield: s.shield, energy: s.energy })) },
+  });
+  const fresh = () => createBattle(fought = request.setup());
+  function start(fight = fresh()) {
+    state = fight;
     pilots = state.ships.map((s) => new Pilot(state, s.index));
     mine = request.watch ? null : state.ships.find((s) => s.team === 0)?.index ?? null;
     view.setCalm(isCalm());
@@ -59,7 +66,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     clock.reset(); input.clear(); sound.start(); freshFight();
     since = 0; mode = 'fight'; ended = null;
     const fights = app.store.recall<number>('battle.count') ?? 0;
-    const keys = request.watch || request.mode === 'intro' || fights >= 3 ? '' : usesTouch() ? 'Drag to steer, drag further to push. Hold Fire to shoot.' : 'Steer with the arrow keys, fire with space.';
+    const keys = request.watch || request.mode === 'intro' || fights >= 3 ? '' : usesTouch() ? 'Drag where you want to go. Hold Fire to shoot.' : 'Steer with the arrow keys, fire with space.';
     if (!request.watch) app.store.remember('battle.count', fights + 1);
     // One thing at a time: how to fly, then what to do in this fight.
     then = keys ? request.tip ?? null : null;
@@ -78,7 +85,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   function step() {
     for (const s of state.ships) {
       if (!s.alive) continue;
-      s.controls = s.index === mine ? (state.winner === null ? input.read() : { ...idle(), broadside: true }) : s.team === 1 && extras.hold?.() ? idle() : pilots[s.index].think(STEP);
+      s.controls = s.index === mine ? (state.winner === null ? input.read(s.heading) : { ...idle(), broadside: true }) : s.team === 1 && extras.hold?.() ? idle() : pilots[s.index].think(STEP);
     }
     state.step(STEP);
     view.collect();
@@ -111,10 +118,11 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
 
   const controls = () => (request.watch ? null : h('div', { class: 'help' },
     usesTouch()
-      ? [h('p', null, 'Drag anywhere to steer, drag further to push. Hold Fire to shoot.'),
+      ? [h('p', null, 'Drag anywhere. The ship turns that way, then flies there while you hold. Hold Fire to shoot.'),
         h('button', { type: 'button', class: 'button quiet', onclick: (e) => { const now = !left(); app.store.remember('battle.fireLeft', now); el.toggleAttribute('data-fire-left', now); (e.currentTarget as HTMLElement).textContent = moveFire(now); resize(); } }, moveFire(left()))]
       : h('p', null, 'Arrow keys or WASD steer and push. Space fires. Escape pauses, R starts again.'),
     h('p', null, 'Side weapons fire by themselves. They wait while the tanks are low.')));
+  const bug = () => button('Report a bug', app.report, 'quiet');
   const moveFire = (isLeft: boolean) => `Put Fire on the ${isLeft ? 'right' : 'left'}`;
   const leaveLabel = extras.leaveLabel ?? LEAVE[request.back.screen] ?? 'Leave';
 
@@ -126,7 +134,7 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     mode = 'asking';
     input.clear(); sound.hush();
     const choices: Choice<'on' | 'again' | 'map' | 'leave'>[] = [{ value: 'on', label: leaving ? 'Keep fighting' : 'Go on', look: 'main' }, ...(leaving ? [] : [{ value: 'again' as const, label: 'Start again' }]), { value: 'leave', label: leaveLabel }, ...(leaving ? [] : toMap)];
-    asked = dialog({ title: leaving ? 'Leave this fight?' : 'Paused', body: leaving ? undefined : [controls(), volume(app.store)], choices, class: 'paused' });
+    asked = dialog({ title: leaving ? 'Leave this fight?' : 'Paused', body: leaving ? undefined : [controls(), h('div', { class: 'also' }, volume(app.store), bug())], choices, class: 'paused' });
     const answer = await asked;
     if (gone) return true;
     // Pressing back while paused asks the other question instead.
@@ -148,13 +156,13 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
     if (r.next) choices.push({ value: 'next', label: r.next.label, ...(!r.first && { look: 'main' }) });
     choices.push({ value: 'again', label: request.watch ? 'Watch again' : 'Fight again', ...(!r.next && !r.first && { look: 'main' }) });
     if (!r.next) choices.push({ value: 'leave', label: leaveLabel }, ...toMap);
-    const answer = await dialog({ title: r.title, body: r.body, choices, closable: false, wait: WAIT, class: 'result' });
+    const answer = await dialog({ title: r.title, body: [r.body, bug()], choices, closable: false, wait: WAIT, class: 'result' });
     if (gone) return;
     if (answer === 'again') restart(); else leave(answer === 'first' ? r.first!.route : answer === 'next' ? r.next!.route : answer === 'map' ? { screen: 'campaign' } : undefined);
   }
   async function broken() {
     mode = 'over';
-    const answer = await dialog({ title: 'The fight stopped', body: h('p', null, 'Something went wrong in this fight. Your ships and your progress are safe.'), choices: [{ value: 'again', label: 'Fight again', look: 'main' }, { value: 'leave', label: leaveLabel }], closable: false });
+    const answer = await dialog({ title: 'The fight stopped', body: [h('p', null, 'Something went wrong in this fight. Your ships and your progress are safe.'), bug()], choices: [{ value: 'again', label: 'Fight again', look: 'main' }, { value: 'leave', label: leaveLabel }], closable: false });
     if (gone) return;
     if (answer === 'again') restart(); else leave();
   }
@@ -167,7 +175,8 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   }, o);
   // R works on the pause and result boxes too, once the result has been there for a moment.
   addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyR' || e.repeat || e.ctrlKey || e.metaKey) return;
+    // Somebody typing a bug report over a paused fight means the letter.
+    if (e.code !== 'KeyR' || e.repeat || e.ctrlKey || e.metaKey || document.querySelector('dialog.report[open]')) return;
     const labels = ['Start again', 'Fight again', 'Watch again'];
     [...document.querySelectorAll<HTMLButtonElement>('dialog[open] .dialog-choices button')].find((b) => labels.includes(b.textContent ?? ''))?.click();
   }, { ...o, capture: true });
@@ -196,7 +205,11 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
   }
 
   // Without a first fight there is no screen that could be left later, so nothing may stay behind.
-  try { start(); } catch (e) { tidyUp(); throw e; }
+  try {
+    const first = fresh();
+    await view.prepare(first);
+    start(first); view.warm();
+  } catch (e) { tidyUp(); throw e; }
   handle = requestAnimationFrame(frame);
   // For poking at a fight from the browser's console, and for our own checks in the browser.
   Object.assign(window, { duel: { get state() { return state; }, get mode() { return mode; }, get mine() { return mine; } } });
@@ -208,6 +221,6 @@ export async function playBattle(app: App, request: BattleRequest, extras: Extra
       if (mode === 'asking') { swapping = true; document.querySelector<HTMLDialogElement>('dialog.paused[open]')?.close(); await asked; await Promise.resolve(); }
       return ask(true);
     },
-    leave: tidyUp,
+    leave: tidyUp, report: sight,
   };
 }

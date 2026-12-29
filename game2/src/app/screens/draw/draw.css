@@ -47,8 +47,9 @@
   .rules { display: grid; gap: 12px; } .rules li { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; } .rules .tile { width: 56px; height: 56px; }
   .show { display: flex; flex-direction: column; gap: 14px; padding: 18px; color: #9fc3c8; }
   .show > * { flex: 1 1 0; min-width: 0; min-height: 0; } .on-squares svg { display: block; width: 100%; height: 100%; }
-  .on-squares { min-width: 0; min-height: 0; } .on-squares .grid { stroke: #5d828c; opacity: .4; } .on-squares .hot { stroke: var(--hot); } .on-squares .faint { opacity: .28; }
-  .show > .one { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); color: #e8f1ee; } .show > .one:not(:has(+ .about)) { flex-grow: .62; } .show > .three { display: grid; grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .on-squares text { fill: currentColor; stroke: none; font-family: inherit; } .on-squares text.hot { fill: var(--hot); stroke: none; }
+  .on-squares { min-width: 0; min-height: 0; } .on-squares .fine { opacity: .5; } .on-squares .grid { stroke: #5d828c; opacity: .4; } .on-squares .hot { stroke: var(--hot); } .on-squares .faint { opacity: .28; }
+  .show > .one { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); color: #e8f1ee; } .show > .three { display: grid; grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); gap: 12px; }
   .show > .about { flex: none; display: grid; gap: 3px; padding: 10px 14px; background: var(--win); color: var(--text); b { font-size: 1.35em; font-weight: 400; } }
   h4 { margin-bottom: 6px; font-weight: 400; color: var(--soft); }
   :is(.symbols, .boxes) .choice { width: 100%; height: 100%; } .boxes .tick { margin-left: auto; font-style: normal; color: var(--good); }
@@ -72,19 +73,23 @@
 
   /* 3 Check: only the page itself is drawn by hand, so it stays as it was photographed. */
   .desk { overflow: auto; display: grid; place-items: safe center; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .desk:focus-visible { outline-offset: -4px; }
+  .checking > .desk { position: absolute; inset: 0; touch-action: pan-x pan-y; }
+  .page-tools { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; } .page-tools .tool { display: grid; place-items: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.5em; line-height: 1; } .page-tools svg { width: 24px; height: 24px; }
   .page { position: relative; } .picture { display: block; width: 100%; height: 100%; pointer-events: none; }
   .overlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; } .looking .overlay { cursor: progress; }
   .overlay :is(rect, path, circle) { vector-effect: non-scaling-stroke; } .overlay .area { stroke: none; } .overlay .edge { fill: none; }
   .mark { fill: #3b556052; stroke: #2c4d5b; stroke-width: 2; } .mark.open { fill: #e6a15c30; stroke: #c4661a; stroke-dasharray: 5 4; } .mark.picked { fill: #e08a4a33; stroke: #e0762a; stroke-width: 5; }
+  .drawn-at { fill: none; stroke: #2c4d5b; stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: none; }
   .fires { fill: #2c4d5b; stroke: #fff; stroke-width: 1.5; pointer-events: none; } .blurry { fill: none; stroke: #c4661a; stroke-width: 3; stroke-dasharray: 9 7; pointer-events: none; }
   .cut { stroke: #fff; stroke-width: 7; paint-order: stroke; fill: none; stroke-dasharray: 9 5; filter: drop-shadow(0 0 0 #c4661a) drop-shadow(0 0 2px #c4661a); } .turn { fill: transparent; cursor: pointer; }
   .fires-to { display: grid; gap: 5px; margin-top: 4px; }
-  .grip { fill: var(--win); stroke: var(--hot); stroke-width: 3; } .hold { fill: transparent; stroke: none; cursor: move; }
+  .grip { fill: var(--win); stroke: var(--hot); stroke-width: 3; }
   .asking > .column { flex: 1; min-width: 190px; gap: 8px; }
   .asking { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; } .closeup { flex: none; width: 180px; height: 180px; border: 3px solid #e08a4a; }
   .answers, .size { flex: 1; min-width: 190px; display: grid; gap: 9px; }
   .choice { justify-content: flex-start; gap: 14px; min-height: 52px; padding: 2px 8px; text-align: left; } .choice .tile { width: 42px; height: 42px; }
   .either { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 440px; } .either .choice { display: grid; justify-items: center; gap: 6px; padding: 8px; text-align: center; } .either .closeup { width: 100%; height: auto; aspect-ratio: 1; max-width: 180px; border: 0; }
+  .papers { max-width: 520px; } .papers .on-squares { width: 100%; height: 104px; } .papers b { font-weight: 400; } .papers small { color: var(--soft); line-height: 1; } .sizes { margin: 4px 0; } .sizes button { min-width: 64px; }
   .drawing-box .overlay { cursor: crosshair; } .drawing-box, .drawing-box .overlay { touch-action: none; } .drawing-box { outline: 4px solid var(--hot); outline-offset: -4px; }
   .every { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 6px; }
   .size .line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -101,6 +106,8 @@
 
   /* Upright: the picture above, the words below, and both keep their place. */
   @media (max-width: 760px) {
+    /* Two fingers do that here, and the page needs the room. */
+    .page-tools .tool:nth-child(n+3) { display: none; }
     /* So that the third answer is in sight as well. */
     .either .choice { justify-content: center; } .either .closeup { max-width: 112px; }
     .room { grid-template: minmax(0, 1fr) minmax(0, auto) / minmax(0, 1fr); gap: 8px; padding: calc(var(--safe-top) + 8px) 8px 8px; }
@@ -112,7 +119,7 @@
     /* The picture keeps its size from page to page. */
     .room[data-step=Aside] .new { min-height: 56dvh; } .rules { gap: 8px; } .rules li { grid-template-columns: 44px 1fr; line-height: 1.05; } .rules .tile { width: 44px; height: 44px; } .boxes .tile { width: 40px; height: 40px; }
     .room[data-step=Read] .new { min-height: 26dvh; } .room[data-step=Ship] .new { max-height: 60dvh; }
-    .show { gap: 8px; padding: 8px; } .show > .about { padding: 6px 10px; gap: 1px; line-height: 1; } .symbols { grid-template-columns: 1fr 1fr; } .symbols .choice { gap: 8px; }
+    .show { gap: 8px; padding: 8px; } .show:has(> .about) { flex-direction: row; align-items: stretch; > .about { flex: 1.7 1 0; align-content: center; } } .papers .on-squares { height: 72px; } .papers .choice { gap: 3px; } .show > .about { padding: 6px 10px; gap: 1px; line-height: 1; } .symbols { grid-template-columns: 1fr 1fr; } .symbols .choice { gap: 8px; }
     .closeup { width: 112px; height: 112px; } .asking { gap: 12px; } .answers, .size { min-width: 180px; gap: 6px; }
     .every { grid-template-columns: 1fr 1fr; } .every .choice { gap: 8px; font-size: .92em; }
     .corners i { width: 30px; height: 30px; } .corners i:nth-child(-n+2) { top: 12px; } .corners i:nth-child(n+3) { bottom: 12px; } .corners i:nth-child(odd) { left: 12px; } .corners i:nth-child(even) { right: 12px; }
@@ -120,6 +127,7 @@
   }
   /* Sideways: side by side, with as little around it as possible. */
   @media (max-height: 480px) {
+    .page-tools .tool:nth-child(n+3) { display: none; }
     .room { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: calc(var(--safe-top) + 6px) calc(var(--safe-right) + 8px) 6px calc(var(--safe-left) + 8px); }
     .drawing > h2, .new > h2 { display: none; } .new { max-height: none; padding-top: 8px; }
     .steps { margin-bottom: 10px; } .steps li { padding: 2px; }

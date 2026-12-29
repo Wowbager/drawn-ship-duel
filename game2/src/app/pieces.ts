@@ -3,21 +3,27 @@ import type { ShipDesign } from '../core/ship/design.ts';
 import { shipStats } from '../core/ship/stats.ts';
 import { classPoints, countFields, type ShipClass } from '../core/ship/classes.ts';
 import type { Mods } from '../core/ship/modifiers.ts';
-import { renderHull } from '../view/hull/index.ts';
+import { askHull } from '../view/hull/index.ts';
 import type { Coat } from '../view/hull/looks.ts';
 import type { HullArt } from '../view/types.ts';
 import { tryVolume } from '../sound/index.ts';
 import type { Store } from './store/types.ts';
 import { h, type Child } from './ui.ts';
 
-const made = new WeakMap<ShipDesign, Map<string, HullArt>>();
-/** Finished hulls are slow to paint, so each is painted once and used at any size. `scale` is in pixels per square of the drawing. */
-export function hull(d: ShipDesign, coat: Coat = {}, scale = 20): HullArt {
-  const all = made.get(d) ?? new Map<string, HullArt>(), key = JSON.stringify([coat.mods, coat.metal, coat.side, scale]);
+/** `art` is there once `soon` is done. */
+export type Hull = { art?: HullArt; soon: Promise<HullArt> };
+const made = new WeakMap<ShipDesign, Map<string, Hull>>();
+/** Finished hulls are slow to paint, so each is painted once, in the background, and used at any size. `scale` is in pixels per square of the drawing. */
+export function hull(d: ShipDesign, coat: Coat = {}, scale = 20): Hull {
+  const all = made.get(d) ?? new Map<string, Hull>(), key = JSON.stringify([coat.mods, coat.metal, coat.side, scale]);
   made.set(d, all);
-  let art = all.get(key);
-  if (!art) all.set(key, (art = renderHull(d, coat, { scale })));
-  return art;
+  let one = all.get(key);
+  if (!one) {
+    const now: Hull = (one = { soon: askHull(d, coat, { scale }) });
+    all.set(key, now);
+    now.soon.then((art) => { now.art = art; }, (e) => console.error(e));
+  }
+  return one;
 }
 /** The size of a ship and its middle, in squares of the drawing. */
 export function extent(d: ShipDesign) {

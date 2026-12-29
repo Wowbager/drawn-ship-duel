@@ -10,7 +10,7 @@ import { h, type Child } from './ui.ts';
 export { feet };
 /** `lesson` is what Help offers to show right here. */
 type Around = { title: string; class?: string; lesson?: () => { label: string; run: () => void } | null };
-const tools = (app: App, name: ScreenName, o: Around) => ({ help: () => void openHelp(app, name, o.lesson?.()), settings: () => void openSettings(app.store) });
+const tools = (app: App, name: ScreenName, o: Around) => ({ report: app.report, help: () => void openHelp(app, name, o.lesson?.()), settings: () => void openSettings(app.store) });
 
 /** A place: the bar at the bottom says where the player is. */
 export function placeFrame(app: App, name: ScreenName, game: Place, o: Around, ...room: Child[]): HTMLElement {

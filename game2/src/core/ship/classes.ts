@@ -36,6 +36,8 @@ export const countFields = remembered((d: ShipDesign): Fields => {
  */
 export const FIELD_POINTS: Fields = { weapon: 3, engine: 1, energy: 1, defence: 3 };
 export const pointsOf = (f: Fields): number => FIELD_TYPES.reduce((n, t) => n + f[t] * FIELD_POINTS[t], 0);
+/** What one box takes of the points. */
+export const pointsOfBox = (b: Pick<Block, 'symbol' | 'w' | 'h' | 'weak'>): number => (isEmpty(b) ? 0 : fieldsOf(b) * FIELD_POINTS[fieldType(b)]);
 export const classPoints = (d: ShipDesign): number => pointsOf(countFields(d));
 
 export type ClassId = 'scout' | 'frigate' | 'cruiser';

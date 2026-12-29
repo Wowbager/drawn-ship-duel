@@ -2,7 +2,7 @@
 import type { ShipDesign } from '../core/ship/design.ts';
 import { Flight, type Actor } from '../view/hull/flight.ts';
 import type { Coat } from '../view/hull/looks.ts';
-import { extent, hull } from './pieces.ts';
+import { extent, hull, type Hull } from './pieces.ts';
 import { h, isCalm } from './ui.ts';
 
 /** Where a ship is at a moment. `zoom` is in CSS pixels per square of its drawing. */
@@ -10,22 +10,6 @@ export type Part = { key: string; design: ShipDesign; coat?: Coat } & Pick<Actor
 /** Says who is on stage at `t` seconds, on a canvas of w by h CSS pixels. */
 export type Cast = (t: number, w: number, h: number) => Part[];
 
-/** Paints hulls one after another between frames, so that a screen appears at once. One that can't be painted doesn't hold up the others. */
-const queue: (() => void)[] = [];
-let busy = false;
-function work() { const job = queue.shift(); if (!job) { busy = false; return; } try { job(); } catch (e) { console.error(e); } setTimeout(work, 0); }
-const ready = new WeakMap<ShipDesign, Set<string>>();
-/** True once the picture is there; `then` runs when it gets there. */
-function painted(d: ShipDesign, coat: Coat, scale: number, then: () => void): boolean {
-  const key = JSON.stringify([coat, scale]), has = ready.get(d) ?? new Set<string>();
-  ready.set(d, has);
-  if (has.has(key)) return true;
-  if (has.has(`?${key}`)) return false;
-  has.add(`?${key}`);
-  queue.push(() => { hull(d, coat, scale); has.add(key); then(); });
-  if (!busy) { busy = true; setTimeout(work, 0); }
-  return false;
-}
 /** A few fixed sizes, so that a ship isn't painted again for every pixel. */
 const sizeFor = (pixels: number) => [8, 14, 20, 32, 48].find((s) => s >= pixels) ?? 60;
 
@@ -38,8 +22,15 @@ export function flightDeck(cast: Cast, over?: Over) {
   const kept = new Map<string, Actor['art']>();
   /** Who is in the picture now. */
   let on = new Set<string>();
+  /** Hulls that are being painted. One that can't be painted is only missing. */
+  const awaited = new WeakSet<Hull>();
+  function artOf(design: ShipDesign, coat: Coat, scale: number): Actor['art'] | undefined {
+    const one = hull(design, coat, scale);
+    if (!one.art && !awaited.has(one)) { awaited.add(one); one.soon.then(refresh, () => {}); }
+    return one.art;
+  }
   const actors = (): Actor[] => cast(t, w, tall).flatMap((p): Actor[] => {
-    const coat = p.coat ?? {}, scale = sizeFor(p.zoom * dense), art = painted(p.design, coat, scale, refresh) ? hull(p.design, coat, scale) : p.keep && kept.get(p.key);
+    const coat = p.coat ?? {}, scale = sizeFor(p.zoom * dense), art = artOf(p.design, coat, scale) ?? (p.keep && kept.get(p.key));
     if (!art) return [];
     if (p.keep) kept.set(p.key, art);
     const e = extent(p.design);

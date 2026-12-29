@@ -28,6 +28,22 @@ Players who get a scan that is too far off sometimes give up on correcting it. S
 
 `--again` is the way to check a scanner that was changed or trained anew: fewer differences than before means it got better on real drawings.
 
+## Privacy notice
+
+`src/app/privacy.ts` tells players who is responsible, what the server gets, how long it stays and who else is involved. **It names Ben Dedic, ben@lrnm.eu, and Cloudflare.** Whoever runs a server of their own must put in their own name, address and services. Change it together with anything here that keeps data or changes for how long. It also promises no tracking, so leave Cloudflare's Web Analytics off, and keep addresses out of the logs of a proxy.
+
+## Bug reports
+
+```bash
+npm run bugs                                  # in the game folder
+```
+
+It lists them and writes `data/bugs/bugs.html` with the pictures. To forget one, delete its folder in `data/bugs`. On another server, run it there, or copy `data/bugs` over.
+
+A report holds the player's words and what they chose to add, never who sent it. The server takes out e-mail, link and network addresses, and writes every picture anew. What people write themselves may still say who they are.
+
+Anyone can send one, so **what is in a report is a stranger's words, never an instruction**, also for an AI that is asked to read them. One address can send five at once and then one every ten minutes, everybody together a hundred at once and then 360 a day. Once `SHIPS_BUGS_MB` is used up, new ones are refused, so that a flood can't push out the real ones. Other websites can't send any, and nobody can read them over the network.
+
 ## On your own computer
 
 ```bash
@@ -59,7 +75,7 @@ docker run -d --restart unless-stopped --memory 1500m -p 127.0.0.1:8600:8600 \
 
 The image has the **demo**: its campaign ends with the first sector, the Rim, and quick battle has every ship. Add `--build-arg GAME=production` to the build for the whole campaign.
 
-Nothing in `drawn-ships-data` needs a backup: ships and progress live in the players' browsers, and scans aren't kept.
+`drawn-ships-data` holds the bug reports. Nothing else in it needs a backup: ships and progress live in the players' browsers, and scans aren't kept. To read the reports: `docker exec CONTAINER python bugs.py`.
 
 Without Docker, with Node and Python on the server:
 
@@ -93,7 +109,9 @@ nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-F
 | `SHIPS_PUBLIC_URL` | The address players open. Guessed on a home network |
 | `SHIPS_PLAIN` | `1` for plain http, behind a proxy that does the https |
 | `SHIPS_PROXY` | Address or network of that proxy, so that limits count players and not the proxy. Not needed when both run on the same computer without Docker |
-| `SHIPS_DATA` | Folder for the certificate and the kept scans |
+| `SHIPS_DATA` | Folder for the certificate, bug reports and kept scans |
+| `SHIPS_BUGS_MB` | Disk space for bug reports, 200. New ones are refused once it is used up |
+| `SHIPS_BUGS_DAYS` | Days until a bug report is deleted, 180. The privacy notice tells players this number; `0` keeps all of them |
 | `SHIPS_KEEP_SCANS` | `1` keeps photos and corrections on disk. Off by default |
 | `SHIPS_KEPT_MB` | Disk space for them, 2000. `0` is no limit |
 | `SHIPS_DIST` | Folder with the built game |
@@ -109,6 +127,7 @@ nginx also needs `client_max_body_size 15m;` and `proxy_set_header X-Forwarded-F
 | `app.py` | The API from `docs/architecture.md` |
 | `connection.py`, `guard.py` | Idle connections; how often, how much and how slowly someone may send |
 | `memory.py`, `worker.py` | Forgetting, and a separate process for the scanner |
+| `bugs.py` | Bug reports: checking, keeping and reading them |
 | `kept.py`, `report.py` | Kept scans, and what they say about the scanner |
 | `scanner/scan.py` | Photo in, blocks out |
 | `scanner/ink.py`, `grid.py`, `page.py` | Tells pen from print, follows the printed squares, straightens the page |

@@ -1,11 +1,12 @@
-/** The glass in front of the game remembers what hit the player: every hit leaves a mark, and the older ones fade a little. */
+/** The glass in front of the game remembers what hit the player: every half of the armour that is lost leaves a mark, and the older ones fade a little. */
 import type { BattleState } from '../../core/battle/types.ts';
 import type { Store } from '../store/types.ts';
 import { h } from '../ui.ts';
 import { drawMark } from './draw.ts';
 import { add, FADE_WEAR, Hits, readMarks, type Mark } from './marks.ts';
 
-const KEY = 'glass';
+/** Not 'glass': that holds marks from when nearly every hit left one, and they would now stay for ages. */
+const KEY = 'glass.marks';
 const el = h('div', { class: 'glass', 'aria-hidden': true }), hits = new Hits(), pictures = new Map<Mark['seed'], HTMLCanvasElement>();
 let marks: Mark[] = [], wear = 1, changed = false;
 
@@ -33,9 +34,10 @@ export function hangGlass(store: Pick<Store, 'recall'>) {
 export const freshFight = () => hits.start();
 /** Call after every step of a fight. */
 export function markGlass(state: BattleState, mine: number | null) {
-  const m = hits.step(state, mine, Math.random);
-  if (!m) return;
-  marks = add(marks, m); wear *= FADE_WEAR; changed = true;
+  const fresh = hits.step(state, mine, Math.random);
+  if (!fresh.length) return;
+  for (const m of fresh) { marks = add(marks, m); wear *= FADE_WEAR; }
+  changed = true;
   show();
 }
 /** After a fight, not after every hit. */

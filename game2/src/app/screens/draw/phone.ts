@@ -5,17 +5,18 @@ import { qrSvg } from '../../../share/index.ts';
 import { chosen } from './chosen.ts';
 import type { Waiting } from './handoff.ts';
 import { meansFor, writeLink, type Tab } from './means.ts';
+import { paperOf } from './paper-kind.ts';
 import { plate } from './plate.ts';
 import type { View } from './types.ts';
 
 export function phoneView(flow: Flow, waiting: Waiting, open?: Tab): View {
-  const bed = plate(flow, (f) => void flow.read(f)), code = h('div', { class: 'qr' }), link = h('span', { class: 'link' }), far = h('span', { class: 'link' }), status = h('p', { class: 'hot', role: 'status' });
+  const bed = plate(flow, (f) => void flow.read(f)), code = h('div', { class: 'qr', 'data-private': true }), link = h('span', { class: 'link', 'data-private': true }), far = h('span', { class: 'link', 'data-private': true }), status = h('p', { class: 'hot', role: 'status' });
   const { local, tailscale } = flow.server!.addresses;
   const quit = waiting.onCode(() => {
     const made = waiting.code;
     if (!made) { code.replaceChildren(); link.textContent = far.textContent = ''; status.textContent = waiting.trouble || 'Making a code…'; return; }
     // The code also says what the player owns, so that the phone shows the same parts and the same list. A link that is typed stays short and goes without.
-    const list = chosen(flow.app.store), url = made.url.replace(/#.*$/, `#${writeLink({ to: made.id, means: meansFor(flow), open, ...(list && { pick: list }) })}`);
+    const list = chosen(flow.app.store), paper = paperOf(flow.app.store), url = made.url.replace(/#.*$/, `#${writeLink({ to: made.id, means: meansFor(flow), open, ...(list && { pick: list }), ...(paper && { paper }) })}`);
     code.innerHTML = qrSvg(url) ?? made.qr;                    // our own, or from our own server
     code.firstElementChild?.setAttribute('role', 'img'); code.firstElementChild?.setAttribute('aria-label', 'Code for your phone');
     link.textContent = made.url; far.textContent = (tailscale ?? '') + made.url.slice(made.url.indexOf('/scan.html')); status.textContent = 'Waiting for your phone';

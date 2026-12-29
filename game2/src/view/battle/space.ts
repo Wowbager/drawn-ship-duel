@@ -9,7 +9,7 @@ function stars(size: number, count: number, biggest: number, seed: number, grain
   if (grain) {
     // Fine grain hides the steps between the dark colours of the nebula.
     const d = g.createImageData(size, size);
-    for (let i = 0; i < d.data.length; i += 4) { d.data.fill(random() < 0.5 ? 0 : 255, i, i + 3); d.data[i + 3] = random() * grain; }
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = random() < 0.5 ? 0 : 255; d.data[i + 3] = random() * grain; }
     g.putImageData(d, 0, 0);
   }
   for (let i = 0; i < count; i++) {

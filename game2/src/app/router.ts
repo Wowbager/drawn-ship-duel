@@ -15,6 +15,7 @@ export class Router {
   private screen: Screen | null = null;
   private entry: Entry = { i: 0, prev: null };
   private address = '';
+  private route: Route = { screen: 'home' };
   /** Counts attempts to show something, so that a slow screen can't appear after a newer one. */
   private turn = 0;
   private asking = false;
@@ -47,6 +48,9 @@ export class Router {
   }
   /** The screen before this one in the history. A fight has no address, so after one this is null. */
   from(): Route | null { return this.entry.prev === null ? null : parseAddress(this.entry.prev); }
+
+  /** What is on the page now, for a bug report. */
+  now(): { route: Route; screen: Screen | null } { return { route: this.route, screen: this.screen }; }
 
   private known(state: unknown): Entry | null { const s = state as Entry | null; return s && typeof s.i === 'number' ? s : null; }
 
@@ -111,7 +115,7 @@ export class Router {
       next = troubleScreen(this.app, e, () => void this.show(route));
     }
     if (late()) { next.leave?.(); return; }
-    this.screen = next;
+    this.screen = next; this.route = route;
     next.el.classList.add('screen', `screen-${route.screen}`);
     this.host.replaceChildren(next.el);
     this.host.removeAttribute('aria-busy');

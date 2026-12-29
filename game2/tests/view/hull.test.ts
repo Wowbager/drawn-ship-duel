@@ -4,11 +4,11 @@ import { CLASSIC_SHIPS, ENEMIES, READY_SHIPS } from '../../src/core/content/inde
 import { cellsOf, parseDesign, type Block, type Point, type ShipDesign } from '../../src/core/ship/design.ts';
 import { bareSides } from '../../src/view/hull/bare.ts';
 import { splitShip } from '../../src/view/hull/outliers.ts';
-import { exhaustsOf } from '../../src/view/hull/exhausts.ts';
+import { exhaustsOf, seepsOf } from '../../src/view/hull/exhausts.ts';
 import { FAMILIES, heatOf } from '../../src/view/hull/heat.ts';
 import { boundsOf, gridFor } from '../../src/view/hull/outline.ts';
 import { paintHull, type HullPixels } from '../../src/view/hull/paint.ts';
-import { planHull, type HullPlan } from '../../src/view/hull/plan.ts';
+import { onPaper, planHull, type HullPlan } from '../../src/view/hull/plan.ts';
 import { boxHull } from '../../src/app/screens/draw/work.ts';
 import { kindOf, LAMPS, lookOf, type Look } from '../../src/view/hull/looks.ts';
 import { MOD_IDS } from '../../src/core/ship/modifiers.ts';
@@ -100,6 +100,17 @@ test('flames come out where the hull ends, and buried engines show none', () => 
   const d = ship([box(0, 0, 6, 20)], [B('engine', 2, 18, 2, 2), B('engine', 2, 8, 2, 2), B('engine', 0, 15, 2, 1)]), e = exhaustsOf(d, 3);
   assert.deepEqual(e.map((x) => x.way), [0, -1]);
   assert.ok(Math.abs(e[0].y - 20) < 0.2 && Math.abs(e[1].x) < 0.2);
+});
+test('every ship with an engine leaves a trail, a faint one if the engine is covered', () => {
+  const seeps = (d: ShipDesign) => seepsOf(d, exhaustsOf(d, 3)), near = (a: number, b: number) => Math.abs(a - b) < 0.2;
+  const deep = seeps(ship([box(0, 0, 6, 20)], [B('engine', 2, 8, 2, 2), B('engine', 2, 5, 2, 2)]));
+  assert.equal(deep.length, 1, 'engines behind each other share one'); assert.ok(deep[0].covered && near(deep[0].y, 20) && deep[0].x === 3);
+  assert.deepEqual(seeps(ship([box(0, 0, 6, 20)], [B('engine', 2, 18, 2, 2), B('engine', 2, 8, 2, 2)])), [], 'an open engine hides those in front of it');
+  assert.equal(seeps(ship([box(0, 0, 6, 20)], [B('engine', 4, 18, 2, 2), B('engine', 0, 8, 2, 2)])).length, 1, 'but not those beside it');
+  const wide = seeps(ship([box(0, 0, 6, 20)], [B('engine', 0, 15, 2, 1), B('engine', 4, 15, 2, 1)]));
+  assert.deepEqual(wide.map((e) => [e.x, e.way]), [[1, 0], [5, 0]], 'sideways engines push a little too');
+  assert.deepEqual(seeps(ship([box(0, 0, 6, 20)], [B('reactor', 2, 8, 2, 2)])), []);
+  for (const d of [...all, ringShip(), fork(), spiked()]) { const p = planHull(d), back = onPaper(p).exhausts.filter((e) => !e.way); if (d.blocks.some((b) => b.symbol === 'engine')) assert.ok(back.length, d.name); }
 });
 
 test('any valid design gets a visible hull of about its own size', () => {
@@ -226,6 +237,31 @@ test('limbs never grow in front of a gun, over an engine or into the ship', () =
       assert.ok(p.exhausts.every((e) => Math.hypot(e.x - l.x, e.y - l.y) > 1), `${d.name}: a limb stands on an engine`);
     }
   }
+});
+const round = (r: number, n = 48): Point[] => Array.from({ length: n }, (_, i) => { const t = ((i + 0.5) / n) * 2 * Math.PI; return [9 + r * Math.sin(t), 9 - r * Math.cos(t)]; });
+/** A round ship with a hole in it. */
+const ringShip = () => { const out = round(9), hole = round(5).reverse(); return ship([[...out, out[0], hole[hole.length - 1], ...hole]], [B('cannon', 8, 1, 2, 2), B('reactor', 2, 8, 2, 2), B('reactor', 14, 8, 2, 2), B('engine', 8, 15, 2, 2)]); };
+/** Two thin spikes beside a gun, and swept wings. */
+const spiked = () => { const right: Point[] = [[10, 0], [14, 13], [17, 14], [18, 17], [11, 15], [10, 15], [10, 13]]; return ship([[...right, ...right.map(([x, y]): Point => [18 - x, y]).reverse(), [8, 5], [10, 5]]], [B('cannon', 8, 5, 2, 4), B('tank', 6, 7, 2, 4), B('tank', 10, 7, 2, 4), B('reactor', 8, 9, 2, 4), B('engine', 6, 11, 2, 4), B('engine', 10, 11, 2, 4), B('armour', 4, 13, 2, 2), B('armour', 12, 13, 2, 2)]); };
+test('cooling plates fit round hulls: none is a splinter, and both sides match', () => {
+  for (const d of [ringShip(), fork(), ship([round(6.5)], [B('cannon', 8, 5, 2, 3), B('engine', 8, 12, 2, 2)])]) {
+    const p = planHull(d), { all: plates, at } = p.guides.tiles(), size = new Map(plates.map((t) => [t, 0])), { W, H, scale, x, y, edge } = p.hull;
+    for (let i = 0; i < W * H; i++) if (edge[i] > 0) { const { tile } = at((i % W) / scale + x, Math.floor(i / W) / scale + y); size.set(tile, size.get(tile)! + 1 / scale ** 2); }
+    const n = [...size.values()], mean = n.reduce((s, v) => s + v, 0) / n.length;
+    assert.ok(plates.length > 8 && Math.min(...n) > 0.25 * mean, `${plates.length} plates, the smallest ${Math.min(...n).toFixed(2)} of ${mean.toFixed(2)}`);
+    for (let u = 0.3; u < 8; u += 0.7) assert.equal(at(p.bounds.mid + u, p.bounds.top + 4).tile, at(p.bounds.mid - u, p.bounds.top + 4).tile);
+  }
+});
+test('strong engines keep drawn spikes and mount blades on them that start small and get longer', () => {
+  const p = planHull(spiked()), top = (edge: Float32Array) => Math.floor(edge.findIndex((e) => e > 0) / p.hull.W) / p.hull.scale, tops = [p.hull.edge, ...[1, 2, 3].map((n) => p.guides.pointed(n).edge)].map(top);
+  assert.ok(tops[0] - tops[1] > 1.5, 'the spikes are there at all'); assert.ok(tops[1] - tops[2] > 0.3 && tops[2] - tops[3] > tops[1] - tops[2], String(tops));
+  assert.ok(edgeAt(p, 9, 2, p.guides.pointed(3).edge) < 0, 'nothing grows across the gap between them');
+});
+test('a round ship with strong engines gets a nose and tail fins, and no point grows behind an engine', () => {
+  const p = planHull(ringShip()), s = p.guides.spikes(), { top, h, mid } = p.bounds;
+  assert.ok(s.every((o) => o.added), 'none of them is drawn'); assert.ok(p.guides.pointed(1).past.every((v) => v < 0) && p.guides.pointed(2).past.some((v) => v > 0), 'they come with the second level');
+  assert.ok(s.some((o) => o.x === mid && o.y < top + 1) && s.some((o) => o.x > mid && o.y > top + h * 0.45));
+  for (const d of all) { const q = planHull(d); for (const o of q.guides.spikes()) assert.ok(!q.exhausts.some((e) => !e.way && o.way[1] > 0.2 && Math.abs(e.x - o.x) < e.width / 2 && Math.abs(e.y - o.y) < 2), d.name); }
 });
 test('plates come off first where nothing stands under them', () => {
   const p = planHull(ship([[[4, 0], [6, 0], [10, 9], [0, 9]]], [B('reactor', 4, 3, 2, 2), B('tank', 4, 5, 2, 2), B('engine', 4, 7, 2, 2)])), { order, bare } = p.guides.unused();

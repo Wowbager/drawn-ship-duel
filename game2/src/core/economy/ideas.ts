@@ -90,7 +90,7 @@ export function listsFor(c: ClassId, means: Means | null): (Idea & { short: bool
   return CHEAT_SHEETS[c].flatMap((s): (Idea & { short: boolean })[] => { const is = (i: Idea) => i.sheet.id === s.id, now = own.find(is), then = later.find(is); return now ? [{ ...now, short: false }] : then ? [{ ...then, short: true }] : []; });
 }
 
-export type Drawable = { symbol: SymbolId; /** The smallest box that works. */ w: number; h: number; /** Squares of the largest box. */ most: number; /** What has to happen first, or null when it can be drawn now. */ no: string | null };
+export type Drawable = { symbol: SymbolId; /** The smallest box that works. */ w: number; h: number; /** Squares of the largest box. */ most: number; /** Every size it can have, wide and high, the smallest first. */ sizes: readonly (readonly [w: number, h: number])[]; /** What has to happen first, or null when it can be drawn now. */ no: string | null };
 /** No single box is larger than this in any class. */
 const EDGE = 9;
 const SIZES = Array.from({ length: EDGE * EDGE }, (_, i) => [1 + (i % EDGE), 1 + Math.floor(i / EDGE)] as const).sort((a, b) => a[0] * a[1] - b[0] * b[1] || a[0] - b[0]);
@@ -98,11 +98,11 @@ const SIZES = Array.from({ length: EDGE * EDGE }, (_, i) => [1 + (i % EDGE), 1 +
 export function drawable(symbol: SymbolId, u: Unlocks | null): Drawable {
   const all = SIZES.map(([w, h]) => ({ symbol, x: 0, y: 0, w, h })).filter((b) => !sizeProblem(b)), last = CLASSES[CLASSES.length - 1];
   const fits = all.filter((b) => (u ? !lockOf(b, u) : fieldsOf(b) <= last.largest[fieldType(b)]));
-  if (fits.length) return { symbol, w: fits[0].w, h: fits[0].h, most: Math.max(...fits.map(fieldsOf)), no: null };
+  if (fits.length) return { symbol, w: fits[0].w, h: fits[0].h, most: Math.max(...fits.map(fieldsOf)), sizes: fits.map((b) => [b.w, b.h] as const), no: null };
   // Of all sizes, the one that is nearest: made of the most common and the fewest materials, and for the smallest class.
   const far = (b: Block) => Math.max(...needsOf(b).map((m) => MATERIALS.indexOf(m))) * 100 + needsOf(b).length * 10 + classRank(CLASSES.find((c) => fieldsOf(b) <= c.largest[fieldType(b)])?.id ?? last.id);
   const near = all.reduce((a, b) => (far(b) < far(a) ? b : a));
-  return { symbol, w: near.w, h: near.h, most: fieldsOf(near), no: lockOf(near, u) };
+  return { symbol, w: near.w, h: near.h, most: fieldsOf(near), sizes: [[near.w, near.h]], no: lockOf(near, u) };
 }
 
 /** What a drawing still lacks of a list, as symbols and boxes. One large box does for several small ones. */

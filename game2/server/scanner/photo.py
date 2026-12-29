@@ -50,6 +50,14 @@ def clean(data):
     return cv2.imencode('.jpg', open_photo(data), [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
 
 
+def small(data, most=1600):
+    """A picture for a bug report: decoded and written anew, so that nothing but the picture is left of the file, and no larger than needed."""
+    img = open_photo(data)
+    k = most / max(img.shape[:2])
+    if k < 1: img = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    return cv2.imencode('.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+
+
 def pack(page):
     """A page as plain data of about a megabyte. The picture is ready to be sent as it is."""
     save = lambda kind, a, *how: cv2.imencode(kind, a, list(how))[1].tobytes()

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Scan } from '../../src/app/screens/draw/types.ts';
 import { LIMITS } from '../../src/core/ship/design.ts';
-import { add, answer, arrowAt, arrowOf, askSize, blocksOf, boxBetween, boxHull, canPoint, carryOver, copyAcross, corrected, cutsOf, dismiss, emptyBlanks, finish, freeName, gridLines, halves, inPlace, isUnread, joins, lopsided, openParcel, point, questions, remove, reopenWork, resize, riddles, solve, startWork, swap, turnOn, wrongSize, type Work } from '../../src/app/screens/draw/work.ts';
+import { add, addClear, answer, arrowAt, arrowOf, askSize, blocksOf, boxBetween, boxHull, canPoint, carryOver, copyAcross, corrected, cutsOf, dismiss, emptyBlanks, finish, freed, freeName, gridLines, halves, isUnread, joins, LOWER_RIGHT, lopsided, merge, move, openParcel, otherWays, point, put, questions, readAgain, remove, reopenWork, resize, riddles, solve, startWork, straightened, swap, toRead, turnOn, UPPER_LEFT, wrongSize, type Work } from '../../src/app/screens/draw/work.ts';
 
 const block = (symbol: string, x: number, y: number, w: number, h: number, sure = 1) => ({ symbol, x, y, w, h, sure, guesses: [symbol] }) as Scan['blocks'][number];
 const scan = (blocks: Scan['blocks'], unread: Scan['unread'] = []): Scan => ({ id: 'a', version: '1', columns: 20, rows: 16, blocks, unread, blurry: [], small: false, sureLimit: 0.8 });
@@ -29,12 +29,13 @@ test('the grid that is shown runs along the boxes', () => {
   assert.deepEqual(gridLines(one, 1, 4.5, 7.5, 'y'), [5, 6, 7]); assert.deepEqual(gridLines(one, 2, 2, 7.5, 'y'), [3, 5, 7]);
 });
 
-test('blocks never end up on top of each other or off the page', () => {
+test('a box that is pulled is right: what lies there makes room, and nothing leaves the page', () => {
   const w = startWork(scan([block('tank', 0, 0, 2, 2), block('tank', 2, 0, 2, 2)]));
-  assert.equal(resize(w, 0, 'end', 3, 2), w);
-  assert.equal(resize(w, 0, 'start', -5, -5), w);
-  assert.deepEqual(resize(w, 1, 'end', 6.4, 99).marks[1], { ...w.marks[1], w: 4, h: LIMITS.block, moved: true });
-  assert.equal(resize(w, 1, 'end', 0, 0).marks[1].w, 1);
+  assert.deepEqual(resize(w, 0, LOWER_RIGHT, 3, 2).marks.map((m) => [m.x, m.w]), [[0, 3], [3, 1]], 'the neighbour is smaller now');
+  assert.deepEqual(resize(w, 0, LOWER_RIGHT, 4, 2).marks.map((m) => m.key), [0], 'nothing was left of it');
+  assert.equal(resize(w, 0, UPPER_LEFT, -5, -5), w);
+  assert.deepEqual(resize(w, 1, LOWER_RIGHT, 6.4, 99).marks[1], { ...w.marks[1], w: 4, h: LIMITS.block, moved: true });
+  assert.equal(resize(w, 1, LOWER_RIGHT, 0, 0).marks[1].w, 1);
   assert.equal(remove(w, 0).marks.length, 1);
 });
 
@@ -80,9 +81,9 @@ test('every correction survives a close-up, also when the page has grown', () =>
   const at = { x: 3, y: 1 };
   let w = startWork(scan([block('tank', 2, 2, 2, 2), block('reactor', 4, 2, 3, 3), block('area', 9, 9, 3, 3), { ...block('cannon', 12, 2, 2, 3), side: 'left' }, block('laser', 8, 2, 1, 2, 0.4)], [{ x: 2, y: 4, w: 2, h: 2 }]));
   assert.ok(!corrected(w));
-  for (const change of [answer(w, 5, 'cannon'), remove(w, 2), resize(w, 1, 'end', 6, 4), point(w, 3, 'forward'), add(w, { x: 1, y: 9, w: 1, h: 1, symbol: null, sure: 0, guesses: [] }, { x: 1, y: 9 })!.work]) assert.ok(corrected(change));
-  w = resize(point(remove(answer(w, 5, 'cannon'), 2), 3, 'right'), 1, 'end', 6, 4);
-  w = add(resize(w, 4, 'end', 9, 5), { x: 1, y: 9, w: 1, h: 2, symbol: null, sure: 0, guesses: [] }, { x: 1.5, y: 9.5 })!.work;
+  for (const change of [answer(w, 5, 'cannon'), remove(w, 2), resize(w, 1, LOWER_RIGHT, 6, 4), point(w, 3, 'forward'), add(w, { x: 1, y: 9, w: 1, h: 1, symbol: null, sure: 0, guesses: [] }, { x: 1, y: 9 })!.work]) assert.ok(corrected(change));
+  w = resize(point(remove(answer(w, 5, 'cannon'), 2), 3, 'right'), 1, LOWER_RIGHT, 6, 4);
+  w = add(resize(w, 4, LOWER_RIGHT, 9, 5), { x: 1, y: 9, w: 1, h: 2, symbol: null, sure: 0, guesses: [] }, { x: 1.5, y: 9.5 })!.work;
   // The close-up sees everything the way it was read at first, but knows the laser now, and one block more.
   const fresh = startWork(scan([block('tank', 5, 3, 2, 2), block('reactor', 7, 3, 3, 3), block('area', 12, 10, 3, 3), { ...block('cannon', 15, 3, 2, 3), side: 'left' }, block('laser', 11, 3, 1, 3), block('laser', 5, 5, 2, 2), block('engine', 9, 12, 1, 2)]));
   const now = carryOver(w, fresh, at), has = (x: number, y: number) => now.marks.find((m) => m.x === x && m.y === y);
@@ -197,6 +198,60 @@ test('a box drawn with the finger snaps to whole squares and replaces everything
   assert.deepEqual(boxBetween(page, at(18, 18), at(25, 25)), { x: 18, y: 18, w: 2, h: 2 });
   const mark = (key: number, x: number, y: number, w: number, h: number) => ({ key, x, y, w, h, symbol: 'tank' as const, sure: 1, guesses: [] });
   const work = { ...page, marks: [mark(0, 1, 1, 1, 4), mark(1, 2, 1, 1, 1), mark(2, 5, 5, 1, 1)], doubts: [{ now: [{ x: 1, y: 1, w: 1, h: 4 }], or: [{ ...mark(9, 1, 1, 1, 2) }] }], removed: [], next: 3 } as unknown as Work;
-  assert.deepEqual(inPlace(work, { x: 1, y: 3, w: 1, h: 2 }), [0]); assert.deepEqual(inPlace(work, { x: 1, y: 1, w: 2, h: 1 }), [0, 1]);
+  assert.deepEqual(put(work, { x: 1, y: 3, w: 1, h: 2 }).work.marks.map((m) => [m.key, m.y, m.h]), [[0, 1, 2], [1, 1, 1], [2, 5, 1], [3, 3, 2]]); assert.deepEqual(put(work, { x: 1, y: 1, w: 2, h: 4 }).work.marks.map((m) => m.key), [2, 3]);
   assert.equal(riddles(work).length, 1); assert.equal(riddles(dismiss(work, riddles(work)[0])).length, 0);
+});
+
+test('a box drawn between the squares shows where it was, and can go to the other side', () => {
+  const gun = { ...block('cannon', 3, 3, 1, 2), drawn: { x: 3.5, y: 3, w: 1, h: 2 } }, w = startWork(scan([gun, block('tank', 3, 5, 2, 1)]));
+  assert.deepEqual(straightened(w).map((m) => m.key), [0]);
+  const [way, ...more] = otherWays(w, 0); assert.equal(more.length, 0); assert.equal(way.to, 'right');
+  const right = way.work.marks[0]; assert.deepEqual([right.x, right.drawn!.x], [4, 3.5]); assert.equal(otherWays(way.work, 0)[0].to, 'left');
+  assert.deepEqual(otherWays(w, 1), []);
+  assert.deepEqual(otherWays(startWork(scan([gun, block('tank', 4, 4, 1, 1)])), 0), [], 'something is in the way');
+  assert.deepEqual(blocksOf(w)[0], { symbol: 'cannon', x: 3, y: 3, w: 1, h: 2 }, 'the ship only knows whole squares');
+  assert.equal(straightened(resize(w, 0, LOWER_RIGHT, 4, 4)).length, 0, 'the player has said where it is');
+  assert.ok(reopenWork(JSON.parse(JSON.stringify(w)))); assert.equal(reopenWork({ ...w, marks: [{ ...w.marks[0], drawn: { x: .3, y: 0, w: 1, h: 1 } }] }), null);
+  const kept = carryOver(answer(w, 0, 'laser'), startWork(scan([])), { x: 2, y: 1 }).marks.find((m) => m.symbol === 'laser')!;
+  assert.deepEqual([kept.x, kept.y, kept.drawn!.x, kept.drawn!.y], [5, 4, 5.5, 4]);
+});
+
+const boxes = (w: Work) => w.marks.map((m) => [m.key, m.x, m.y, m.w, m.h]);
+test('one box that was read as two: pulled over the other, dropped on it, or joined, it is one again', () => {
+  const w = startWork(scan([block('laser', 4, 4, 2, 3, 0.5), block('tank', 6, 4, 1, 3, 0.5)])), one = [[0, 4, 4, 3, 3]];
+  assert.deepEqual(boxes(resize(w, 0, { x: 1, y: 0 }, 7.2, 0)), one);
+  assert.deepEqual(boxes(merge(w, 0, 1)), one);
+  assert.deepEqual(boxes(move(w, 1, -1, 0)), [[1, 4, 4, 3, 3]]);
+  assert.deepEqual(toRead(w, merge(w, 0, 1)).map((m) => m.key), [0], 'and is read again');
+  assert.deepEqual(toRead(w, w), []);
+  assert.deepEqual(toRead(w, resize(answer(w, 0, 'tank'), 0, { x: 1, y: 0 }, 7, 0)), [], 'the player has said what it is');
+});
+test('two boxes that were read as one: the free half is looked at when it is made smaller', () => {
+  const w = startWork(scan([block('tank', 4, 4, 3, 6)])), less = resize(w, 0, { x: 0, y: 1 }, 0, 7), rest = { x: 4, y: 7, w: 3, h: 3 };
+  assert.deepEqual(freed(w, less), [rest]);
+  assert.deepEqual(freed(w, move(w, 0, 0, 2)), [], 'a box that was moved leaves nothing behind');
+  assert.deepEqual(freed(w, resize(w, 0, LOWER_RIGHT, 6, 7)), [], 'the rest is no box');
+  assert.deepEqual(freed(w, put(less, { x: 4, y: 8, w: 1, h: 1 }).work), [], 'the place is taken');
+  const seen = { ...rest, symbol: 'tank' as const, sure: 0.9, guesses: [] };
+  assert.equal(addClear(less, rest, seen).marks.length, 2);
+  assert.equal(addClear(less, rest, { ...seen, sure: 0.5 }), less, 'nothing is added on a guess');
+});
+test('a box is moved by whole squares, stays on the page, and only joins what it can', () => {
+  const w = startWork(scan([block('tank', 0, 4, 2, 2), block('engine', 5, 4, 2, 3)]));
+  assert.equal(move(w, 0, 0.4, -0.4), w);
+  assert.deepEqual(boxes(move(w, 0, -9, 99))[0], [0, 0, 14, 2, 2]);
+  assert.deepEqual(boxes(move(w, 0, 4, 0)), [[0, 4, 4, 2, 2], [1, 6, 4, 1, 3]], 'they make no box together, so the other one gives way');
+});
+test('an answer that makes no part at the new size is asked about again', () => {
+  const w = answer(startWork(scan([block('tank', 4, 4, 2, 3), block('engine', 4, 7, 2, 2)])), 0, 'shotgun'), less = resize(w, 1, { x: 0, y: -1 }, 0, 5);
+  assert.equal(wrongSize(w.marks[0]), null); assert.ok(wrongSize(less.marks[0]));
+  assert.deepEqual(questions(less).map((m) => m.key), [0]);
+});
+test('what the server reads late never overrules the player', () => {
+  const w = startWork(scan([block('laser', 4, 4, 2, 2, 0.5)])), m = w.marks[0], found = { ...block('tank', 4, 4, 2, 2, 0.9) };
+  const now = readAgain(w, 0, m, found).marks[0];
+  assert.deepEqual([now.symbol, now.sure, now.guesses], ['tank', 0.9, ['tank', 'laser']]);
+  assert.equal(readAgain(answer(w, 0, 'reactor'), 0, m, found).marks[0].symbol, 'reactor');
+  assert.equal(readAgain(resize(w, 0, LOWER_RIGHT, 7, 6), 0, m, found).marks[0].symbol, 'laser', 'it has another size by now');
+  assert.deepEqual(questions(readAgain(startWork(scan([block('laser', 4, 4, 2, 2)])), 0, m, null)).length, 1, 'without the server the player is asked');
 });

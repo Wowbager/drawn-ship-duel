@@ -36,6 +36,7 @@ void main() {
   result = vec4(col * a, a);
 }`;
 const NOISE = 256;
+let noise: Uint8Array | null = null;
 /** Soft random clouds that repeat without a seam. */
 function cloudNoise(): Uint8Array {
   const out = new Uint8Array(NOISE * NOISE * 4), smooth = (t: number) => t * t * (3 - 2 * t);
@@ -65,7 +66,7 @@ export class Acid implements Effect {
   readonly under = new Container();
   readonly over = new Container();
   private patches: Patch[] = [];
-  private noise = new BufferImageSource({ resource: cloudNoise(), width: NOISE, height: NOISE, addressMode: 'repeat', scaleMode: 'linear', alphaMode: 'no-premultiply-alpha' });
+  private noise = new BufferImageSource({ resource: (noise ??= cloudNoise()), width: NOISE, height: NOISE, addressMode: 'repeat', scaleMode: 'linear', alphaMode: 'no-premultiply-alpha' });
   private bite = 0;
 
   private make(): Patch {
@@ -123,6 +124,8 @@ export class Acid implements Effect {
       }
     }
   }
+  /** Without clouds the shader throws every pixel away. */
+  warm() { const p = this.make(); this.patches.pop(); p.box.set([0, 0, 1, 1]); return () => { dropMesh(p.under); dropMesh(p.over); }; }
   clear() { for (const p of this.patches) { dropMesh(p.under); dropMesh(p.over); } this.patches = []; }
   destroy() { this.clear(); this.noise.destroy(); }
 }

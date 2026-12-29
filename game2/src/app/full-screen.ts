@@ -1,7 +1,7 @@
 /**
  * On phones held sideways the game fills the whole screen: no address bar, and the picture reaches around the camera instead of leaving a black strip beside it.
  * Upright there is room enough, so there it never does, and turning the phone upright ends it.
- * Browsers only allow it right after a press, so every press asks again until it is so. That also brings it back after a photo, a file or another app.
+ * Turning the phone sideways is enough where the browser allows that, as Chrome does. Otherwise it takes a press, so every press asks again until it is so. That also brings it back after a photo, a file or another app.
  * iPhones don't let web pages do this. There the game has to be put on the home screen, which index.html prepares.
  */
 import type { Store } from './store/types.ts';
@@ -28,9 +28,11 @@ export function keepFull(store: Pick<Store, 'recall'>) {
   addEventListener('click', (e) => { if (!(e.target as Element).closest?.('label, input, a[download]')) setTimeout(fill, 200); });
   // One that opened in between is saved by going back; the next press tries again.
   addEventListener('fullscreenchange', () => { if (document.fullscreenElement && asking()) void document.exitFullscreen().catch(() => {}); });
-  // `resize` as well, for browsers that don't tell when the phone is turned.
   const turned = () => { if (upright() && document.fullscreenElement) void document.exitFullscreen().catch(() => {}); };
-  screen.orientation?.addEventListener?.('change', turned); addEventListener('resize', turned);
+  // Browsers allow it without a press only while they are telling that the phone was turned, so not a moment later.
+  screen.orientation?.addEventListener?.('change', () => { turned(); fill(); });
+  // For browsers that don't tell.
+  addEventListener('resize', turned);
   // Steering is no click.
   addEventListener('pointerup', (e) => { if ((e.target as Element).closest?.('.fight')) fill(); });
 }

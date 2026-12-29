@@ -28,7 +28,8 @@ export const create: ScreenOf<'home'> = (app) => {
   let ships = flying();
   const screen = h('main', { class: 'deck' }), play = new Play(screen, () => deck.el);
   const deck = flightDeck((t, w, tall) => {
-    const wide = w > 760, spots = wide ? [[0.7, 0.36, 0.3], [0.54, 0.76, 0.2], [0.87, 0.78, 0.2]] : [[0.62, 0.66, 0.26], [0.2, 0.84, 0.15], [0.84, 0.9, 0.15]];
+    // Always beside the buttons, never behind them: home.css keeps those on the left.
+    const spots = tall > w ? [[0.81, 0.42, 0.26], [0.81, 0.64, 0.2], [0.81, 0.84, 0.2]] : w > 1150 && tall > 480 ? [[0.7, 0.36, 0.3], [0.54, 0.76, 0.2], [0.87, 0.78, 0.2]] : [[0.75, 0.33, 0.27], [0.62, 0.78, 0.17], [0.88, 0.78, 0.17]];
     return play.move(ships.map((s, i): Part => {
       const [x, y, size] = spots[i], e = extent(s.design), angle = 0.62 + Math.sin(t * 0.3 + i) * 0.03;
       return { key: `menu ${i}`, ...s, angle, zoom: Math.min(30, (Math.min(w, tall * 1.6) * size) / Math.max(e.w, e.h)), push: 1, x: x * w + Math.sin(t * 0.4 + i * 2) * 10, y: y * tall + Math.sin(t * 0.8 + i * 3.4) * 5, drift: [-Math.sin(angle) * 150, Math.cos(angle) * 150] };
@@ -44,7 +45,7 @@ export const create: ScreenOf<'home'> = (app) => {
       // Without the scanner a drawing can't become a ship, so it isn't promised. `asked` draws the menu again.
       ...(reads ? [entry('Draw a ship', 'On squared paper. A photo makes it fly', go('draw'))] : []),
       entry('Quick battle', 'Any ships, nothing to unlock', go('quick')),
-      h('div', { class: 'more' }, started && button('New campaign', () => void startOver()), button('Help', () => void openHelp(app, 'home', { label: 'First flight', run: go('intro') })), button('Settings', () => void openSettings(store)), button('Credits', () => void credits(app))));
+      h('div', { class: 'more' }, started && button('New campaign', () => void startOver()), button('Help', () => void openHelp(app, 'home', { label: 'First flight', run: go('intro') })), button('Settings', () => void openSettings(store)), button('About and privacy', () => void credits(app)), button('Report a bug', app.report)));
     warning.replaceChildren(...(store.lasting ? [] : [h('p', { class: 'note warning' }, 'This browser doesn’t let the game save anything. Ships and progress are gone when you close the page.')]));
   }
   async function startOver() {
@@ -59,13 +60,13 @@ export const create: ScreenOf<'home'> = (app) => {
   void app.asked.then(() => {
     if (reads !== !!app.server) { reads = !!app.server; draw(); }
     const url = app.server?.addresses.local;
-    if (url) where.replaceChildren(h('p', { class: 'where can-copy' }, 'On your network: ', h('b', null, url)));
+    if (url) where.replaceChildren(h('p', { class: 'where can-copy', 'data-private': true }, 'On your network: ', h('b', null, url)));
   });
 
   draw();
   const seen = () => JSON.stringify([store.progress(), store.ships('campaign').map((s) => [s.id, s.build]), store.settings(), store.lasting]);
   let was = seen();
   const stop = store.onChange(() => { if (seen() === was) return; was = seen(); ships = flying(); play.clear(); draw(); deck.refresh(); });
-  screen.append(deck.el, h('div', { class: 'front' }, h('h1', null, 'Drawn', h('br'), 'ship duel'), menu, where, warning));
+  screen.append(deck.el, h('div', { class: 'front' }, h('h1', null, 'Drawn ', h('br'), 'ship duel'), menu, where, warning));
   return { title: 'Drawn ship duel', el: screen, leave: () => { stop(); play.end(); deck.stop(); } };
 };
